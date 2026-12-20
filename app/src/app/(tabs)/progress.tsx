@@ -1,7 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { WeekCaloriesChart, WeightChart } from '@/components/charts';
 import { ThemedText } from '@/components/themed-text';
@@ -20,10 +19,22 @@ import {
   logWeight,
   type WeightEntry,
 } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
+import { Alert } from '@/lib/alert';
 import { kgToLb, lbToKg } from '@/lib/goals';
 
+/** "Sat 19 Dec" from YYYY-MM-DD. */
+function prettyDay(day: string, withWeekday = true) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    ...(withWeekday ? { weekday: 'short' as const } : {}),
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
 export default function ProgressScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const theme = useTheme();
   const { profile } = useProfile();
   const imperial = profile?.units === 'imperial';
@@ -69,7 +80,7 @@ export default function ProgressScreen() {
   };
 
   const remove = (w: WeightEntry) =>
-    Alert.alert('Delete this weigh-in?', `${w.day}: ${toDisplay(w.kg).toFixed(1)} ${unit}`, [
+    Alert.alert('Delete this weigh-in?', `${prettyDay(w.day)}: ${toDisplay(w.kg).toFixed(1)} ${unit}`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -134,7 +145,7 @@ export default function ProgressScreen() {
                     {Math.abs(change).toFixed(1)}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {unit} since {first.day}
+                    {unit} since {prettyDay(first.day, false)}
                   </ThemedText>
                 </View>
               )}
@@ -178,7 +189,7 @@ export default function ProgressScreen() {
                 styles.row,
                 i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
               ]}>
-              <ThemedText>{w.day}</ThemedText>
+              <ThemedText>{prettyDay(w.day)}</ThemedText>
               <ThemedText>
                 {toDisplay(w.kg).toFixed(1)} {unit}
               </ThemedText>

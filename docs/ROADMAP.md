@@ -60,8 +60,16 @@
 - [ ] Water tracking
 - [ ] **Original name**, app icon, splash and colours
 
+## Web version ✅ (free way to share, no Apple account)
+- [x] Same code runs in the browser, published to GitHub Pages: https://armaanmalhotra.github.io/calories-from-photo/
+- [x] "Add to Home Screen" support (icon, full-screen)
+- [x] Web-only replacements: browser storage, browser pop-ups, a web tab bar, the browser opt-in header for Claude
+- [x] Checked in headless Chrome: welcome form, Today, barcode lookup (live Open Food Facts), Progress charts, Settings; data survives a reload
+- [ ] Not yet tried on a real iPhone in Safari, especially camera barcode scanning (typing the number always works)
+- [ ] Data export/backup, because browser storage can be cleared
+
 ## Phase 4: Open-source release
-- [ ] Pick the name, then create a GitHub repo with README screenshots
+- [ ] Pick the name; add README screenshots
 - [x] MIT LICENSE, draft `PRIVACY.md`
 - [ ] Accuracy test set: about 20 weighed meals, photographed, plus a script that compares providers and models
 

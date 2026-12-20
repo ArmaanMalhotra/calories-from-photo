@@ -1,19 +1,20 @@
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, TextInput } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput } from 'react-native';
 
 import { MealEditor, MealTotals } from '@/components/meal-editor';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Screen } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
+import { Alert } from '@/lib/alert';
 import { deleteMeal, getMeal, saveMeal, type Meal } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 import { deletePhoto } from '@/lib/image';
 import type { MealItem } from '@/lib/nutrition';
 
 export default function MealScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [meal, setMeal] = useState<Meal | null | undefined>(undefined);

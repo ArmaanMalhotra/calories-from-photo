@@ -1,3 +1,4 @@
+import { niceTicks } from '../chart-scale';
 import { addDays, computeStreak, dayKey, eatenAtFor } from '../db';
 
 describe('dates', () => {
@@ -27,5 +28,26 @@ describe('computeStreak', () => {
   it('is zero after a missed day', () => {
     expect(computeStreak(['2026-12-17'], today)).toBe(0);
     expect(computeStreak([], today)).toBe(0);
+  });
+});
+
+describe('niceTicks', () => {
+  it('gives evenly spaced round numbers that cover the data', () => {
+    const t = niceTicks(71.8, 73.4);
+    expect(t[0]).toBeLessThanOrEqual(71.8);
+    expect(t[t.length - 1]).toBeGreaterThanOrEqual(73.4);
+    const steps = t.slice(1).map((v, i) => +(v - t[i]).toFixed(2));
+    expect(new Set(steps).size).toBe(1);
+    expect([0.5, 1, 2, 5]).toContain(steps[0]);
+  });
+  it('handles a single value', () => {
+    const t = niceTicks(70, 70);
+    expect(t.length).toBeGreaterThanOrEqual(2);
+    expect(t[0]).toBeLessThanOrEqual(70);
+  });
+  it('works for pounds', () => {
+    const t = niceTicks(158, 166);
+    expect(t[0]).toBeLessThanOrEqual(158);
+    expect(t[t.length - 1]).toBeGreaterThanOrEqual(166);
   });
 });

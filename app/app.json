@@ -21,8 +21,12 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Calories from Photo",
+      "shortName": "Calories",
+      "themeColor": "#000000",
+      "backgroundColor": "#ffffff"
     },
     "plugins": [
       "expo-router",

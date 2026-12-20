@@ -1,12 +1,11 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { SQLiteProvider } from 'expo-sqlite';
 import { Suspense } from 'react';
 import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ProfileProvider, useProfile } from '@/hooks/use-profile';
-import { DB_NAME, migrateDb } from '@/lib/db';
+import { DbProvider } from '@/lib/db-provider';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -45,11 +44,11 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Suspense fallback={<Loading />}>
-        <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb} useSuspense>
+        <DbProvider>
           <ProfileProvider>
             <RootStack />
           </ProfileProvider>
-        </SQLiteProvider>
+        </DbProvider>
       </Suspense>
       <AnimatedSplashOverlay />
     </ThemeProvider>

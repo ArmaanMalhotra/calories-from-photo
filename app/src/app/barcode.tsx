@@ -1,16 +1,17 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { MealEditor, MealTotals } from '@/components/meal-editor';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Choice, Field, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { Alert } from '@/lib/alert';
 import { eatenAtFor, saveMeal } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 import type { MealItem } from '@/lib/nutrition';
 import { BarcodeLookupError, lookupBarcode, type PackagedFood } from '@/lib/openfoodfacts';
 
@@ -40,7 +41,7 @@ function toItem(food: PackagedFood, grams: number): MealItem {
 }
 
 export default function BarcodeScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const theme = useTheme();
   const { day } = useLocalSearchParams<{ day?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
@@ -170,6 +171,18 @@ export default function BarcodeScreen() {
     );
   }
 
+  const manualEntry = (
+    <>
+      <ThemedText type="small" themeColor="textSecondary">
+        Won’t scan? Type the numbers under the barcode:
+      </ThemedText>
+      <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+        <Field value={manualCode} onChangeText={setManualCode} keyboardType="number-pad" placeholder="e.g. 3017620422003" maxLength={14} />
+        <Button title="Look up" onPress={() => lookup(manualCode)} disabled={manualCode.replace(/\D/g, '').length < 8} />
+      </View>
+    </>
+  );
+
   // Scanning
   if (!permission) return <ActivityIndicator style={{ marginTop: 40 }} />;
   if (!permission.granted) {
@@ -179,9 +192,12 @@ export default function BarcodeScreen() {
         <Button title="Allow camera" onPress={requestPermission} />
         {!permission.canAskAgain && (
           <ThemedText type="small" themeColor="textSecondary">
-            Camera access was turned off. Enable it in the iPhone Settings app → Expo Go → Camera.
+            {Platform.OS === 'web'
+              ? 'Camera access was blocked. Allow the camera for this site in your browser settings, or type the barcode number instead.'
+              : 'Camera access was turned off. Enable it in the iPhone Settings app → Expo Go → Camera.'}
           </ThemedText>
         )}
+        <Card>{manualEntry}</Card>
       </Screen>
     );
   }
@@ -198,15 +214,7 @@ export default function BarcodeScreen() {
         <View style={[styles.frame, { borderColor: theme.accent }]} />
         <ThemedText style={styles.hint}>Point at the barcode on the pack</ThemedText>
       </View>
-      <Card style={styles.manual}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Won’t scan? Type the numbers under the barcode:
-        </ThemedText>
-        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-          <Field value={manualCode} onChangeText={setManualCode} keyboardType="number-pad" placeholder="e.g. 3017620422003" maxLength={14} />
-          <Button title="Look up" onPress={() => lookup(manualCode)} disabled={manualCode.replace(/\D/g, '').length < 8} />
-        </View>
-      </Card>
+      <Card style={styles.manual}>{manualEntry}</Card>
     </View>
   );
 }

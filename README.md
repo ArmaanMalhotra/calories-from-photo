@@ -2,9 +2,20 @@
 
 An open-source, privacy-first AI calorie tracker for iPhone. Snap a photo of your meal and get calories and macros.
 
-> **Status: early alpha.** The core app is built and unit-tested, but it hasn't been tested on a real device yet. Expect rough edges.
+> **Status: early alpha.** The app is built and unit-tested, and the website version has been checked in a browser. It hasn't had much real-world use yet, so expect rough edges.
 >
 > This project is independent and not affiliated with Cal AI, MyFitnessPal or any other calorie-tracking app. Product names in `research/` are used only to describe the market.
+
+## Try it: no download needed 📱
+**Open https://armaanmalhotra.github.io/calories-from-photo/ on your phone.**
+
+To make it feel like a normal app:
+- **iPhone (Safari):** tap the **Share** button, then **Add to Home Screen**.
+- **Android (Chrome):** tap **⋮**, then **Add to Home screen** (or **Install app**).
+
+Barcode lookups and "log again" work straight away. For photo and text estimates, add a free Google Gemini key in **Settings**, which takes about 2 minutes ([get one here](https://aistudio.google.com/apikey)).
+
+Your food log stays in your browser on that device; there's no account. Add the app to your Home Screen: Safari can clear data for websites you haven't opened in a while, but not for Home Screen apps. Scanning barcodes with the camera depends on the browser; if it doesn't scan, type the number under the barcode instead.
 
 ## How it's different
 - **Your data stays on your phone.** No accounts and no cloud database.
@@ -18,8 +29,14 @@ An open-source, privacy-first AI calorie tracker for iPhone. Snap a photo of you
 - **Progress tab:** streak, last 7 days against your target, and a weight trend chart.
 - **Open source** under the MIT licence.
 
-## Quick start
-See **[docs/SETUP.md](docs/SETUP.md)**. In short: install **Expo Go** on your iPhone, double-click **`Start App.command`**, and scan the QR code.
+## Run it yourself (developers)
+The same code runs as an iPhone app (through Expo Go, and later the App Store) and as the website above. Web-only differences live in files ending in `.web.ts` / `.web.tsx`, next to the iPhone versions:
+- browser storage instead of SQLite;
+- localStorage instead of the Keychain;
+- browser pop-ups;
+- a web tab bar.
+
+See **[docs/SETUP.md](docs/SETUP.md)** for the iPhone route. In short: install **Expo Go**, double-click **`Start App.command`**, and scan the QR code.
 
 For developers:
 ```bash
@@ -29,7 +46,9 @@ npx expo start      # dev server (scan the QR code with Expo Go)
 npm test            # unit tests
 npm run typecheck   # TypeScript
 npx expo lint       # lint
+npx expo start --web   # run the website locally
 ```
+The website is rebuilt and published automatically by `.github/workflows/deploy-web.yml` whenever `main` changes.
 
 ## Folder guide
 | Path | What's inside |

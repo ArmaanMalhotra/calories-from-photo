@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +11,7 @@ import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
 import { dayKey, getMealsForDay, type MealSummary } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 
 function addDays(d: Date, n: number) {
   const x = new Date(d);
@@ -28,7 +28,7 @@ function dayLabel(d: Date) {
 }
 
 export default function TodayScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { profile } = useProfile();

@@ -1,7 +1,7 @@
-import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { getProfile, type StoredProfile } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 
 interface ProfileState {
   profile: StoredProfile | null;
@@ -12,7 +12,7 @@ interface ProfileState {
 const ProfileContext = createContext<ProfileState>({ profile: null, loaded: false, refresh: async () => {} });
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const db = useSQLiteContext();
+  const db = useDb();
   const [profile, setProfile] = useState<StoredProfile | null>(null);
   const [loaded, setLoaded] = useState(false);
 

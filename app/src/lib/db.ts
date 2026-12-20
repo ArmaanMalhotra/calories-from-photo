@@ -4,6 +4,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { Profile, Targets } from './goals';
+import { dayKey } from './dates';
 import { kcalRange, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
 
 export const DB_NAME = 'calai.db';
@@ -82,22 +83,9 @@ export async function migrateDb(db: SQLiteDatabase) {
   await db.execAsync(`PRAGMA user_version = ${version}`);
 }
 
-// ---------- Dates ----------
+// ---------- Dates (shared with the web version) ----------
 
-/** Local calendar day as YYYY-MM-DD. */
-export function dayKey(d = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-/** If the user is viewing a past day (YYYY-MM-DD), log at noon on that day; otherwise now. */
-export function eatenAtFor(day?: string): Date {
-  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return new Date();
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d, 12, 0, 0);
-}
+export { addDays, computeStreak, dayKey, eatenAtFor } from './dates';
 
 // ---------- Profile ----------
 
@@ -300,27 +288,6 @@ export async function getLoggedDays(db: SQLiteDatabase, limit = 400): Promise<st
     limit
   );
   return rows.map((r) => r.day);
-}
-
-/** Shifts a YYYY-MM-DD day by n calendar days. */
-export function addDays(day: string, n: number): string {
-  const [y, m, d] = day.split('-').map(Number);
-  return dayKey(new Date(y, m - 1, d + n, 12));
-}
-
-/**
- * Consecutive days logged, counting back from today. If nothing is logged today yet,
- * the streak still counts from yesterday (it isn't broken until the day is over).
- */
-export function computeStreak(loggedDays: string[], today = dayKey()): number {
-  const set = new Set(loggedDays);
-  let cursor = set.has(today) ? today : addDays(today, -1);
-  let streak = 0;
-  while (set.has(cursor)) {
-    streak++;
-    cursor = addDays(cursor, -1);
-  }
-  return streak;
 }
 
 export interface WeightEntry {

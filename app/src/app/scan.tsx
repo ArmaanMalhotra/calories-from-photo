@@ -1,9 +1,8 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ConsentScreen, NeedsKeyScreen } from '@/components/consent';
 import { MealEditor, MealTotals } from '@/components/meal-editor';
@@ -11,10 +10,12 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { Alert } from '@/lib/alert';
 import { analyzeMeal, applyFollowUps } from '@/lib/ai/pipeline';
 import { AiError, PROVIDERS } from '@/lib/ai/providers';
 import type { AiFollowUp } from '@/lib/ai/schema';
 import { eatenAtFor, getRecentMeals, relogMeal, saveMeal, type MealSummary } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 import { persistPhoto, prepareImage } from '@/lib/image';
 import type { MealItem } from '@/lib/nutrition';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
@@ -22,7 +23,7 @@ import { loadAiSettings, type AiSettings } from '@/lib/settings';
 type Step = 'pick' | 'consent' | 'analyzing' | 'questions' | 'review' | 'error';
 
 export default function ScanScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const theme = useTheme();
   const { day } = useLocalSearchParams<{ day?: string }>();
 

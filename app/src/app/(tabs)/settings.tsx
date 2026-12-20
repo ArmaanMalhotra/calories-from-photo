@@ -1,17 +1,18 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Choice, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
+import { Alert } from '@/lib/alert';
 import { analyzeMeal } from '@/lib/ai/pipeline';
 import { AiError, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import { deleteAllData } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 import { deleteAllPhotos } from '@/lib/image';
 import { roundMacros, totalMacros } from '@/lib/nutrition';
 import {
@@ -27,7 +28,7 @@ import {
 } from '@/lib/settings';
 
 export default function SettingsScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const { profile, refresh } = useProfile();
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [keyDraft, setKeyDraft] = useState('');
@@ -133,7 +134,9 @@ export default function SettingsScreen() {
           <ThemedText type="linkPrimary">Get a {p.company} key →</ThemedText>
         </Pressable>
         <ThemedText type="small" themeColor="textSecondary">
-          Your key is stored in the iPhone Keychain and only ever sent to {p.company}.
+          {Platform.OS === 'web'
+            ? `Your key is saved in this browser on this device only, and only ever sent to ${p.company}. Don’t use a shared computer.`
+            : `Your key is stored in the iPhone Keychain and only ever sent to ${p.company}.`}
         </ThemedText>
       </Card>
 

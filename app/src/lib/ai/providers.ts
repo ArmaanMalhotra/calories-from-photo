@@ -5,6 +5,8 @@
  * Keys are the user's own, stored in the iOS Keychain (see settings.ts), and are
  * sent only to the provider they belong to.
  */
+import { Platform } from 'react-native';
+
 import { MEAL_SCHEMA, SYSTEM_PROMPT, withoutAdditionalProperties } from './schema';
 
 export type ProviderId = 'gemini' | 'claude' | 'openai';
@@ -182,7 +184,12 @@ async function callClaude(model: string, key: string, input: AnalyzeInput, task:
 
   const json = await post(
     'https://api.anthropic.com/v1/messages',
-    { 'x-api-key': key, 'anthropic-version': '2026-10-21' },
+    {
+      'x-api-key': key,
+      'anthropic-version': '2026-10-21',
+      // Browsers must opt in to calling the API directly. The key is the user's own, kept on their device.
+      ...(Platform.OS === 'web' ? { 'anthropic-dangerous-direct-browser-access': 'true' } : {}),
+    },
     {
       model,
       max_tokens: 8000,

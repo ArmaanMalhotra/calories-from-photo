@@ -1,9 +1,8 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { ConsentScreen, NeedsKeyScreen } from '@/components/consent';
 import { MealEditor, MealTotals } from '@/components/meal-editor';
@@ -11,9 +10,11 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { Alert } from '@/lib/alert';
 import { labelToItem, readLabel, type LabelReading } from '@/lib/ai/label';
 import { AiError } from '@/lib/ai/providers';
 import { eatenAtFor, saveMeal } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 import { persistPhoto, prepareImage } from '@/lib/image';
 import type { MealItem } from '@/lib/nutrition';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
@@ -23,7 +24,7 @@ type Step = 'pick' | 'consent' | 'reading' | 'review' | 'error';
 const SERVING_STEPS = [0.5, 1, 1.5, 2, 3];
 
 export default function LabelScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const theme = useTheme();
   const { day } = useLocalSearchParams<{ day?: string }>();
   const [settings, setSettings] = useState<AiSettings | null>(null);

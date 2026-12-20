@@ -4,21 +4,19 @@
  * tap or drag to read an exact value. One series each, so no legend.
  */
 import { useState } from 'react';
-import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
+import { niceTicks } from '@/lib/chart-scale';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const HEIGHT = 160;
 const PAD = { top: 16, right: 8, bottom: 22, left: 36 };
 
-function niceRange(min: number, max: number) {
-  if (min === max) return { lo: min - 1, hi: max + 1 };
-  const pad = (max - min) * 0.15;
-  return { lo: Math.floor(min - pad), hi: Math.ceil(max + pad) };
-}
+/** Chart labels use the system font (browsers otherwise default SVG text to a serif font). */
+const FONT = Platform.select({ web: 'system-ui, -apple-system, Helvetica, Arial, sans-serif', default: undefined });
 
 const shortDay = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -67,7 +65,9 @@ export function WeightChart({
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   const values = points.map((p) => toDisplay(p.kg));
-  const { lo, hi } = niceRange(Math.min(...values), Math.max(...values));
+  const ticks = niceTicks(Math.min(...values), Math.max(...values));
+  const lo = ticks[0];
+  const hi = ticks[ticks.length - 1];
   const plotW = Math.max(1, width - PAD.left - PAD.right);
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const x = (i: number) => PAD.left + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
@@ -76,7 +76,6 @@ export function WeightChart({
   const touch = useTouchIndex(xs);
   const sel = touch.selected ?? points.length - 1;
   const path = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const ticks = [lo, (lo + hi) / 2, hi];
 
   return (
     <View
@@ -95,8 +94,8 @@ export function WeightChart({
               <Line key={i} x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={theme.border} strokeWidth={1} />
             ))}
             {ticks.map((t, i) => (
-              <SvgText key={`l${i}`} x={PAD.left - 6} y={y(t) + 4} fontSize={11} fill={theme.textSecondary} textAnchor="end">
-                {Math.round(t)}
+              <SvgText key={`l${i}`} x={PAD.left - 6} y={y(t) + 4} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="end">
+                {t}
               </SvgText>
             ))}
             {points.length > 1 && (
@@ -106,11 +105,11 @@ export function WeightChart({
               <Line x1={xs[sel]} x2={xs[sel]} y1={PAD.top} y2={PAD.top + plotH} stroke={theme.textSecondary} strokeWidth={1} />
             )}
             <Circle cx={xs[sel]} cy={y(values[sel])} r={5} fill={theme.chart} stroke={theme.backgroundElement} strokeWidth={2} />
-            <SvgText x={PAD.left} y={HEIGHT - 6} fontSize={11} fill={theme.textSecondary}>
+            <SvgText x={PAD.left} y={HEIGHT - 6} fontSize={11} fontFamily={FONT} fill={theme.textSecondary}>
               {shortDay(points[0].day)}
             </SvgText>
             {points.length > 1 && (
-              <SvgText x={width - PAD.right} y={HEIGHT - 6} fontSize={11} fill={theme.textSecondary} textAnchor="end">
+              <SvgText x={width - PAD.right} y={HEIGHT - 6} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="end">
                 {shortDay(points[points.length - 1].day)}
               </SvgText>
             )}
@@ -180,14 +179,14 @@ export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal:
               strokeWidth={1}
               strokeDasharray="4 4"
             />
-            <SvgText x={PAD.left - 6} y={y(target) + 4} fontSize={11} fill={theme.textSecondary} textAnchor="end">
+            <SvgText x={PAD.left - 6} y={y(target) + 4} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="end">
               {Math.round(target / 100) / 10}k
             </SvgText>
-            <SvgText x={PAD.left - 6} y={y(0) + 4} fontSize={11} fill={theme.textSecondary} textAnchor="end">
+            <SvgText x={PAD.left - 6} y={y(0) + 4} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="end">
               0
             </SvgText>
             {days.map((d, i) => (
-              <SvgText key={`d${d.day}`} x={xs[i]} y={HEIGHT - 6} fontSize={11} fill={theme.textSecondary} textAnchor="middle">
+              <SvgText key={`d${d.day}`} x={xs[i]} y={HEIGHT - 6} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="middle">
                 {weekday(d.day)}
               </SvgText>
             ))}

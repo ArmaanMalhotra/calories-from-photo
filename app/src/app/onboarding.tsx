@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Choice, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
+import { Alert } from '@/lib/alert';
 import { saveProfile } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
 import {
   ACTIVITY_LABELS,
   calculateTargets,
@@ -31,7 +32,7 @@ const num = (s: string) => {
 const str = (n: number | undefined, digits = 0) => (n ? String(Number(n.toFixed(digits))) : '');
 
 export default function OnboardingScreen() {
-  const db = useSQLiteContext();
+  const db = useDb();
   const theme = useTheme();
   const { profile, refresh } = useProfile();
   const editing = profile != null;
