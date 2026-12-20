@@ -1,0 +1,7 @@
+# Third-party notices
+
+Portions of app/ were generated from the Expo project template, which is
+MIT-licensed by 650 Industries, Inc. (see app/LICENSE).
+
+Nutrition data in app/src/data/usda-foods.json comes from USDA FoodData Central
+(SR Legacy) and is in the public domain (CC0).
