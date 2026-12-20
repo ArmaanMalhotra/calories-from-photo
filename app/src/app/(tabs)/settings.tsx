@@ -12,6 +12,7 @@ import { useProfile } from '@/hooks/use-profile';
 import { analyzeMeal } from '@/lib/ai/pipeline';
 import { AiError, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import { deleteAllData } from '@/lib/db';
+import { deleteAllPhotos } from '@/lib/image';
 import { roundMacros, totalMacros } from '@/lib/nutrition';
 import {
   getApiKey,
@@ -91,6 +92,7 @@ export default function SettingsScreen() {
         style: 'destructive',
         onPress: async () => {
           await deleteAllData(db);
+          deleteAllPhotos();
           await refresh(); // no profile → app returns to onboarding
         },
       },

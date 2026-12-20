@@ -44,3 +44,13 @@ export function deletePhoto(uri: string | null | undefined) {
     /* ignore */
   }
 }
+
+/** Removes every saved meal photo (used by "Delete all my data"). */
+export function deleteAllPhotos() {
+  try {
+    const dir = new Directory(Paths.document, 'meal-photos');
+    if (dir.exists) dir.delete();
+  } catch {
+    /* ignore */
+  }
+}
