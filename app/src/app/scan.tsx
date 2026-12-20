@@ -5,27 +5,21 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { ConsentScreen, NeedsKeyScreen } from '@/components/consent';
 import { MealEditor, MealTotals } from '@/components/meal-editor';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Field, Notice, Screen } from '@/components/ui';
+import { Button, Card, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { analyzeMeal, applyFollowUps } from '@/lib/ai/pipeline';
 import { AiError, PROVIDERS } from '@/lib/ai/providers';
 import type { AiFollowUp } from '@/lib/ai/schema';
-import { saveMeal } from '@/lib/db';
+import { eatenAtFor, getRecentMeals, relogMeal, saveMeal, type MealSummary } from '@/lib/db';
 import { persistPhoto, prepareImage } from '@/lib/image';
 import type { MealItem } from '@/lib/nutrition';
-import { loadAiSettings, setConsent, type AiSettings } from '@/lib/settings';
+import { loadAiSettings, type AiSettings } from '@/lib/settings';
 
 type Step = 'pick' | 'consent' | 'analyzing' | 'questions' | 'review' | 'error';
-
-/** If the user is viewing a past day, log the meal at noon on that day. */
-function eatenAtFor(day?: string) {
-  if (!day) return new Date();
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d, 12, 0, 0);
-}
 
 export default function ScanScreen() {
   const db = useSQLiteContext();
@@ -43,13 +37,34 @@ export default function ScanScreen() {
   const [choices, setChoices] = useState<(number | null)[]>([]);
   const [items, setItems] = useState<MealItem[]>([]);
   const [saving, setSaving] = useState(false);
+  const [recent, setRecent] = useState<MealSummary[]>([]);
   const runId = useRef(0);
 
   useFocusEffect(
     useCallback(() => {
       loadAiSettings().then(setSettings);
-    }, [])
+      getRecentMeals(db).then(setRecent);
+    }, [db])
   );
+
+  const dayParams = day ? { day } : {};
+
+  const logAgain = (m: MealSummary) => {
+    Alert.alert(`Log “${m.name}” again?`, `${Math.round(m.kcal)} kcal, same foods and portions. You can edit it afterwards.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Log it',
+        onPress: async () => {
+          try {
+            await relogMeal(db, m.id, eatenAtFor(day));
+            router.back();
+          } catch (e: any) {
+            Alert.alert('Couldn’t save', String(e?.message ?? e));
+          }
+        },
+      },
+    ]);
+  };
 
   const pickPhoto = async (source: 'camera' | 'library') => {
     try {
@@ -136,57 +151,18 @@ export default function ScanScreen() {
 
   // ---------- Render ----------
 
-  if (settings && !settings.apiKey) {
-    return (
-      <Screen edges={['bottom']}>
-        <Card>
-          <ThemedText type="smallBold">One-time setup</ThemedText>
-          <ThemedText>
-            To recognise food, this app uses an AI service with your own key. Google Gemini has a free tier. Takes about
-            two minutes.
-          </ThemedText>
-        </Card>
-        <Button
-          title="Add an AI key in Settings"
-          onPress={() => {
-            router.back();
-            router.push('/settings');
-          }}
-        />
-      </Screen>
-    );
-  }
+  if (settings && !settings.apiKey && step !== 'pick') return <NeedsKeyScreen />;
 
   if (step === 'consent' && settings) {
-    const p = PROVIDERS[settings.provider];
     return (
-      <Screen edges={['bottom']}>
-        <ThemedText type="subtitle" style={{ fontSize: 26, lineHeight: 32 }}>
-          Before your first scan
-        </ThemedText>
-        <Card>
-          <ThemedText>
-            To identify your food, this app sends <ThemedText style={{ fontWeight: 700 }}>the meal photo</ThemedText> and
-            any note you type to <ThemedText style={{ fontWeight: 700 }}>{p.company}</ThemedText> ({p.name}), using your
-            own API key.
-          </ThemedText>
-          <ThemedText>
-            Nothing else is sent: not your name, age, weight, goals or food history. Those stay on this phone.
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {p.privacyNote}
-          </ThemedText>
-        </Card>
-        <Button
-          title={`I agree — send photos to ${p.company}`}
-          onPress={async () => {
-            await setConsent(true);
-            setSettings({ ...settings, consented: true });
-            run();
-          }}
-        />
-        <Button title="Not now" variant="ghost" onPress={() => setStep('pick')} />
-      </Screen>
+      <ConsentScreen
+        provider={settings.provider}
+        onAgree={() => {
+          setSettings({ ...settings, consented: true });
+          run();
+        }}
+        onDecline={() => setStep('pick')}
+      />
     );
   }
 
@@ -302,8 +278,23 @@ export default function ScanScreen() {
   }
 
   // step === 'pick'
+  const noKey = settings != null && !settings.apiKey;
   return (
     <Screen edges={['bottom']}>
+      {noKey && (
+        <Notice tone="warning">
+          Photo and text estimates need an AI key (Gemini’s is free).{' '}
+          <ThemedText
+            type="linkPrimary"
+            onPress={() => {
+              router.back();
+              router.push('/settings');
+            }}>
+            Add one in Settings
+          </ThemedText>
+          . Barcode scanning and “log again” work without one.
+        </Notice>
+      )}
       {photo ? (
         <View>
           <Image source={{ uri: photo.uri }} style={styles.preview} contentFit="cover" />
@@ -313,8 +304,8 @@ export default function ScanScreen() {
         </View>
       ) : (
         <View style={{ gap: Spacing.two }}>
-          <Button title="📷  Take a photo" onPress={() => pickPhoto('camera')} />
-          <Button title="🖼️  Choose from library" variant="secondary" onPress={() => pickPhoto('library')} />
+          <Button title="📷  Take a photo" onPress={() => pickPhoto('camera')} disabled={noKey} />
+          <Button title="🖼️  Choose from library" variant="secondary" onPress={() => pickPhoto('library')} disabled={noKey} />
         </View>
       )}
 
@@ -331,12 +322,64 @@ export default function ScanScreen() {
       <Button
         title="Estimate calories"
         onPress={start}
-        disabled={!settings || (!photo && !note.trim())}
+        disabled={!settings || noKey || (!photo && !note.trim())}
       />
-      {settings && (
+      {settings && !noKey && (
         <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
           Using {PROVIDERS[settings.provider].name} · change in Settings
         </ThemedText>
+      )}
+
+      {!photo && (
+        <>
+          <SectionTitle>Packaged food</SectionTitle>
+          <View style={styles.row}>
+            <Button
+              title="▥  Scan barcode"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => router.push({ pathname: '/barcode', params: dayParams })}
+            />
+            <Button
+              title="📋  Nutrition label"
+              variant="secondary"
+              style={{ flex: 1 }}
+              disabled={noKey}
+              onPress={() => router.push({ pathname: '/label', params: dayParams })}
+            />
+          </View>
+        </>
+      )}
+
+      {!photo && recent.length > 0 && (
+        <>
+          <SectionTitle>Log again</SectionTitle>
+          <Card style={{ paddingVertical: Spacing.one }}>
+            {recent.map((m, i) => (
+              <Pressable
+                key={m.id}
+                accessibilityRole="button"
+                accessibilityHint="Logs this meal again with the same portions"
+                onPress={() => logAgain(m)}
+                style={({ pressed }) => [
+                  styles.recentRow,
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
+                  pressed && { opacity: 0.6 },
+                ]}>
+                {m.photoUri ? (
+                  <Image source={{ uri: m.photoUri }} style={styles.recentThumb} contentFit="cover" />
+                ) : (
+                  <View style={[styles.recentThumb, { backgroundColor: theme.backgroundSelected }]} />
+                )}
+                <ThemedText style={{ flex: 1 }} numberOfLines={1}>
+                  {m.name}
+                </ThemedText>
+                <ThemedText themeColor="textSecondary">{Math.round(m.kcal)} kcal</ThemedText>
+                <ThemedText style={{ color: theme.accent, fontWeight: 700, fontSize: 20 }}>＋</ThemedText>
+              </Pressable>
+            ))}
+          </Card>
+        </>
       )}
     </Screen>
   );
@@ -347,4 +390,7 @@ const styles = StyleSheet.create({
   previewSmall: { width: '100%', height: 160, borderRadius: 16 },
   option: { borderWidth: 1, borderRadius: 12, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
   mealName: { fontSize: 24, fontWeight: 700 },
+  row: { flexDirection: 'row', gap: Spacing.two },
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two + 2 },
+  recentThumb: { width: 36, height: 36, borderRadius: 8 },
 });

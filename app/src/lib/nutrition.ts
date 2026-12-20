@@ -16,8 +16,13 @@ export interface MealItem {
   grams: number;
   /** Nutrients per 100 g. */
   per100: Macros;
-  /** Where per100 came from: the USDA database, or the AI's own estimate. */
-  source: 'usda' | 'ai';
+  /**
+   * Where per100 came from: the USDA database, the AI's own estimate,
+   * a scanned barcode (Open Food Facts), or a photographed nutrition label.
+   */
+  source: 'usda' | 'ai' | 'barcode' | 'label';
+  /** Human-readable source detail for barcode/label items, e.g. "Nutella (Ferrero)". */
+  sourceLabel?: string;
   usdaId?: number;
   usdaName?: string;
   /** Text used to search USDA (kept so the user can re-match). */

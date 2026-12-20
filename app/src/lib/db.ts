@@ -7,7 +7,7 @@ import type { Profile, Targets } from './goals';
 import { kcalRange, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
 
 export const DB_NAME = 'calai.db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export async function migrateDb(db: SQLiteDatabase) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -69,6 +69,16 @@ export async function migrateDb(db: SQLiteDatabase) {
     `);
     version = 1;
   }
+  if (version === 1) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS weights (
+        day TEXT PRIMARY KEY,
+        kg REAL NOT NULL,
+        logged_at TEXT NOT NULL
+      );
+    `);
+    version = 2;
+  }
   await db.execAsync(`PRAGMA user_version = ${version}`);
 }
 
@@ -80,6 +90,13 @@ export function dayKey(d = new Date()): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+/** If the user is viewing a past day (YYYY-MM-DD), log at noon on that day; otherwise now. */
+export function eatenAtFor(day?: string): Date {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return new Date();
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0);
 }
 
 // ---------- Profile ----------
@@ -170,7 +187,8 @@ export async function getMeal(db: SQLiteDatabase, id: number): Promise<Meal | nu
       per100: { kcal: i.kcal_per100, protein: i.protein_per100, carbs: i.carbs_per100, fat: i.fat_per100 },
       source: i.source,
       usdaId: i.usda_id ?? undefined,
-      usdaName: i.usda_name ?? undefined,
+      usdaName: i.source === 'usda' ? (i.usda_name ?? undefined) : undefined,
+      sourceLabel: i.source === 'barcode' || i.source === 'label' ? (i.usda_name ?? undefined) : undefined,
       usdaSearch: i.usda_search ?? undefined,
       confidence: i.confidence,
       note: i.note ?? undefined,
@@ -213,7 +231,7 @@ export async function saveMeal(
            source, usda_id, usda_name, usda_search, confidence, note, is_hidden_fat)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id!, it.name, it.grams, it.per100.kcal, it.per100.protein, it.per100.carbs, it.per100.fat,
-        it.source, it.usdaId ?? null, it.usdaName ?? null, it.usdaSearch ?? null, it.confidence,
+        it.source, it.usdaId ?? null, it.usdaName ?? it.sourceLabel ?? null, it.usdaSearch ?? null, it.confidence,
         it.note ?? null, it.isHiddenFat ? 1 : 0
       );
     }
@@ -221,13 +239,115 @@ export async function saveMeal(
   return id!;
 }
 
+/**
+ * Deletes a meal. Returns its photo URI only if no other meal still uses that photo
+ * ("log again" copies share the original photo), so the caller can safely delete the file.
+ */
 export async function deleteMeal(db: SQLiteDatabase, id: number): Promise<string | null> {
   const r = await db.getFirstAsync<{ photo_uri: string | null }>('SELECT photo_uri FROM meals WHERE id = ?', id);
   await db.runAsync('DELETE FROM meal_items WHERE meal_id = ?', id);
   await db.runAsync('DELETE FROM meals WHERE id = ?', id);
-  return r?.photo_uri ?? null;
+  const uri = r?.photo_uri ?? null;
+  if (!uri) return null;
+  const other = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM meals WHERE photo_uri = ?', uri);
+  return (other?.n ?? 0) > 0 ? null : uri;
+}
+
+/** Most recent distinct meals (by name), for one-tap "log again". */
+export async function getRecentMeals(db: SQLiteDatabase, limit = 12): Promise<MealSummary[]> {
+  const rows = await db.getAllAsync<any>(
+    `SELECT m.* FROM meals m
+     JOIN (SELECT name, MAX(eaten_at) AS last FROM meals GROUP BY name) r
+       ON m.name = r.name AND m.eaten_at = r.last
+     GROUP BY m.name
+     ORDER BY m.eaten_at DESC
+     LIMIT ?`,
+    limit
+  );
+  return rows.map(toSummary);
+}
+
+/** Copies an existing meal (same foods and portions) to a new time. Returns the new meal id. */
+export async function relogMeal(db: SQLiteDatabase, id: number, eatenAt: Date): Promise<number | null> {
+  const m = await getMeal(db, id);
+  if (!m) return null;
+  return saveMeal(db, { name: m.name, items: m.items, photoUri: m.photoUri, eatenAt, provider: 'relog' });
+}
+
+// ---------- History & progress ----------
+
+export interface DayTotal {
+  day: string;
+  kcal: number;
+  protein: number;
+  meals: number;
+}
+
+/** Per-day calorie totals between two YYYY-MM-DD days (inclusive). Days with no meals are omitted. */
+export async function getDailyTotals(db: SQLiteDatabase, from: string, to: string): Promise<DayTotal[]> {
+  return db.getAllAsync<DayTotal>(
+    `SELECT day, SUM(kcal) AS kcal, SUM(protein) AS protein, COUNT(*) AS meals
+     FROM meals WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day`,
+    from,
+    to
+  );
+}
+
+/** All distinct days with at least one meal, newest first (for streaks). */
+export async function getLoggedDays(db: SQLiteDatabase, limit = 400): Promise<string[]> {
+  const rows = await db.getAllAsync<{ day: string }>(
+    'SELECT DISTINCT day FROM meals ORDER BY day DESC LIMIT ?',
+    limit
+  );
+  return rows.map((r) => r.day);
+}
+
+/** Shifts a YYYY-MM-DD day by n calendar days. */
+export function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return dayKey(new Date(y, m - 1, d + n, 12));
+}
+
+/**
+ * Consecutive days logged, counting back from today. If nothing is logged today yet,
+ * the streak still counts from yesterday (it isn't broken until the day is over).
+ */
+export function computeStreak(loggedDays: string[], today = dayKey()): number {
+  const set = new Set(loggedDays);
+  let cursor = set.has(today) ? today : addDays(today, -1);
+  let streak = 0;
+  while (set.has(cursor)) {
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+export interface WeightEntry {
+  day: string;
+  kg: number;
+}
+
+/** One weight per day; logging again on the same day replaces it. */
+export async function logWeight(db: SQLiteDatabase, kg: number, day = dayKey()) {
+  await db.runAsync(
+    `INSERT INTO weights (day, kg, logged_at) VALUES (?, ?, ?)
+     ON CONFLICT(day) DO UPDATE SET kg = excluded.kg, logged_at = excluded.logged_at`,
+    day,
+    kg,
+    new Date().toISOString()
+  );
+}
+
+export async function getWeights(db: SQLiteDatabase, limit = 365): Promise<WeightEntry[]> {
+  const rows = await db.getAllAsync<WeightEntry>('SELECT day, kg FROM weights ORDER BY day DESC LIMIT ?', limit);
+  return rows.reverse();
+}
+
+export async function deleteWeight(db: SQLiteDatabase, day: string) {
+  await db.runAsync('DELETE FROM weights WHERE day = ?', day);
 }
 
 export async function deleteAllData(db: SQLiteDatabase) {
-  await db.execAsync('DELETE FROM meal_items; DELETE FROM meals; DELETE FROM profile;');
+  await db.execAsync('DELETE FROM meal_items; DELETE FROM meals; DELETE FROM weights; DELETE FROM profile;');
 }

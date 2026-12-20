@@ -43,6 +43,14 @@
           "cameraPermission": "Take a photo of your meal so the app can estimate its calories.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Use the camera to scan food barcodes and photograph meals.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

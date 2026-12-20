@@ -70,6 +70,15 @@ export interface AnalyzeInput {
   userText: string;
 }
 
+/** What to ask for: the system prompt and the JSON schema the answer must follow. */
+export interface TaskSpec {
+  name: string; // short identifier, e.g. "meal_analysis"
+  system: string;
+  schema: object;
+}
+
+export const MEAL_TASK: TaskSpec = { name: 'meal_analysis', system: SYSTEM_PROMPT, schema: MEAL_SCHEMA };
+
 export class AiError extends Error {
   constructor(
     message: string,
@@ -135,17 +144,17 @@ async function retryWithout<T>(first: () => Promise<T>, fallback: () => Promise<
   }
 }
 
-async function callGemini(model: string, key: string, input: AnalyzeInput): Promise<string> {
+async function callGemini(model: string, key: string, input: AnalyzeInput, task: TaskSpec): Promise<string> {
   const parts: any[] = [{ text: input.userText }];
   if (input.imageBase64) parts.push({ inlineData: { mimeType: 'image/jpeg', data: input.imageBase64 } });
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const body = (withThinking: boolean) => ({
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    systemInstruction: { parts: [{ text: task.system }] },
     contents: [{ role: 'user', parts }],
     generationConfig: {
       responseMimeType: 'application/json',
-      responseJsonSchema: withoutAdditionalProperties(MEAL_SCHEMA),
+      responseJsonSchema: withoutAdditionalProperties(task.schema),
       ...(withThinking ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
     },
   });
@@ -164,7 +173,7 @@ async function callGemini(model: string, key: string, input: AnalyzeInput): Prom
   return text;
 }
 
-async function callClaude(model: string, key: string, input: AnalyzeInput): Promise<string> {
+async function callClaude(model: string, key: string, input: AnalyzeInput, task: TaskSpec): Promise<string> {
   const content: any[] = [];
   if (input.imageBase64) {
     content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: input.imageBase64 } });
@@ -177,9 +186,9 @@ async function callClaude(model: string, key: string, input: AnalyzeInput): Prom
     {
       model,
       max_tokens: 8000,
-      system: SYSTEM_PROMPT,
+      system: task.system,
       messages: [{ role: 'user', content }],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: MEAL_SCHEMA } },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: task.schema } },
     }
   );
   if (json?.stop_reason === 'refusal') throw new AiError('Claude declined to analyse this image.', 'refused');
@@ -192,7 +201,7 @@ async function callClaude(model: string, key: string, input: AnalyzeInput): Prom
   return text;
 }
 
-async function callOpenAI(model: string, key: string, input: AnalyzeInput): Promise<string> {
+async function callOpenAI(model: string, key: string, input: AnalyzeInput, task: TaskSpec): Promise<string> {
   const content: any[] = [{ type: 'input_text', text: input.userText }];
   if (input.imageBase64) {
     content.push({ type: 'input_image', image_url: `data:image/jpeg;base64,${input.imageBase64}`, detail: 'auto' });
@@ -200,10 +209,10 @@ async function callOpenAI(model: string, key: string, input: AnalyzeInput): Prom
 
   const body = (withReasoning: boolean) => ({
     model,
-    instructions: SYSTEM_PROMPT,
+    instructions: task.system,
     input: [{ role: 'user', content }],
     ...(withReasoning ? { reasoning: { effort: 'low' } } : {}),
-    text: { format: { type: 'json_schema', name: 'meal_analysis', strict: true, schema: MEAL_SCHEMA } },
+    text: { format: { type: 'json_schema', name: task.name, strict: true, schema: task.schema } },
   });
   const headers = { authorization: `Bearer ${key}` };
   const url = 'https://api.openai.com/v1/responses';
@@ -220,13 +229,19 @@ async function callOpenAI(model: string, key: string, input: AnalyzeInput): Prom
   return text;
 }
 
-export function callProvider(provider: ProviderId, model: string, key: string, input: AnalyzeInput): Promise<string> {
+export function callProvider(
+  provider: ProviderId,
+  model: string,
+  key: string,
+  input: AnalyzeInput,
+  task: TaskSpec = MEAL_TASK
+): Promise<string> {
   switch (provider) {
     case 'gemini':
-      return callGemini(model, key, input);
+      return callGemini(model, key, input, task);
     case 'claude':
-      return callClaude(model, key, input);
+      return callClaude(model, key, input, task);
     case 'openai':
-      return callOpenAI(model, key, input);
+      return callOpenAI(model, key, input, task);
   }
 }

@@ -33,6 +33,19 @@ export function MealTotals({ items }: { items: MealItem[] }) {
   );
 }
 
+function sourceText(item: MealItem): string {
+  switch (item.source) {
+    case 'usda':
+      return `Nutrition from USDA: ${item.usdaName}`;
+    case 'barcode':
+      return `Nutrition from Open Food Facts${item.sourceLabel ? `: ${item.sourceLabel}` : ''}`;
+    case 'label':
+      return `Nutrition from the label you photographed${item.sourceLabel ? ` (${item.sourceLabel})` : ''}`;
+    default:
+      return 'Nutrition: AI estimate (no close USDA match)';
+  }
+}
+
 function fromUsda(food: UsdaFood, base?: Partial<MealItem>): MealItem {
   return {
     name: base?.name ?? food.name.split(',')[0],
@@ -94,15 +107,13 @@ function ItemCard({
 }) {
   const theme = useTheme();
   const [matching, setMatching] = useState(false);
-  const [gramsText, setGramsText] = useState(String(item.grams));
+  // While the user is typing we show their raw text; otherwise always show the current grams,
+  // so changes made elsewhere (stepper, portion buttons) are reflected.
+  const [typing, setTyping] = useState<string | null>(null);
   const m = roundMacros(itemMacros(item));
   const step = item.grams < 40 ? 5 : 10;
 
-  const setGrams = (g: number) => {
-    const grams = Math.max(0, Math.round(g));
-    setGramsText(String(grams));
-    onChange({ ...item, grams });
-  };
+  const setGrams = (g: number) => onChange({ ...item, grams: Math.max(0, Math.round(g)) });
 
   const confColor = item.confidence === 'high' ? theme.accent : item.confidence === 'medium' ? theme.warning : theme.danger;
 
@@ -131,9 +142,11 @@ function ItemCard({
           <ThemedText style={{ fontSize: 22 }}>−</ThemedText>
         </Pressable>
         <TextInput
-          value={gramsText}
+          value={typing ?? String(item.grams)}
+          onFocus={() => setTyping(String(item.grams))}
+          onBlur={() => setTyping(null)}
           onChangeText={(t) => {
-            setGramsText(t);
+            setTyping(t);
             const n = parseFloat(t);
             if (Number.isFinite(n)) onChange({ ...item, grams: Math.max(0, n) });
           }}
@@ -173,7 +186,7 @@ function ItemCard({
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">
-        {item.source === 'usda' ? `Nutrition from USDA: ${item.usdaName}` : 'Nutrition: AI estimate (no close USDA match)'}
+        {sourceText(item)}
       </ThemedText>
       {item.note ? (
         <ThemedText type="small" themeColor="textSecondary" style={{ fontStyle: 'italic' }}>
@@ -199,7 +212,9 @@ function ItemCard({
             <Pressable
               accessibilityRole="button"
               hitSlop={8}
-              onPress={() => onChange({ ...item, per100: item.aiPer100!, source: 'ai', usdaId: undefined, usdaName: undefined })}>
+              onPress={() =>
+                onChange({ ...item, per100: item.aiPer100!, source: 'ai', usdaId: undefined, usdaName: undefined, sourceLabel: undefined })
+              }>
               <ThemedText type="linkPrimary">Use AI estimate</ThemedText>
             </Pressable>
           )}
