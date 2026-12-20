@@ -40,22 +40,23 @@
   - [x] delete all data.
 - [x] One-time AI consent screen (Apple guideline 5.1.2(i)); consent can be withdrawn.
 - [x] "Estimates, not medical advice" disclaimers.
-- [x] 48 unit tests:
+- [x] Unit tests (71 in total after Phase 2–3):
   - [x] goal maths, nutrition totals and ranges;
   - [x] USDA matching on 26 common foods;
   - [x] reading and repairing the AI's output, follow-up answers;
   - [x] each provider's requests and errors, with faked network calls.
 
-## Phase 2: More ways to log
-- [ ] Barcode scan via Open Food Facts. Needs `expo-camera` barcode mode; works in Expo Go.
-- [ ] Nutrition-label photo, read by the AI.
+## Phase 2: More ways to log ✅ built, waiting on a real-phone test
+- [x] Barcode scan via Open Food Facts (`expo-camera`, works in Expo Go). Portion picker: serving / 100 g / whole pack. You can type the number if the scan fails. Works **without an AI key**.
+- [x] Nutrition-label photo, read by the AI. The label's printed numbers are used, with a servings picker. Offered automatically when a barcode isn't found.
 - [x] "Describe your meal" text, done as part of Phase 1.
-- [ ] Recent and favourite meals for one-tap re-logging.
-- [ ] Copy yesterday's meal.
+- [x] "Log again": one tap re-logs a recent meal with the same foods and portions. Works without an AI key.
+- [ ] Favourite meals (pinned at the top)
 
 ## Phase 3: Habit and polish
-- [ ] Weight log and progress chart
-- [ ] Streaks
+- [x] Progress tab: weight log (kg or lb) with a trend chart and change since your first weigh-in
+- [x] Streaks and days logged this week
+- [x] Last 7 days of calories against your target (bar chart; tap a bar for the exact number)
 - [ ] Water tracking
 - [ ] **Original name**, app icon, splash and colours
 
@@ -71,5 +72,6 @@
 
 ## Known limitations
 - Portion size from a single photo is the hardest problem in this category. Every app, including Cal AI, misses by 20–40%, usually too low. The follow-up questions, ranges and easy editing are how we handle it.
-- USDA SR Legacy data dates from 2018 and has few branded or restaurant items. Open Food Facts barcode lookup (Phase 2) fills the packaged-food gap.
+- USDA SR Legacy data dates from 2018 and has few branded or restaurant items. Open Food Facts barcode lookup fills the packaged-food gap, but it's community data, so check it against the pack.
+- The new screens (barcode, label, log again, Progress) have passed type-checks, lint and unit tests, and the iOS bundle builds. They haven't been tried on a phone yet, and the charts haven't been looked at on a real screen.
 - **The AI calls haven't yet been tested with a real key.** The request formats follow each provider's December 2026 docs and are covered by tests with faked network calls. The **Test** button in Settings confirms everything works end-to-end.

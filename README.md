@@ -14,6 +14,8 @@ An open-source, privacy-first AI calorie tracker for iPhone. Snap a photo of you
   - The bundled **USDA nutrition database** (7,793 foods, works offline) supplies the nutrients.
   - Quick follow-up questions catch hidden oil and portion size.
   - Results show a **range**, not a falsely precise number, and every gram is editable.
+- **More ways to log:** scan a **barcode** (Open Food Facts), photograph a **nutrition label**, describe the meal in words, or **log again** a recent meal with one tap.
+- **Progress tab:** streak, last 7 days against your target, and a weight trend chart.
 - **Open source** under the MIT licence.
 
 ## Quick start
@@ -35,11 +37,12 @@ npx expo lint       # lint
 | `research/` | Background research. Start with [`research/SUMMARY.md`](research/SUMMARY.md) |
 | `docs/ROADMAP.md` | What's built and what's next |
 | `docs/SETUP.md` | The few things you need to do yourself |
-| `app/src/app/` | Screens: Today, Settings, onboarding, scan, meal detail |
+| `app/src/app/` | Screens: Today, Progress, Settings, onboarding, scan, barcode, nutrition label, meal detail |
 | `app/src/lib/ai/` | Prompt, JSON schema, provider adapters (Gemini / Claude / OpenAI), scan pipeline |
 | `app/src/lib/usda.ts` | Offline food search over the bundled USDA data |
 | `app/src/lib/goals.ts` | Calorie and macro target maths (Mifflin-St Jeor) |
-| `app/src/lib/db.ts` | On-device SQLite database |
+| `app/src/lib/openfoodfacts.ts` | Barcode lookup (only the barcode number is sent) |
+| `app/src/lib/db.ts` | On-device SQLite database (meals, weights, streaks) |
 | `app/scripts/build-usda.py` | Regenerates `app/src/data/usda-foods.json` from the USDA download |
 
 ## How a scan works
@@ -54,4 +57,4 @@ Calorie and nutrient figures are AI estimates, not medical advice. Check with a 
 
 ## Data credits
 - Nutrition data: USDA FoodData Central, SR Legacy (public domain)
-- Barcode data: Open Food Facts (ODbL), planned
+- Barcode data: Open Food Facts (ODbL)
