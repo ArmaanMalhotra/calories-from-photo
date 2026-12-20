@@ -19,6 +19,8 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      - name: Generate Expo type file (normally created by expo start; gitignored)
+        run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
