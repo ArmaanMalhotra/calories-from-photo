@@ -1,0 +1,191 @@
+import Constants from 'expo-constants';
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, Choice, Field, Notice, Screen, SectionTitle } from '@/components/ui';
+import { BottomTabInset, Spacing } from '@/constants/theme';
+import { useProfile } from '@/hooks/use-profile';
+import { analyzeMeal } from '@/lib/ai/pipeline';
+import { AiError, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
+import { deleteAllData } from '@/lib/db';
+import { roundMacros, totalMacros } from '@/lib/nutrition';
+import {
+  getApiKey,
+  getModel,
+  loadAiSettings,
+  maskKey,
+  setApiKey,
+  setConsent,
+  setModel,
+  setProvider,
+  type AiSettings,
+} from '@/lib/settings';
+
+export default function SettingsScreen() {
+  const db = useSQLiteContext();
+  const { profile, refresh } = useProfile();
+  const [settings, setSettings] = useState<AiSettings | null>(null);
+  const [keyDraft, setKeyDraft] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const reload = useCallback(async () => setSettings(await loadAiSettings()), []);
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload])
+  );
+
+  if (!settings) return null;
+  const p = PROVIDERS[settings.provider];
+
+  const chooseProvider = async (id: ProviderId) => {
+    await setProvider(id);
+    setKeyDraft('');
+    setTestResult(null);
+    setSettings({ ...settings, provider: id, model: await getModel(id), apiKey: await getApiKey(id) });
+  };
+
+  const chooseModel = async (model: string) => {
+    await setModel(settings.provider, model);
+    setSettings({ ...settings, model });
+  };
+
+  const saveKey = async () => {
+    await setApiKey(settings.provider, keyDraft);
+    setKeyDraft('');
+    setTestResult(null);
+    await reload();
+  };
+
+  const testKey = async () => {
+    if (!settings.apiKey) return;
+    setTesting(true);
+    setTestResult(null);
+    try {
+      // Text-only request: no photo is sent, so no consent is needed for this test.
+      const r = await analyzeMeal({
+        provider: settings.provider,
+        model: settings.model,
+        apiKey: settings.apiKey,
+        note: 'one medium banana',
+      });
+      const kcal = roundMacros(totalMacros(r.items)).kcal;
+      setTestResult({ ok: true, text: `It works! Test: “one medium banana” ≈ ${kcal} kcal.` });
+    } catch (e: any) {
+      setTestResult({ ok: false, text: e instanceof AiError ? e.message : String(e?.message ?? e) });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const confirmDeleteAll = () =>
+    Alert.alert('Delete all data?', 'This removes your profile and every logged meal from this phone. It can’t be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete everything',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteAllData(db);
+          await refresh(); // no profile → app returns to onboarding
+        },
+      },
+    ]);
+
+  return (
+    <Screen edges={['top']} contentStyle={{ paddingBottom: BottomTabInset + Spacing.five }}>
+      <ThemedText type="subtitle" style={{ marginTop: Spacing.two }}>
+        Settings
+      </ThemedText>
+
+      <SectionTitle>AI service</SectionTitle>
+      <Choice
+        value={settings.provider}
+        onChange={chooseProvider}
+        options={(Object.keys(PROVIDERS) as ProviderId[]).map((id) => ({ value: id, label: PROVIDERS[id].name.split(' ').pop()! }))}
+      />
+      <Card>
+        <ThemedText type="smallBold">{p.name} API key</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Current: {maskKey(settings.apiKey)} · {p.keyHint}
+        </ThemedText>
+        <Field
+          value={keyDraft}
+          onChangeText={setKeyDraft}
+          placeholder="Paste your key here"
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={{ flex: 0 }}
+        />
+        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+          <Button title="Save key" onPress={saveKey} disabled={!keyDraft.trim()} style={{ flex: 1 }} />
+          <Button title="Test" variant="secondary" onPress={testKey} disabled={!settings.apiKey} loading={testing} style={{ flex: 1 }} />
+        </View>
+        {testResult && <Notice tone={testResult.ok ? 'info' : 'danger'}>{testResult.text}</Notice>}
+        <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(p.keyUrl)} hitSlop={8}>
+          <ThemedText type="linkPrimary">Get a {p.company} key →</ThemedText>
+        </Pressable>
+        <ThemedText type="small" themeColor="textSecondary">
+          Your key is stored in the iPhone Keychain and only ever sent to {p.company}.
+        </ThemedText>
+      </Card>
+
+      <ThemedText type="smallBold">Model</ThemedText>
+      <Choice
+        vertical
+        value={settings.model}
+        onChange={chooseModel}
+        options={p.models.map((m) => ({ value: m.id, label: m.label }))}
+      />
+
+      <SectionTitle>Daily goals</SectionTitle>
+      {profile && (
+        <Card>
+          <ThemedText style={{ fontWeight: 700, fontSize: 20 }}>{profile.targets.kcal} kcal</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Protein {profile.targets.protein} g · Carbs {profile.targets.carbs} g · Fat {profile.targets.fat} g
+          </ThemedText>
+          <Button title="Edit profile & goals" variant="secondary" onPress={() => router.push('/onboarding')} />
+        </Card>
+      )}
+
+      <SectionTitle>Privacy & data</SectionTitle>
+      <Card>
+        <ThemedText type="small">
+          Your profile and food log are stored only on this phone. There’s no account and no cloud. Meal photos are sent
+          only to the AI service you chose above, and only when you scan.
+        </ThemedText>
+        {settings.consented && (
+          <Button
+            title="Withdraw consent to send photos"
+            variant="ghost"
+            onPress={async () => {
+              await setConsent(false);
+              await reload();
+            }}
+          />
+        )}
+        <Button title="Delete all my data" variant="danger" onPress={confirmDeleteAll} />
+      </Card>
+
+      <SectionTitle>About</SectionTitle>
+      <Card>
+        <ThemedText type="small">
+          Calorie and nutrient numbers are estimates and can be 20–40% off. This app is not a medical device and does
+          not give medical advice.
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Nutrition data: USDA FoodData Central (SR Legacy), public domain. Open-source under the MIT licence.
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Version {Constants.expoConfig?.version ?? '—'}
+        </ThemedText>
+      </Card>
+    </Screen>
+  );
+}

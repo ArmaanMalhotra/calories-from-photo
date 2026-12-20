@@ -1,0 +1,57 @@
+# Calories from Photo
+
+An open-source, privacy-first AI calorie tracker for iPhone. Snap a photo of your meal and get calories and macros.
+
+> **Status: early alpha.** The core app is built and unit-tested, but it hasn't been tested on a real device yet. Expect rough edges.
+>
+> This project is independent and not affiliated with Cal AI, MyFitnessPal or any other calorie-tracking app. Product names in `research/` are used only to describe the market.
+
+## How it's different
+- **Your data stays on your phone.** No accounts and no cloud database.
+- **Bring your own AI key:** Gemini (free tier), Claude or OpenAI. Scans cost fractions of a cent.
+- **More honest accuracy:**
+  - The AI breaks the meal into foods and estimates grams.
+  - The bundled **USDA nutrition database** (7,793 foods, works offline) supplies the nutrients.
+  - Quick follow-up questions catch hidden oil and portion size.
+  - Results show a **range**, not a falsely precise number, and every gram is editable.
+- **Open source** under the MIT licence.
+
+## Quick start
+See **[docs/SETUP.md](docs/SETUP.md)**. In short: install **Expo Go** on your iPhone, double-click **`Start App.command`**, and scan the QR code.
+
+For developers:
+```bash
+cd app
+npm install
+npx expo start      # dev server (scan the QR code with Expo Go)
+npm test            # unit tests
+npm run typecheck   # TypeScript
+npx expo lint       # lint
+```
+
+## Folder guide
+| Path | What's inside |
+|---|---|
+| `research/` | Background research. Start with [`research/SUMMARY.md`](research/SUMMARY.md) |
+| `docs/ROADMAP.md` | What's built and what's next |
+| `docs/SETUP.md` | The few things you need to do yourself |
+| `app/src/app/` | Screens: Today, Settings, onboarding, scan, meal detail |
+| `app/src/lib/ai/` | Prompt, JSON schema, provider adapters (Gemini / Claude / OpenAI), scan pipeline |
+| `app/src/lib/usda.ts` | Offline food search over the bundled USDA data |
+| `app/src/lib/goals.ts` | Calorie and macro target maths (Mifflin-St Jeor) |
+| `app/src/lib/db.ts` | On-device SQLite database |
+| `app/scripts/build-usda.py` | Regenerates `app/src/data/usda-foods.json` from the USDA download |
+
+## How a scan works
+1. The photo is resized to 1024 px and sent with a JSON schema to your chosen AI.
+2. The AI returns each food with estimated **grams**, confidence, USDA-style search words, its own per-100 g fallback values, and up to 2 follow-up questions.
+3. Each food is matched to the USDA database. A confident match supplies the nutrients; otherwise the AI's estimate is used.
+4. Your answers to the follow-ups add hidden fats, scale portions, or remove items.
+5. You review, edit and save. Everything is stored in SQLite on the phone.
+
+## Disclaimer
+Calorie and nutrient figures are AI estimates, not medical advice. Check with a doctor or registered dietitian before making significant dietary changes.
+
+## Data credits
+- Nutrition data: USDA FoodData Central, SR Legacy (public domain)
+- Barcode data: Open Food Facts (ODbL), planned

@@ -1,0 +1,233 @@
+/**
+ * On-device database (SQLite). Everything the user logs stays on their phone.
+ */
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+import type { Profile, Targets } from './goals';
+import { kcalRange, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
+
+export const DB_NAME = 'calai.db';
+const DB_VERSION = 1;
+
+export async function migrateDb(db: SQLiteDatabase) {
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  let version = row?.user_version ?? 0;
+  if (version >= DB_VERSION) return;
+
+  if (version === 0) {
+    await db.execAsync(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE IF NOT EXISTS profile (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        sex TEXT NOT NULL,
+        age INTEGER NOT NULL,
+        height_cm REAL NOT NULL,
+        weight_kg REAL NOT NULL,
+        activity TEXT NOT NULL,
+        goal TEXT NOT NULL,
+        units TEXT NOT NULL DEFAULT 'metric',
+        kcal_target REAL NOT NULL,
+        protein_target REAL NOT NULL,
+        carbs_target REAL NOT NULL,
+        fat_target REAL NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS meals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        eaten_at TEXT NOT NULL,
+        name TEXT NOT NULL,
+        photo_uri TEXT,
+        kcal REAL NOT NULL,
+        protein REAL NOT NULL,
+        carbs REAL NOT NULL,
+        fat REAL NOT NULL,
+        kcal_low REAL NOT NULL,
+        kcal_high REAL NOT NULL,
+        provider TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS meals_day ON meals(day);
+      CREATE TABLE IF NOT EXISTS meal_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        meal_id INTEGER NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        grams REAL NOT NULL,
+        kcal_per100 REAL NOT NULL,
+        protein_per100 REAL NOT NULL,
+        carbs_per100 REAL NOT NULL,
+        fat_per100 REAL NOT NULL,
+        source TEXT NOT NULL,
+        usda_id INTEGER,
+        usda_name TEXT,
+        usda_search TEXT,
+        confidence TEXT NOT NULL,
+        note TEXT,
+        is_hidden_fat INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+    version = 1;
+  }
+  await db.execAsync(`PRAGMA user_version = ${version}`);
+}
+
+// ---------- Dates ----------
+
+/** Local calendar day as YYYY-MM-DD. */
+export function dayKey(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// ---------- Profile ----------
+
+export interface StoredProfile extends Profile {
+  units: 'metric' | 'imperial';
+  targets: Targets;
+}
+
+export async function getProfile(db: SQLiteDatabase): Promise<StoredProfile | null> {
+  const r = await db.getFirstAsync<any>('SELECT * FROM profile WHERE id = 1');
+  if (!r) return null;
+  return {
+    sex: r.sex,
+    age: r.age,
+    heightCm: r.height_cm,
+    weightKg: r.weight_kg,
+    activity: r.activity,
+    goal: r.goal,
+    units: r.units,
+    targets: { kcal: r.kcal_target, protein: r.protein_target, carbs: r.carbs_target, fat: r.fat_target },
+  };
+}
+
+export async function saveProfile(db: SQLiteDatabase, p: StoredProfile) {
+  await db.runAsync(
+    `INSERT INTO profile (id, sex, age, height_cm, weight_kg, activity, goal, units,
+       kcal_target, protein_target, carbs_target, fat_target, updated_at)
+     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       sex = excluded.sex, age = excluded.age, height_cm = excluded.height_cm,
+       weight_kg = excluded.weight_kg, activity = excluded.activity, goal = excluded.goal,
+       units = excluded.units, kcal_target = excluded.kcal_target,
+       protein_target = excluded.protein_target, carbs_target = excluded.carbs_target,
+       fat_target = excluded.fat_target, updated_at = excluded.updated_at`,
+    p.sex, p.age, p.heightCm, p.weightKg, p.activity, p.goal, p.units,
+    p.targets.kcal, p.targets.protein, p.targets.carbs, p.targets.fat,
+    new Date().toISOString()
+  );
+}
+
+// ---------- Meals ----------
+
+export interface MealSummary extends Macros {
+  id: number;
+  day: string;
+  eatenAt: string;
+  name: string;
+  photoUri: string | null;
+  kcalLow: number;
+  kcalHigh: number;
+}
+
+export interface Meal extends MealSummary {
+  items: MealItem[];
+}
+
+function toSummary(r: any): MealSummary {
+  return {
+    id: r.id,
+    day: r.day,
+    eatenAt: r.eaten_at,
+    name: r.name,
+    photoUri: r.photo_uri,
+    kcal: r.kcal,
+    protein: r.protein,
+    carbs: r.carbs,
+    fat: r.fat,
+    kcalLow: r.kcal_low,
+    kcalHigh: r.kcal_high,
+  };
+}
+
+export async function getMealsForDay(db: SQLiteDatabase, day: string): Promise<MealSummary[]> {
+  const rows = await db.getAllAsync<any>('SELECT * FROM meals WHERE day = ? ORDER BY eaten_at ASC', day);
+  return rows.map(toSummary);
+}
+
+export async function getMeal(db: SQLiteDatabase, id: number): Promise<Meal | null> {
+  const r = await db.getFirstAsync<any>('SELECT * FROM meals WHERE id = ?', id);
+  if (!r) return null;
+  const items = await db.getAllAsync<any>('SELECT * FROM meal_items WHERE meal_id = ? ORDER BY id', id);
+  return {
+    ...toSummary(r),
+    items: items.map((i) => ({
+      name: i.name,
+      grams: i.grams,
+      per100: { kcal: i.kcal_per100, protein: i.protein_per100, carbs: i.carbs_per100, fat: i.fat_per100 },
+      source: i.source,
+      usdaId: i.usda_id ?? undefined,
+      usdaName: i.usda_name ?? undefined,
+      usdaSearch: i.usda_search ?? undefined,
+      confidence: i.confidence,
+      note: i.note ?? undefined,
+      isHiddenFat: i.is_hidden_fat === 1,
+    })),
+  };
+}
+
+/** Inserts a new meal (id undefined) or replaces an existing meal's contents. */
+export async function saveMeal(
+  db: SQLiteDatabase,
+  meal: { id?: number; name: string; items: MealItem[]; photoUri?: string | null; eatenAt?: Date; provider?: string }
+): Promise<number> {
+  const totals = roundMacros(totalMacros(meal.items));
+  const range = kcalRange(meal.items);
+  const eatenAt = meal.eatenAt ?? new Date();
+  let id = meal.id;
+
+  await db.withTransactionAsync(async () => {
+    if (id == null) {
+      const res = await db.runAsync(
+        `INSERT INTO meals (day, eaten_at, name, photo_uri, kcal, protein, carbs, fat, kcal_low, kcal_high, provider, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        dayKey(eatenAt), eatenAt.toISOString(), meal.name, meal.photoUri ?? null,
+        totals.kcal, totals.protein, totals.carbs, totals.fat,
+        Math.round(range.low), Math.round(range.high), meal.provider ?? null, new Date().toISOString()
+      );
+      id = res.lastInsertRowId;
+    } else {
+      await db.runAsync(
+        `UPDATE meals SET name = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, kcal_low = ?, kcal_high = ? WHERE id = ?`,
+        meal.name, totals.kcal, totals.protein, totals.carbs, totals.fat,
+        Math.round(range.low), Math.round(range.high), id
+      );
+      await db.runAsync('DELETE FROM meal_items WHERE meal_id = ?', id);
+    }
+    for (const it of meal.items) {
+      await db.runAsync(
+        `INSERT INTO meal_items (meal_id, name, grams, kcal_per100, protein_per100, carbs_per100, fat_per100,
+           source, usda_id, usda_name, usda_search, confidence, note, is_hidden_fat)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id!, it.name, it.grams, it.per100.kcal, it.per100.protein, it.per100.carbs, it.per100.fat,
+        it.source, it.usdaId ?? null, it.usdaName ?? null, it.usdaSearch ?? null, it.confidence,
+        it.note ?? null, it.isHiddenFat ? 1 : 0
+      );
+    }
+  });
+  return id!;
+}
+
+export async function deleteMeal(db: SQLiteDatabase, id: number): Promise<string | null> {
+  const r = await db.getFirstAsync<{ photo_uri: string | null }>('SELECT photo_uri FROM meals WHERE id = ?', id);
+  await db.runAsync('DELETE FROM meal_items WHERE meal_id = ?', id);
+  await db.runAsync('DELETE FROM meals WHERE id = ?', id);
+  return r?.photo_uri ?? null;
+}
+
+export async function deleteAllData(db: SQLiteDatabase) {
+  await db.execAsync('DELETE FROM meal_items; DELETE FROM meals; DELETE FROM profile;');
+}
