@@ -27,6 +27,7 @@ export async function analyzeMeal(opts: {
   const text = await callProvider(opts.provider, opts.model, opts.apiKey, {
     imageBase64: opts.imageBase64,
     userText: buildUserText(opts.note),
+    note: opts.note,
   });
   let parsed;
   try {

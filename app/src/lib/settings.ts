@@ -1,61 +1,74 @@
 /**
- * AI provider settings. API keys live only in the iOS Keychain (expo-secure-store),
- * never in the database, code, or logs.
+ * AI settings. API keys live only in private on-device storage (the iPhone Keychain, or this
+ * browser's storage on the web version), never in the database, code, or logs.
  */
-import * as SecureStore from 'expo-secure-store';
-
 import { PROVIDERS, type ProviderId } from './ai/providers';
+import { deleteItem, getItem, setItem } from './secure-storage';
 
 const PROVIDER_KEY = 'ai.provider';
 const MODEL_KEY = (p: ProviderId) => `ai.model.${p}`;
 const API_KEY = (p: ProviderId) => `ai.apikey.${p}`;
-const CONSENT_KEY = 'ai.consent.v1';
+// Consent is per destination: agreeing to send photos to Google doesn't mean agreeing to Groq.
+const CONSENT_KEY = (p: ProviderId) => (p === 'free' ? 'ai.consent.free.v1' : 'ai.consent.v1');
 
 export interface AiSettings {
   provider: ProviderId;
   model: string;
   apiKey: string | null;
   consented: boolean;
+  /** True when scanning can work: the free AI, or a service with a key saved. */
+  ready: boolean;
 }
 
 function isProvider(v: string | null): v is ProviderId {
-  return v === 'gemini' || v === 'claude' || v === 'openai';
+  return v != null && Object.hasOwn(PROVIDERS, v);
 }
 
 export async function loadAiSettings(): Promise<AiSettings> {
-  const stored = await SecureStore.getItemAsync(PROVIDER_KEY);
-  const provider: ProviderId = isProvider(stored) ? stored : 'gemini';
-  const model = (await SecureStore.getItemAsync(MODEL_KEY(provider))) ?? PROVIDERS[provider].models[0].id;
-  const apiKey = await SecureStore.getItemAsync(API_KEY(provider));
-  const consented = (await SecureStore.getItemAsync(CONSENT_KEY)) === 'yes';
-  return { provider, model, apiKey, consented };
+  const stored = await getItem(PROVIDER_KEY);
+  const provider: ProviderId = isProvider(stored) ? stored : 'free';
+  const model = await getModel(provider);
+  const apiKey = await getApiKey(provider);
+  const consented = (await getItem(CONSENT_KEY(provider))) === 'yes';
+  return { provider, model, apiKey, consented, ready: !PROVIDERS[provider].needsKey || !!apiKey };
 }
 
 export async function getApiKey(provider: ProviderId) {
-  return SecureStore.getItemAsync(API_KEY(provider));
+  return PROVIDERS[provider].needsKey ? getItem(API_KEY(provider)) : null;
 }
 
 export async function getModel(provider: ProviderId) {
-  return (await SecureStore.getItemAsync(MODEL_KEY(provider))) ?? PROVIDERS[provider].models[0].id;
+  const saved = await getItem(MODEL_KEY(provider));
+  const models = PROVIDERS[provider].models;
+  return saved && models.some((m) => m.id === saved) ? saved : models[0].id;
+}
+
+export async function getConsent(provider: ProviderId) {
+  return (await getItem(CONSENT_KEY(provider))) === 'yes';
 }
 
 export async function setProvider(provider: ProviderId) {
-  await SecureStore.setItemAsync(PROVIDER_KEY, provider);
+  await setItem(PROVIDER_KEY, provider);
 }
 
 export async function setModel(provider: ProviderId, model: string) {
-  await SecureStore.setItemAsync(MODEL_KEY(provider), model);
+  await setItem(MODEL_KEY(provider), model);
 }
 
 export async function setApiKey(provider: ProviderId, key: string) {
   const trimmed = key.trim();
-  if (trimmed) await SecureStore.setItemAsync(API_KEY(provider), trimmed);
-  else await SecureStore.deleteItemAsync(API_KEY(provider));
+  if (trimmed) await setItem(API_KEY(provider), trimmed);
+  else await deleteItem(API_KEY(provider));
 }
 
-export async function setConsent(yes: boolean) {
-  if (yes) await SecureStore.setItemAsync(CONSENT_KEY, 'yes');
-  else await SecureStore.deleteItemAsync(CONSENT_KEY);
+export async function setConsent(provider: ProviderId, yes: boolean) {
+  if (yes) await setItem(CONSENT_KEY(provider), 'yes');
+  else await deleteItem(CONSENT_KEY(provider));
+}
+
+/** Withdraws consent for every AI service. */
+export async function withdrawAllConsent() {
+  await Promise.all((Object.keys(PROVIDERS) as ProviderId[]).map((p) => deleteItem(CONSENT_KEY(p))));
 }
 
 export function maskKey(key: string | null) {

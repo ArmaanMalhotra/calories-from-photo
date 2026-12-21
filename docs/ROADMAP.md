@@ -68,6 +68,14 @@
 - [ ] Not yet tried on a real iPhone in Safari, especially camera barcode scanning (typing the number always works)
 - [ ] Data export/backup, because browser storage can be cleared
 
+## Free built-in AI ✅ (no key needed)
+- [x] Small server (`worker/`, Cloudflare Workers free plan) holds the shared Groq key; the app never sees it
+- [x] Only the app's own jobs (meal, label) are allowed, from the app's website or the iPhone app
+- [x] Daily limits: per device, per internet connection, and in total; failed scans aren't counted
+- [x] "Use my own key" stays in Settings for unlimited scans
+- [ ] Compare Groq's Qwen model against Gemini on real meals (accuracy)
+- [ ] Groq's free plan is small (about 100 requests a day in total, at the time of writing) — upgrade or switch providers if the app gets popular
+
 ## Phase 4: Open-source release
 - [ ] Pick the name; add README screenshots
 - [x] MIT LICENSE, draft `PRIVACY.md`

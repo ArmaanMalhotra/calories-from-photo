@@ -1,0 +1,29 @@
+// The free AI server for Calories from Photo: a Cloudflare Worker.
+// Publish (and set the Groq key) by double-clicking "Set Up Free AI.command" in the project folder.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "calories-from-photo-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  "vars": {
+    // Websites allowed to call this server (the iPhone app sends no Origin and is always allowed).
+    "ALLOWED_ORIGINS": "https://armaanmalhotra.github.io",
+    // Groq's photo-reading model. Check https://console.groq.com/docs/vision if Groq retires it.
+    "GROQ_MODEL": "qwen/qwen3.8-27b",
+    // Free scans per phone/browser per day (UTC).
+    "DAILY_LIMIT_PER_DEVICE": "10",
+    // Per internet connection per day. Higher than per-device because a whole dorm can share one connection.
+    "DAILY_LIMIT_PER_NETWORK": "40",
+    // Everyone combined per day. A backstop in case the Groq account is ever upgraded to a paid plan.
+    "DAILY_LIMIT_TOTAL": "300"
+  },
+  // GROQ_API_KEY is a secret, set with `wrangler secret put` — never written in this file.
+
+  "durable_objects": {
+    "bindings": [{ "name": "QUOTA", "class_name": "Quota" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }]
+}

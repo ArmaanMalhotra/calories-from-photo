@@ -17,13 +17,14 @@ import { deleteAllPhotos } from '@/lib/image';
 import { roundMacros, totalMacros } from '@/lib/nutrition';
 import {
   getApiKey,
+  getConsent,
   getModel,
   loadAiSettings,
   maskKey,
   setApiKey,
-  setConsent,
   setModel,
   setProvider,
+  withdrawAllConsent,
   type AiSettings,
 } from '@/lib/settings';
 
@@ -49,7 +50,14 @@ export default function SettingsScreen() {
     await setProvider(id);
     setKeyDraft('');
     setTestResult(null);
-    setSettings({ ...settings, provider: id, model: await getModel(id), apiKey: await getApiKey(id) });
+    const apiKey = await getApiKey(id);
+    setSettings({
+      provider: id,
+      model: await getModel(id),
+      apiKey,
+      consented: await getConsent(id),
+      ready: !PROVIDERS[id].needsKey || !!apiKey,
+    });
   };
 
   const chooseModel = async (model: string) => {
@@ -65,7 +73,7 @@ export default function SettingsScreen() {
   };
 
   const testKey = async () => {
-    if (!settings.apiKey) return;
+    if (!settings.ready) return;
     setTesting(true);
     setTestResult(null);
     try {
@@ -73,7 +81,7 @@ export default function SettingsScreen() {
       const r = await analyzeMeal({
         provider: settings.provider,
         model: settings.model,
-        apiKey: settings.apiKey,
+        apiKey: settings.apiKey ?? '',
         note: 'one medium banana',
       });
       const kcal = roundMacros(totalMacros(r.items)).kcal;
@@ -109,44 +117,62 @@ export default function SettingsScreen() {
       <Choice
         value={settings.provider}
         onChange={chooseProvider}
-        options={(Object.keys(PROVIDERS) as ProviderId[]).map((id) => ({ value: id, label: PROVIDERS[id].name.split(' ').pop()! }))}
+        options={(Object.keys(PROVIDERS) as ProviderId[]).map((id) => ({ value: id, label: PROVIDERS[id].shortName }))}
       />
-      <Card>
-        <ThemedText type="smallBold">{p.name} API key</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Current: {maskKey(settings.apiKey)} · {p.keyHint}
-        </ThemedText>
-        <Field
-          value={keyDraft}
-          onChangeText={setKeyDraft}
-          placeholder="Paste your key here"
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={{ flex: 0 }}
-        />
-        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-          <Button title="Save key" onPress={saveKey} disabled={!keyDraft.trim()} style={{ flex: 1 }} />
-          <Button title="Test" variant="secondary" onPress={testKey} disabled={!settings.apiKey} loading={testing} style={{ flex: 1 }} />
-        </View>
-        {testResult && <Notice tone={testResult.ok ? 'info' : 'danger'}>{testResult.text}</Notice>}
-        <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(p.keyUrl)} hitSlop={8}>
-          <ThemedText type="linkPrimary">Get a {p.company} key →</ThemedText>
-        </Pressable>
-        <ThemedText type="small" themeColor="textSecondary">
-          {Platform.OS === 'web'
-            ? `Your key is saved in this browser on this device only, and only ever sent to ${p.company}. Don’t use a shared computer.`
-            : `Your key is stored in the iPhone Keychain and only ever sent to ${p.company}.`}
-        </ThemedText>
-      </Card>
+      {p.needsKey ? (
+        <>
+          <Card>
+            <ThemedText type="smallBold">{p.name} API key</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Current: {maskKey(settings.apiKey)} · {p.keyHint}
+            </ThemedText>
+            <Field
+              value={keyDraft}
+              onChangeText={setKeyDraft}
+              placeholder="Paste your key here"
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={{ flex: 0 }}
+            />
+            <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+              <Button title="Save key" onPress={saveKey} disabled={!keyDraft.trim()} style={{ flex: 1 }} />
+              <Button title="Test" variant="secondary" onPress={testKey} disabled={!settings.ready} loading={testing} style={{ flex: 1 }} />
+            </View>
+            {testResult && <Notice tone={testResult.ok ? 'info' : 'danger'}>{testResult.text}</Notice>}
+            <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(p.keyUrl)} hitSlop={8}>
+              <ThemedText type="linkPrimary">Get a {p.company} key →</ThemedText>
+            </Pressable>
+            <ThemedText type="small" themeColor="textSecondary">
+              {Platform.OS === 'web'
+                ? `Your key is saved in this browser on this device only, and only ever sent to ${p.company}. Don’t use a shared computer.`
+                : `Your key is stored in the iPhone Keychain and only ever sent to ${p.company}.`}
+            </ThemedText>
+          </Card>
 
-      <ThemedText type="smallBold">Model</ThemedText>
-      <Choice
-        vertical
-        value={settings.model}
-        onChange={chooseModel}
-        options={p.models.map((m) => ({ value: m.id, label: m.label }))}
-      />
+          <ThemedText type="smallBold">Model</ThemedText>
+          <Choice
+            vertical
+            value={settings.model}
+            onChange={chooseModel}
+            options={p.models.map((m) => ({ value: m.id, label: m.label }))}
+          />
+        </>
+      ) : (
+        <Card>
+          <ThemedText type="smallBold">Free AI, no key needed</ThemedText>
+          <ThemedText type="small">
+            Scans use {p.models[0].label}. It’s shared by everyone using the app, so there’s a daily limit of about 10
+            scans each, and on busy days it can run out early.
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            For unlimited scans, pick Gemini above and add your own key (Google has a free tier). Gemini is also usually
+            more accurate.
+          </ThemedText>
+          <Button title="Test" variant="secondary" onPress={testKey} loading={testing} />
+          {testResult && <Notice tone={testResult.ok ? 'info' : 'danger'}>{testResult.text}</Notice>}
+        </Card>
+      )}
 
       <SectionTitle>Daily goals</SectionTitle>
       {profile && (
@@ -162,7 +188,7 @@ export default function SettingsScreen() {
       <SectionTitle>Privacy & data</SectionTitle>
       <Card>
         <ThemedText type="small">
-          Your profile and food log are stored only on this phone. There’s no account and no cloud. Meal photos are sent
+          Your profile and food log are stored only on this device. There’s no account and no cloud. Meal photos are sent
           only to the AI service you chose above, and only when you scan.
         </ThemedText>
         {settings.consented && (
@@ -170,7 +196,7 @@ export default function SettingsScreen() {
             title="Withdraw consent to send photos"
             variant="ghost"
             onPress={async () => {
-              await setConsent(false);
+              await withdrawAllConsent();
               await reload();
             }}
           />

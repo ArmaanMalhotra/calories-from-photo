@@ -2,14 +2,16 @@
  * Provider adapters. Each one sends the same prompt + schema to a different AI
  * company's API using plain `fetch`, and returns the raw JSON text.
  *
- * Keys are the user's own, stored in the iOS Keychain (see settings.ts), and are
- * sent only to the provider they belong to.
+ * "free" goes to this app's own small server (see hosted.ts), which holds a shared Groq key.
+ * The others use the person's own key, stored on their device (see settings.ts) and sent
+ * only to the company it belongs to.
  */
 import { Platform } from 'react-native';
 
+import { FREE_AI_URL, getDeviceId } from './hosted';
 import { MEAL_SCHEMA, SYSTEM_PROMPT, withoutAdditionalProperties } from './schema';
 
-export type ProviderId = 'gemini' | 'claude' | 'openai';
+export type ProviderId = 'free' | 'gemini' | 'claude' | 'openai';
 
 export interface ModelOption {
   id: string;
@@ -19,7 +21,11 @@ export interface ModelOption {
 export interface ProviderInfo {
   id: ProviderId;
   name: string;
+  /** One word, for the picker. */
+  shortName: string;
   company: string;
+  /** False only for the free built-in AI. */
+  needsKey: boolean;
   keyUrl: string;
   keyHint: string;
   models: ModelOption[];
@@ -28,10 +34,25 @@ export interface ProviderInfo {
 
 /** Model IDs verified against provider docs in December 2026. */
 export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
+  free: {
+    id: 'free',
+    name: 'Free AI (built in)',
+    shortName: 'Free',
+    company: 'Groq',
+    needsKey: false,
+    keyUrl: '',
+    keyHint: '',
+    // Chosen on the server (worker/wrangler.jsonc); shown here for information.
+    models: [{ id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B, run by Groq' }],
+    privacyNote:
+      'Photos pass through this app’s small server, which doesn’t store them, to Groq. Groq’s privacy policy applies.',
+  },
   gemini: {
     id: 'gemini',
     name: 'Google Gemini',
+    shortName: 'Gemini',
     company: 'Google',
+    needsKey: true,
     keyUrl: 'https://aistudio.google.com/apikey',
     keyHint: 'Free tier available. Starts with "AIza".',
     models: [
@@ -44,7 +65,9 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   claude: {
     id: 'claude',
     name: 'Anthropic Claude',
+    shortName: 'Claude',
     company: 'Anthropic',
+    needsKey: true,
     keyUrl: 'https://platform.claude.com/settings/keys',
     keyHint: 'Paid only ($5 minimum). Starts with "sk-ant-".',
     models: [
@@ -56,7 +79,9 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   openai: {
     id: 'openai',
     name: 'OpenAI',
+    shortName: 'OpenAI',
     company: 'OpenAI',
+    needsKey: true,
     keyUrl: 'https://platform.openai.com/api-keys',
     keyHint: 'Paid only ($5 minimum). Starts with "sk-".',
     models: [
@@ -70,6 +95,8 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
 export interface AnalyzeInput {
   imageBase64?: string; // JPEG
   userText: string;
+  /** The person's own note, before it's wrapped into userText (the free server builds its own prompt). */
+  note?: string;
 }
 
 /** What to ask for: the system prompt and the JSON schema the answer must follow. */
@@ -92,7 +119,8 @@ export class AiError extends Error {
 
 const TIMEOUT_MS = 60_000;
 
-async function post(url: string, headers: Record<string, string>, body: unknown): Promise<any> {
+/** Sends a JSON POST; returns the response and its parsed body (null if not JSON). */
+async function send(url: string, headers: Record<string, string>, body: unknown): Promise<{ res: Response; json: any; text: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
@@ -121,6 +149,11 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
   } catch {
     /* non-JSON error page */
   }
+  return { res, json, text };
+}
+
+async function post(url: string, headers: Record<string, string>, body: unknown): Promise<any> {
+  const { res, json, text } = await send(url, headers, body);
   if (!res.ok) {
     const detail = json?.error?.message ?? json?.message ?? text.slice(0, 200);
     if (res.status === 401 || res.status === 403 || /api key/i.test(detail ?? '')) {
@@ -236,6 +269,22 @@ async function callOpenAI(model: string, key: string, input: AnalyzeInput, task:
   return text;
 }
 
+/** The free built-in AI: our server adds the shared key and picks the model. */
+async function callFree(input: AnalyzeInput, task: TaskSpec): Promise<string> {
+  const { res, json } = await send(
+    `${FREE_AI_URL}/v1/analyze`,
+    { 'x-device-id': await getDeviceId() },
+    { task: task.name, imageBase64: input.imageBase64, note: input.note }
+  );
+  if (!res.ok) {
+    const message: string = json?.message ?? `The free AI had a problem (${res.status}). Please try again.`;
+    const kind = res.status === 429 ? 'rate_limit' : res.status === 504 ? 'network' : res.status >= 500 ? 'server' : 'bad_output';
+    throw new AiError(message, kind);
+  }
+  if (typeof json?.text !== 'string' || !json.text) throw new AiError('The free AI returned an empty answer.', 'bad_output');
+  return json.text;
+}
+
 export function callProvider(
   provider: ProviderId,
   model: string,
@@ -244,6 +293,8 @@ export function callProvider(
   task: TaskSpec = MEAL_TASK
 ): Promise<string> {
   switch (provider) {
+    case 'free':
+      return callFree(input, task);
     case 'gemini':
       return callGemini(model, key, input, task);
     case 'claude':

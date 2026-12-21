@@ -89,13 +89,13 @@ export default function ScanScreen() {
   };
 
   const start = () => {
-    if (!settings?.apiKey) return;
+    if (!settings?.ready) return;
     if (!settings.consented) setStep('consent');
     else run();
   };
 
   const run = async () => {
-    if (!settings?.apiKey) return;
+    if (!settings?.ready) return;
     const id = ++runId.current;
     setStep('analyzing');
     setError(null);
@@ -103,7 +103,7 @@ export default function ScanScreen() {
       const result = await analyzeMeal({
         provider: settings.provider,
         model: settings.model,
-        apiKey: settings.apiKey,
+        apiKey: settings.apiKey ?? '',
         imageBase64: photo?.base64,
         note,
       });
@@ -152,7 +152,7 @@ export default function ScanScreen() {
 
   // ---------- Render ----------
 
-  if (settings && !settings.apiKey && step !== 'pick') return <NeedsKeyScreen />;
+  if (settings && !settings.ready && step !== 'pick') return <NeedsKeyScreen />;
 
   if (step === 'consent' && settings) {
     return (
@@ -196,7 +196,7 @@ export default function ScanScreen() {
         {photo && <Image source={{ uri: photo.uri }} style={styles.preview} contentFit="cover" />}
         <Notice tone="danger">{error.message}</Notice>
         <Button title="Try again" onPress={run} />
-        {error.kind === 'auth' && (
+        {(error.kind === 'auth' || (error.kind === 'rate_limit' && settings?.provider === 'free')) && (
           <Button
             title="Open Settings"
             variant="secondary"
@@ -279,21 +279,22 @@ export default function ScanScreen() {
   }
 
   // step === 'pick'
-  const noKey = settings != null && !settings.apiKey;
+  const noKey = settings != null && !settings.ready;
   return (
     <Screen edges={['bottom']}>
       {noKey && (
         <Notice tone="warning">
-          Photo and text estimates need an AI key (Gemini’s is free).{' '}
+          {settings ? PROVIDERS[settings.provider].name : 'This AI service'} needs your API key for photo and text
+          estimates.{' '}
           <ThemedText
             type="linkPrimary"
             onPress={() => {
               router.back();
               router.push('/settings');
             }}>
-            Add one in Settings
+            Add it in Settings
           </ThemedText>
-          . Barcode scanning and “log again” work without one.
+          , or switch back to the free built-in AI there. Barcode scanning and “log again” work without one.
         </Notice>
       )}
       {photo ? (

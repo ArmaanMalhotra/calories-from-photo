@@ -4,6 +4,8 @@
  * Schema rules (so the same schema works on Gemini, Claude and OpenAI strict mode):
  * every object lists all its properties in `required` and sets
  * `additionalProperties: false`; no min/max/length constraints.
+ *
+ * No imports on purpose: the free AI server (../../../../worker) reuses this file.
  */
 
 export interface AiItem {

@@ -13,13 +13,13 @@ To make it feel like a normal app:
 - **iPhone (Safari):** tap the **Share** button, then **Add to Home Screen**.
 - **Android (Chrome):** tap **⋮**, then **Add to Home screen** (or **Install app**).
 
-Barcode lookups and "log again" work straight away. For photo and text estimates, add a free Google Gemini key in **Settings**, which takes about 2 minutes ([get one here](https://aistudio.google.com/apikey)).
+Everything works straight away, including photo estimates: the app comes with a **free built-in AI** (no key or sign-up), limited to about 10 scans per person per day. For unlimited scans, add your own free Google Gemini key in **Settings** ([get one here](https://aistudio.google.com/apikey)).
 
 Your food log stays in your browser on that device; there's no account. Add the app to your Home Screen: Safari can clear data for websites you haven't opened in a while, but not for Home Screen apps. Scanning barcodes with the camera depends on the browser; if it doesn't scan, type the number under the barcode instead.
 
 ## How it's different
 - **Your data stays on your phone.** No accounts and no cloud database.
-- **Bring your own AI key:** Gemini (free tier), Claude or OpenAI. Scans cost fractions of a cent.
+- **Free to start, or bring your own AI key:** a free built-in AI (Groq, daily limit), or your own Gemini (free tier), Claude or OpenAI key. Scans cost fractions of a cent.
 - **More honest accuracy:**
   - The AI breaks the meal into foods and estimates grams.
   - The bundled **USDA nutrition database** (7,793 foods, works offline) supplies the nutrients.
@@ -57,7 +57,8 @@ The website is rebuilt and published automatically by `.github/workflows/deploy-
 | `docs/ROADMAP.md` | What's built and what's next |
 | `docs/SETUP.md` | The few things you need to do yourself |
 | `app/src/app/` | Screens: Today, Progress, Settings, onboarding, scan, barcode, nutrition label, meal detail |
-| `app/src/lib/ai/` | Prompt, JSON schema, provider adapters (Gemini / Claude / OpenAI), scan pipeline |
+| `app/src/lib/ai/` | Prompt, JSON schema, provider adapters (free / Gemini / Claude / OpenAI), scan pipeline |
+| `worker/` | The free AI server (Cloudflare Worker) that holds the shared Groq key. See [`worker/README.md`](worker/README.md) |
 | `app/src/lib/usda.ts` | Offline food search over the bundled USDA data |
 | `app/src/lib/goals.ts` | Calorie and macro target maths (Mifflin-St Jeor) |
 | `app/src/lib/openfoodfacts.ts` | Barcode lookup (only the barcode number is sent) |

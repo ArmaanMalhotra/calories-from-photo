@@ -24,8 +24,8 @@ export function ConsentScreen({
       <Card>
         <ThemedText>
           To read your food, this app sends <ThemedText style={{ fontWeight: 700 }}>the photo</ThemedText> and any note
-          you type to <ThemedText style={{ fontWeight: 700 }}>{p.company}</ThemedText> ({p.name}), using your own API
-          key.
+          you type to <ThemedText style={{ fontWeight: 700 }}>{p.company}</ThemedText>
+          {p.needsKey ? ` (${p.name}), using your own API key.` : ', through this app’s free AI server.'}
         </ThemedText>
         <ThemedText>
           Nothing else is sent: not your name, age, weight, goals or food history. Those stay on this phone.
@@ -37,7 +37,7 @@ export function ConsentScreen({
       <Button
         title={`I agree — send photos to ${p.company}`}
         onPress={async () => {
-          await setConsent(true);
+          await setConsent(provider, true);
           onAgree();
         }}
       />
@@ -46,19 +46,19 @@ export function ConsentScreen({
   );
 }
 
-/** Shown when no AI key has been set up yet. */
+/** Shown when the chosen AI service needs a key that hasn't been added. */
 export function NeedsKeyScreen() {
   return (
     <Screen edges={['bottom']}>
       <Card>
         <ThemedText type="smallBold">One-time setup</ThemedText>
         <ThemedText>
-          To read photos, this app uses an AI service with your own key. Google Gemini has a free tier. Takes about two
-          minutes.
+          The AI service you picked in Settings needs your own API key. Add it there, or switch back to the free
+          built-in AI (no key needed).
         </ThemedText>
       </Card>
       <Button
-        title="Add an AI key in Settings"
+        title="Open Settings"
         onPress={() => {
           router.dismissAll();
           router.push('/settings');

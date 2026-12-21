@@ -45,14 +45,14 @@ export default function LabelScreen() {
   );
 
   const run = async (img: { uri: string; base64: string }) => {
-    if (!settings?.apiKey) return;
+    if (!settings?.ready) return;
     const id = ++runId.current;
     setStep('reading');
     try {
       const r = await readLabel({
         provider: settings.provider,
         model: settings.model,
-        apiKey: settings.apiKey,
+        apiKey: settings.apiKey ?? '',
         imageBase64: img.base64,
       });
       if (id !== runId.current) return;
@@ -119,7 +119,7 @@ export default function LabelScreen() {
     }
   };
 
-  if (settings && !settings.apiKey) return <NeedsKeyScreen />;
+  if (settings && !settings.ready) return <NeedsKeyScreen />;
 
   if (step === 'consent' && settings) {
     return (
