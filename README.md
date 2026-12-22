@@ -1,36 +1,23 @@
 # Calories from Photo
 
-An open-source, privacy-first AI calorie tracker for iPhone. Snap a photo of your meal and get calories and macros.
+A food log for iPhone and the web. A vision model suggests the ingredients and portions in a meal. The app matches them against 7,793 USDA foods, shows a range and lets you edit each estimate before saving.
 
-> **Status: early alpha.** The app is built and unit-tested, and the website version has been checked in a browser. It hasn't had much real-world use yet, so expect rough edges.
->
-> This project is independent and not affiliated with Cal AI, MyFitnessPal or any other calorie-tracking app. Product names in `research/` are used only to describe the market.
+**[Build a sample breakfast](https://armaanmalhotra.github.io/calories-from-photo/sample.html)** · [Open the tracker](https://armaanmalhotra.github.io/calories-from-photo/) · [Privacy](PRIVACY.md)
 
-## Try it: no download needed 📱
-**Open https://armaanmalhotra.github.io/calories-from-photo/ on your phone.**
+## Try it without a key
 
-To make it feel like a normal app:
-- **iPhone (Safari):** tap the **Share** button, then **Add to Home Screen**.
-- **Android (Chrome):** tap **⋮**, then **Add to Home screen** (or **Install app**).
+Double the almonds in the sample bowl from 25 g to 50 g. Reset, then double the blueberries. The sliders use the [same calculation code](app/src/lib/nutrition.ts) and food records as the app. This is a portion editor with prepared ingredients. It skips photo recognition and stores no meals.
 
-Barcode lookups and "log again" work straight away. For photo and text estimates, add a free Google Gemini key in **Settings**, which takes about 2 minutes ([get one here](https://aistudio.google.com/apikey)).
+## Log your own meals
 
-Your food log stays in your browser on that device; there's no account. Add the app to your Home Screen: Safari can clear data for websites you haven't opened in a while, but not for Home Screen apps. Scanning barcodes with the camera depends on the browser; if it doesn't scan, type the number under the barcode instead.
+- Use a barcode to look up a packaged food, or repeat an earlier meal. These features work without a model key.
+- For photo and text estimates, configure Gemini, Claude or OpenAI in **Settings**. The chosen provider receives the input for processing. Review portion sizes, hidden fats and database matches before saving.
+- The browser keeps the log and saved keys in local storage. On iPhone the native app uses SQLite for meals and the Keychain for keys. Export anything you want to keep before clearing site data.
 
-## How it's different
-- **Your data stays on your phone.** No accounts and no cloud database.
-- **Bring your own AI key:** Gemini (free tier), Claude or OpenAI. Scans cost fractions of a cent.
-- **More honest accuracy:**
-  - The AI breaks the meal into foods and estimates grams.
-  - The bundled **USDA nutrition database** (7,793 foods, works offline) supplies the nutrients.
-  - Quick follow-up questions catch hidden oil and portion size.
-  - Results show a **range**, not a falsely precise number, and every gram is editable.
-- **More ways to log:** scan a **barcode** (Open Food Facts), photograph a **nutrition label**, describe the meal in words, or **log again** a recent meal with one tap.
-- **Progress tab:** streak, last 7 days against your target, and a weight trend chart.
-- **Open source** under the MIT licence.
+This is an early release. The web version runs on GitHub Pages. Physical-device testing is still pending. The project is independent of other calorie-tracking products.
 
 ## Run it yourself (developers)
-The same code runs as an iPhone app (through Expo Go, and later the App Store) and as the website above. Web-only differences live in files ending in `.web.ts` / `.web.tsx`, next to the iPhone versions:
+The same code runs as an iPhone app through Expo Go and as the website above. Web-only differences live in files ending in `.web.ts` / `.web.tsx`, next to the iPhone versions:
 - browser storage instead of SQLite;
 - localStorage instead of the Keychain;
 - browser pop-ups;
@@ -48,14 +35,14 @@ npm run typecheck   # TypeScript
 npx expo lint       # lint
 npx expo start --web   # run the website locally
 ```
-The website is rebuilt and published automatically by `.github/workflows/deploy-web.yml` whenever `main` changes.
+Run `node scripts/build-sample.mjs` from `app/` after changing the nutrition functions or USDA data. Commit the refreshed `public/sample-data.js` with the change. GitHub Pages rebuilds when files under `app/` change on `main`.
 
 ## Folder guide
 | Path | What's inside |
 |---|---|
 | `research/` | Background research. Start with [`research/SUMMARY.md`](research/SUMMARY.md) |
 | `docs/ROADMAP.md` | What's built and what's next |
-| `docs/SETUP.md` | The few things you need to do yourself |
+| `docs/SETUP.md` | Device setup and troubleshooting |
 | `app/src/app/` | Screens: Today, Progress, Settings, onboarding, scan, barcode, nutrition label, meal detail |
 | `app/src/lib/ai/` | Prompt, JSON schema, provider adapters (Gemini / Claude / OpenAI), scan pipeline |
 | `app/src/lib/usda.ts` | Offline food search over the bundled USDA data |
@@ -69,7 +56,7 @@ The website is rebuilt and published automatically by `.github/workflows/deploy-
 2. The AI returns each food with estimated **grams**, confidence, USDA-style search words, its own per-100 g fallback values, and up to 2 follow-up questions.
 3. Each food is matched to the USDA database. A confident match supplies the nutrients; otherwise the AI's estimate is used.
 4. Your answers to the follow-ups add hidden fats, scale portions, or remove items.
-5. You review, edit and save. Everything is stored in SQLite on the phone.
+5. You review, edit and save. The log is stored locally on that device.
 
 ## Disclaimer
 Calorie and nutrient figures are AI estimates, not medical advice. Check with a doctor or registered dietitian before making significant dietary changes.

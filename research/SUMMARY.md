@@ -1,4 +1,4 @@
-# Research Summary (read this first)
+# Product and nutrition research
 
 ## What Cal AI is
 Cal AI is an iPhone and Android app: photograph your meal, and AI estimates the calories, protein, carbs and fat.
@@ -45,10 +45,10 @@ That's genuinely buildable by us.
 - **Licence:** MIT, which is simple and App Store-friendly.
 
 ## The plan
-See [`../docs/ROADMAP.md`](../docs/ROADMAP.md). Setup steps for you are in [`../docs/SETUP.md`](../docs/SETUP.md).
+See [`../docs/ROADMAP.md`](../docs/ROADMAP.md). Development setup is in [`../docs/SETUP.md`](../docs/SETUP.md).
 
 ## Detailed reports
 - [01 – Product & company](01-product.md)
-- [02 – Existing clones & vibecoders](02-existing-clones.md)
+- [02 – Prior implementations](02-existing-clones.md)
 - [03 – Technical architecture & costs](03-technical.md)
 - [04 – Access, App Store rules & legal](04-access-legal.md)

@@ -1,21 +1,12 @@
 # Roadmap
 
-**Decisions so far**
-- Build fresh, borrowing ideas from other open-source apps.
-- Free only for now: no Apple $99 account, no Xcode.
-- Users bring their own AI key first; an optional hosted mode comes later.
+The web and iPhone clients share a React Native project (Expo SDK 58), a bundled USDA database and adapters for Gemini, Claude and OpenAI.
 
-**Stack**
-- React Native + **Expo SDK 58**, tested in the free **Expo Go** app. The App Store's Expo Go now supports the latest SDK; the earlier "stuck on SDK 54" note in the research is out of date.
-- On-device SQLite.
-- Bundled USDA nutrition data.
-- A provider-neutral AI layer: Gemini by default, with Claude and OpenAI as options.
+## Foundation
 
-## Phase 0: Research and setup ✅
-- [x] Research saved in `research/`
-- [x] Node.js 26 LTS installed via nvm (no admin rights needed)
-- [x] Expo project created in `app/` (SDK 58)
-- [ ] **You:** open the app on your iPhone in Expo Go (see `docs/SETUP.md`)
+- [x] Bundle USDA data for local matching.
+- [x] Publish the web version and a sample portion editor.
+- [ ] Verify the native flows on a physical iPhone using the [setup guide](SETUP.md).
 
 ## Phase 1: Core app (MVP) ✅ built, waiting on a real-phone test
 - [x] Onboarding: one screen with units, sex, age, height, weight, activity and goal. It produces a calorie and macro plan using the Mifflin-St Jeor formula, with a safety floor.

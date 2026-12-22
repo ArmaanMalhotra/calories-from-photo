@@ -9,7 +9,7 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "Node.js isn't installed. Ask Claude to set it up, then try again."
+  echo "Node.js isn't installed. Install Node.js and npm, then reopen this launcher."
   read -r -p "Press Enter to close."
   exit 1
 fi
