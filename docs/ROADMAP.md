@@ -2,6 +2,23 @@
 
 The web and iPhone clients share a React Native project (Expo SDK 58), a bundled USDA database and adapters for Gemini, Claude and OpenAI.
 
+## December 2026: usable from the link alone ✅ live on the website
+- [x] Photos recognised in the browser with no key and no upload ([measured accuracy](ACCURACY.md))
+- [x] Confirm or swap the food in one tap, then set the amount
+- [x] Search and typed descriptions work with no key ("2 eggs and toast")
+- [x] Opens on Today; the daily target is optional and comes after the first meal
+- [x] Example photos for a first try
+- [ ] Try it on a physical phone
+
+## Next
+- [ ] Several foods from one photo
+- [ ] Data export and backup, because browser storage can be cleared
+- [ ] Favourite meals and your own foods
+- [ ] Read nutrition labels on the device
+- [ ] Water and exercise
+- [ ] Work offline after the first visit
+- [ ] Built-in recognition in the iPhone app
+
 ## Foundation
 
 - [x] Bundle USDA data for local matching.
@@ -9,7 +26,7 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [ ] Verify the native flows on a physical iPhone using the [setup guide](SETUP.md).
 
 ## Phase 1: Core app (MVP) ✅ built, waiting on a real-phone test
-- [x] Onboarding: one screen with units, sex, age, height, weight, activity and goal. It produces a calorie and macro plan using the Mifflin-St Jeor formula, with a safety floor.
+- [x] Daily target: five short steps. It produces a calorie and macro plan using the Mifflin-St Jeor formula, with a safety floor.
 - [x] Today screen:
   - [x] calorie ring, macro bars, meal list with photos;
   - [x] "likely range" of calories;
@@ -31,7 +48,7 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
   - [x] delete all data.
 - [x] One-time AI consent screen (Apple guideline 5.1.2(i)); consent can be withdrawn.
 - [x] "Estimates, not medical advice" disclaimers.
-- [x] Unit tests (71 in total after Phase 2–3):
+- [x] Unit tests:
   - [x] goal maths, nutrition totals and ranges;
   - [x] USDA matching on 26 common foods;
   - [x] reading and repairing the AI's output, follow-up answers;
@@ -42,13 +59,11 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Nutrition-label photo, read by the AI. The label's printed numbers are used, with a servings picker. Offered automatically when a barcode isn't found.
 - [x] "Describe your meal" text, done as part of Phase 1.
 - [x] "Log again": one tap re-logs a recent meal with the same foods and portions. Works without an AI key.
-- [ ] Favourite meals (pinned at the top)
 
 ## Phase 3: Habit and polish
 - [x] Progress tab: weight log (kg or lb) with a trend chart and change since your first weigh-in
 - [x] Streaks and days logged this week
 - [x] Last 7 days of calories against your target (bar chart; tap a bar for the exact number)
-- [ ] Water tracking
 - [ ] **Original name**, app icon, splash and colours
 
 ## Web version ✅ (free way to share, no Apple account)
@@ -57,7 +72,6 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Web-only replacements: browser storage, browser pop-ups, a web tab bar, the browser opt-in header for Claude
 - [x] Checked in headless Chrome: welcome form, Today, barcode lookup (live Open Food Facts), Progress charts, Settings; data survives a reload
 - [ ] Not yet tried on a real iPhone in Safari, especially camera barcode scanning (typing the number always works)
-- [ ] Data export/backup, because browser storage can be cleared
 
 ## Free hosted AI: built, not deployed
 The app hides this option until a real server address is set in `app/src/lib/ai/hosted.ts`.
@@ -69,8 +83,10 @@ The app hides this option until a real server address is set in `app/src/lib/ai/
 - [ ] Groq's free plan is small (about 100 requests a day in total, at the time of writing) — upgrade or switch providers if the app gets popular
 
 ## Phase 4: Open-source release
-- [ ] Pick the name; add README screenshots
+- [ ] Pick the name
+- [x] README screenshots
 - [x] MIT LICENSE, draft `PRIVACY.md`
+- [x] Food recognition test set: 273 openly licensed photos
 - [ ] Accuracy test set: about 20 weighed meals, photographed, plus a script that compares providers and models
 
 ## Later (needs the $99 Apple account, or Xcode after freeing disk space and updating macOS)
@@ -81,5 +97,5 @@ The app hides this option until a real server address is set in `app/src/lib/ai/
 ## Known limitations
 - Portion size from a single photo is the hardest problem in this category. Every app, including Cal AI, misses by 20–40%, usually too low. The follow-up questions, ranges and easy editing are how we handle it.
 - USDA SR Legacy data dates from 2018 and has few branded or restaurant items. Open Food Facts barcode lookup fills the packaged-food gap, but it's community data, so check it against the pack.
-- The new screens (barcode, label, log again, Progress) have passed type-checks, lint and unit tests, and the iOS bundle builds. They haven't been tried on a phone yet, and the charts haven't been looked at on a real screen.
+- The new screens (barcode, label, log again, Progress) have passed type-checks, lint and unit tests, and the iOS bundle builds. They haven't been tried on a phone yet.
 - **The AI calls haven't yet been tested with a real key.** The request formats follow each provider's December 2026 docs and are covered by tests with faked network calls. The **Test** button in Settings confirms everything works end-to-end.

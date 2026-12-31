@@ -10,6 +10,9 @@ import { DbProvider } from '@/lib/db-provider';
 
 SplashScreen.preventAutoHideAsync();
 
+/** Someone who reloads or opens a link to an inner screen still gets a way back to Today. */
+export const unstable_settings = { anchor: '(tabs)' };
+
 /** Headers and page backgrounds in the app's own colours. */
 const navTheme = (base: typeof DefaultTheme, c: (typeof Colors)['light' | 'dark']): typeof DefaultTheme => ({
   ...base,
@@ -30,16 +33,13 @@ function RootStack() {
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="food" options={{ title: 'Add food' }} />
-        <Stack.Screen name="scan" options={{ title: 'Log a meal' }} />
-        <Stack.Screen name="meal/[id]" options={{ presentation: 'modal', title: 'Meal' }} />
-        <Stack.Screen name="barcode" options={{ title: 'Scan barcode' }} />
-        <Stack.Screen name="label" options={{ title: 'Nutrition label' }} />
-      <Stack.Screen
-        name="onboarding"
-        options={{ title: 'Your daily target', headerTitle: '' }}
-      />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="food" options={{ title: 'Add food' }} />
+      <Stack.Screen name="scan" options={{ title: 'Log a meal' }} />
+      <Stack.Screen name="meal/[id]" options={{ presentation: 'modal', title: 'Meal' }} />
+      <Stack.Screen name="barcode" options={{ title: 'Scan barcode' }} />
+      <Stack.Screen name="label" options={{ title: 'Nutrition label' }} />
+      <Stack.Screen name="onboarding" options={{ title: 'Your daily target', headerTitle: '' }} />
     </Stack>
   );
 }
