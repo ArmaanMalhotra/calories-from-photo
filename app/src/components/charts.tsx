@@ -126,10 +126,10 @@ function barPath(x: number, y: number, w: number, h: number, r: number) {
   return `M${x},${y + h} L${x},${y + rr} Q${x},${y} ${x + rr},${y} L${x + w - rr},${y} Q${x + w},${y} ${x + w},${y + rr} L${x + w},${y + h} Z`;
 }
 
-export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal: number }[]; target: number }) {
+export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal: number }[]; target: number | null }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
-  const max = Math.max(target * 1.25, ...days.map((d) => d.kcal));
+  const max = Math.max((target ?? 1600) * 1.25, ...days.map((d) => d.kcal));
   const plotW = Math.max(1, width - PAD.left - PAD.right);
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const slot = plotW / Math.max(1, days.length);
@@ -147,7 +147,7 @@ export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal:
       accessible
       accessibilityLabel={`Calories for the last ${days.length} days: ${days
         .map((d) => `${shortDay(d.day)} ${Math.round(d.kcal)}`)
-        .join(', ')}. Target ${Math.round(target)}.`}>
+        .join(', ')}${target ? `. Target ${Math.round(target)}` : ''}.`}>
       <ThemedText type="small" themeColor="textSecondary" style={{ minHeight: 20 }}>
         {sel != null && days[sel]
           ? `${shortDay(days[sel].day)}: ${Math.round(days[sel].kcal).toLocaleString()} kcal`
@@ -170,7 +170,7 @@ export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal:
                 />
               ) : null;
             })}
-            <Line
+            {target != null && <Line
               x1={PAD.left}
               x2={width - PAD.right}
               y1={y(target)}
@@ -178,9 +178,9 @@ export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal:
               stroke={theme.text}
               strokeWidth={1}
               strokeDasharray="4 4"
-            />
-            <SvgText x={PAD.left - 6} y={y(target) + 4} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="end">
-              {Math.round(target / 100) / 10}k
+            />}
+            <SvgText x={PAD.left - 6} y={y(target ?? 2000) + 4} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="end">
+              {Math.round((target ?? 2000) / 100) / 10}k
             </SvgText>
             <SvgText x={PAD.left - 6} y={y(0) + 4} fontSize={11} fontFamily={FONT} fill={theme.textSecondary} textAnchor="end">
               0
@@ -193,12 +193,12 @@ export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal:
           </Svg>
         </View>
       )}
-      <View style={styles.keyRow}>
+      {target != null && <View style={styles.keyRow}>
         <View style={[styles.dash, { borderColor: theme.text }]} />
         <ThemedText type="small" themeColor="textSecondary">
           Daily target ({Math.round(target).toLocaleString()} kcal)
         </ThemedText>
-      </View>
+      </View>}
     </View>
   );
 }

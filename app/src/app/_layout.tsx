@@ -25,23 +25,20 @@ function Loading() {
 }
 
 function RootStack() {
-  const { profile, loaded } = useProfile();
+  const { loaded } = useProfile();
   if (!loaded) return <Loading />;
-  const hasProfile = profile != null;
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
-      <Stack.Protected guard={hasProfile}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="food" options={{ title: 'Add food' }} />
         <Stack.Screen name="scan" options={{ title: 'Log a meal' }} />
         <Stack.Screen name="meal/[id]" options={{ presentation: 'modal', title: 'Meal' }} />
         <Stack.Screen name="barcode" options={{ title: 'Scan barcode' }} />
         <Stack.Screen name="label" options={{ title: 'Nutrition label' }} />
-      </Stack.Protected>
       <Stack.Screen
         name="onboarding"
-        options={{ title: hasProfile ? 'Your goals' : 'Welcome', headerShown: hasProfile }}
+        options={{ title: 'Your daily target', headerTitle: '' }}
       />
     </Stack>
   );

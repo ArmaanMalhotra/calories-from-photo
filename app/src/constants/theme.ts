@@ -22,6 +22,7 @@ export const Colors = {
     protein: '#E5484D',
     carbs: '#E39B17',
     fat: '#3E63DD',
+    streak: '#EA6A12',
     /** Chart marks: validated >= 3:1 against backgroundElement. */
     chart: '#15803D',
   },
@@ -39,6 +40,7 @@ export const Colors = {
     protein: '#FF6369',
     carbs: '#FFC53D',
     fat: '#7B9BFF',
+    streak: '#FF8B3D',
     chart: '#16A34A',
   },
 } as const;

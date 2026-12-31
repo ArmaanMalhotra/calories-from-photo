@@ -136,7 +136,7 @@ export function Choice<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View style={[styles.choiceRow, vertical && { flexDirection: 'column' }]} accessibilityRole="radiogroup">
+    <View style={[styles.choiceRow, vertical && { flexDirection: 'column', flexWrap: 'nowrap' }]} accessibilityRole="radiogroup">
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -147,7 +147,7 @@ export function Choice<T extends string>({
             onPress={() => onChange(o.value)}
             style={[
               styles.choice,
-              vertical && { alignItems: 'flex-start' },
+              vertical && { alignItems: 'flex-start', paddingVertical: Spacing.three, borderRadius: 16 },
               {
                 backgroundColor: selected ? theme.text : theme.backgroundElement,
                 borderColor: selected ? theme.text : theme.border,
@@ -197,13 +197,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   card: {
-    borderRadius: 16,
+    borderRadius: 20,
     padding: Spacing.three,
     gap: Spacing.two,
   },
   button: {
-    minHeight: 50,
-    borderRadius: 14,
+    minHeight: 54,
+    borderRadius: 27,
     paddingHorizontal: Spacing.three,
     alignItems: 'center',
     justifyContent: 'center',

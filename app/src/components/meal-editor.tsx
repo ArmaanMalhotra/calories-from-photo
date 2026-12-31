@@ -126,6 +126,9 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   const kcal = Math.round(itemMacros(item).kcal);
   const m = roundMacros(itemMacros(item));
   const amount = describeAmount(food, item.grams);
+  // Beside the name "Cheeseburger", "1" says as much as "1 cheeseburger" and always fits.
+  const [count, ...words] = amount.split(' ');
+  const sameWord = words.join(' ').replace(/s$/, '').toLowerCase() === item.name.replace(/s$/, '').toLowerCase();
   const unsure = !!item.guess && !item.dish && !!food;
 
   const setGrams = (g: number, confidence = item.confidence) => onChange([{ ...item, grams: Math.max(0, Math.round(g)), confidence }]);
@@ -174,7 +177,7 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
           <Icon name="minus" color={theme.text} size={18} />
         </Pressable>
         <ThemedText type="small" style={styles.amount} numberOfLines={2}>
-          {amount}
+          {sameWord ? count : amount}
         </ThemedText>
         <Pressable accessibilityRole="button" accessibilityLabel={`More ${item.name}`} onPress={() => bump(1)} style={[styles.stepper, { backgroundColor: theme.background }]}>
           <Icon name="plus" color={theme.text} size={18} />

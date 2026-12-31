@@ -52,7 +52,7 @@ export const GOAL_LABELS: Record<Goal, string> = {
 const GOAL_ADJUSTMENT: Record<Goal, number> = { lose: -500, maintain: 0, gain: 300 };
 
 /** Never recommend below these floors without professional supervision. */
-const MIN_KCAL: Record<Sex, number> = { male: 1500, female: 1200, other: 1200 };
+export const MIN_KCAL: Record<Sex, number> = { male: 1500, female: 1200, other: 1200 };
 
 export function bmr({ sex, age, heightCm, weightKg }: Profile): number {
   const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
@@ -66,9 +66,21 @@ export function tdee(profile: Profile): number {
 }
 
 export function calculateTargets(profile: Profile): Targets {
-  const raw = tdee(profile) + GOAL_ADJUSTMENT[profile.goal];
-  const kcal = roundTo(Math.max(raw, MIN_KCAL[profile.sex]), 10);
+  const adjustment = noDeficitReason(profile) ? 0 : GOAL_ADJUSTMENT[profile.goal];
+  const raw = tdee(profile) + adjustment;
+  return splitCalories(roundTo(Math.max(raw, MIN_KCAL[profile.sex]), 10), profile);
+}
 
+/** Why this person's plan has no calorie cut even though they chose to lose weight, or null. */
+export function noDeficitReason({ goal, age, heightCm, weightKg }: Pick<Profile, 'goal' | 'age' | 'heightCm' | 'weightKg'>): string | null {
+  if (goal !== 'lose') return null;
+  if (age < 18) return 'Growing bodies need the energy, so this target keeps your weight steady. A doctor can advise on losing weight safely under 18.';
+  if (weightKg / (heightCm / 100) ** 2 < 18.5) return 'Your weight is already low for your height, so this target keeps it steady. Please talk to a doctor before losing weight.';
+  return null;
+}
+
+/** Share a calorie target out between protein, fat and carbs. */
+export function splitCalories(kcal: number, profile: Pick<Profile, 'goal' | 'weightKg'>): Targets {
   // Protein: 1.6 g/kg to maintain, 1.8 g/kg when losing or gaining (preserves muscle).
   const proteinPerKg = profile.goal === 'maintain' ? 1.6 : 1.8;
   const protein = Math.round(profile.weightKg * proteinPerKg);
@@ -90,6 +102,10 @@ export function validateProfile(p: Partial<Profile>): string | null {
 }
 
 // Unit helpers
+/** Pounds and feet where people use them, metric everywhere else. */
+export function defaultUnits(locale = Intl.DateTimeFormat().resolvedOptions().locale): 'metric' | 'imperial' {
+  return /-(US|LR|MM)\b/i.test(locale) ? 'imperial' : 'metric';
+}
 export const lbToKg = (lb: number) => lb * 0.45359237;
 export const kgToLb = (kg: number) => kg / 0.45359237;
 export const ftInToCm = (ft: number, inches: number) => (ft * 12 + inches) * 2.54;

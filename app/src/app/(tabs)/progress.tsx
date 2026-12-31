@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { WeekCaloriesChart, WeightChart } from '@/components/charts';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Screen, SectionTitle } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
@@ -21,7 +22,7 @@ import {
 } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { Alert } from '@/lib/alert';
-import { kgToLb, lbToKg } from '@/lib/goals';
+import { defaultUnits, kgToLb, lbToKg } from '@/lib/goals';
 
 /** "Sat 19 Dec" from YYYY-MM-DD. */
 function prettyDay(day: string, withWeekday = true) {
@@ -37,7 +38,7 @@ export default function ProgressScreen() {
   const db = useDb();
   const theme = useTheme();
   const { profile } = useProfile();
-  const imperial = profile?.units === 'imperial';
+  const imperial = (profile?.units ?? defaultUnits()) === 'imperial';
   const unit = imperial ? 'lb' : 'kg';
   const toDisplay = (kg: number) => (imperial ? kgToLb(kg) : kg);
 
@@ -101,15 +102,18 @@ export default function ProgressScreen() {
 
   return (
     <Screen edges={['top']} contentStyle={{ paddingBottom: BottomTabInset + 40 }}>
-      <ThemedText type="subtitle" style={{ fontSize: 30 }}>
+      <ThemedText accessibilityRole="header" style={styles.title}>
         Progress
       </ThemedText>
 
       <View style={styles.tiles}>
         <Card style={styles.tile}>
-          <ThemedText style={styles.big}>{streak}</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <ThemedText style={styles.big}>{streak}</ThemedText>
+            {streak > 0 && <Icon name="flame" color={theme.streak} size={24} />}
+          </View>
           <ThemedText type="small" themeColor="textSecondary">
-            day streak{streak > 0 ? ' 🔥' : ''}
+            day streak
           </ThemedText>
         </Card>
         <Card style={styles.tile}>
@@ -122,7 +126,7 @@ export default function ProgressScreen() {
 
       <SectionTitle>Calories · last 7 days</SectionTitle>
       <Card>
-        {week.length > 0 && <WeekCaloriesChart days={week} target={profile?.targets.kcal ?? 2000} />}
+        {week.length > 0 && <WeekCaloriesChart days={week} target={profile?.targets.kcal ?? null} />}
       </Card>
 
       <SectionTitle>Weight</SectionTitle>
@@ -212,6 +216,7 @@ export default function ProgressScreen() {
 }
 
 const styles = StyleSheet.create({
+  title: { fontSize: 30, lineHeight: 38, fontWeight: 800, letterSpacing: -0.5 },
   tiles: { flexDirection: 'row', gap: Spacing.three },
   tile: { flex: 1 },
   big: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
