@@ -20,16 +20,17 @@ const PATHS = {
   chart: ['M4 20h16', 'M7 16v-4', 'M12 16V7', 'M17 16v-6.5'],
   settings: ['M4 7h9', 'M17 7h3', 'M4 17h3', 'M11 17h9', 'M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
   sparkle: ['M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z', 'M19 17v3', 'M17.5 18.5h3'],
+  heart: ['M12 20.2C7 16.6 4 13.6 4 10.1A4.2 4.2 0 0 1 8.2 5.8c1.6 0 3 .8 3.8 2.1.8-1.3 2.2-2.1 3.8-2.1a4.2 4.2 0 0 1 4.2 4.3c0 3.5-3 6.5-8 10.1z'],
   trash: ['M5 7h14', 'M9.5 7V4.5h5V7', 'M7 7l.8 12.5h8.4L17 7'],
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 22, color, strokeWidth = 2 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
+export function Icon({ name, size = 22, color, strokeWidth = 2, filled }: { name: IconName; size?: number; color: string; strokeWidth?: number; filled?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       {PATHS[name].map((d) => (
-        <Path key={d} d={d} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        <Path key={d} d={d} fill={filled ? color : 'none'} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {name === 'image' ? <Circle cx={15.5} cy={9.2} r={1.3} fill={color} /> : null}
     </Svg>

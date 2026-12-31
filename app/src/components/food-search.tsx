@@ -6,7 +6,9 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useMyFoods } from '@/hooks/use-my-foods';
 import { commonHit, findFoods, type CommonFood, type FoodHit } from '@/lib/foods';
+import { findMine, myFoodHit, withUsualAmount } from '@/lib/my-foods';
 
 /** The whole box shows focus instead of the browser's outline around the text. */
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
@@ -89,7 +91,12 @@ export function FoodSearch({
   autoFocus?: boolean;
 }) {
   const [q, setQ] = useState('');
-  const results = useMemo(() => (q.trim() ? findFoods(q, 8) : suggestions.slice(0, 6).map(commonHit)), [q, suggestions]);
+  const { mine, last } = useMyFoods();
+  const results = useMemo(() => {
+    const own = q.trim() ? findMine(mine, q) : suggestions.length ? [] : mine.slice(0, 6).map(myFoodHit);
+    const others = q.trim() ? findFoods(q, 8) : suggestions.slice(0, 6).map(commonHit);
+    return [...own, ...others.map((h) => withUsualAmount(h, last))];
+  }, [q, suggestions, mine, last]);
   return (
     <View style={{ gap: Spacing.two }}>
       <SearchBox value={q} onChangeText={setQ} placeholder="Search foods" autoFocus={autoFocus} />

@@ -3,7 +3,7 @@
  * open database of packaged foods. Data licence: ODbL — credit is shown in the app.
  * Only the barcode number is sent; no personal data.
  */
-import type { Macros } from './nutrition';
+import type { Macros, MoreNutrients } from './nutrition';
 
 export interface PackagedFood {
   barcode: string;
@@ -16,13 +16,15 @@ export interface PackagedFood {
   /** Total pack size in grams, if known. */
   packageGrams: number | null;
   imageUrl: string | null;
+  more: MoreNutrients;
+  categories: string[];
 }
 
 // Open Food Facts asks apps to identify themselves. No personal info here.
 const USER_AGENT = 'calories-from-photo/0.1 (https://github.com/ArmaanMalhotra/calories-from-photo)';
 const FIELDS = [
   'code', 'product_name', 'generic_name', 'brands', 'nutriments', 'serving_size', 'serving_quantity',
-  'product_quantity', 'image_front_small_url',
+  'product_quantity', 'image_front_small_url', 'categories_tags',
 ].join(',');
 
 const num = (v: unknown): number | null => {
@@ -45,7 +47,10 @@ export function parseOffProduct(json: any, barcode: string): PackagedFood | null
   const fat = num(n['fat_100g']);
   if (kcal == null && protein == null && carbs == null && fat == null) return null;
 
-  const servingGrams = num(p.serving_quantity);
+  // Some products only have the serving as text: "2 cookies (28 g)".
+  const written = /([\d.,]+)\s*(g|gr|grams?|ml)\b/i.exec(String(p.serving_size ?? ''));
+  const servingGrams = num(p.serving_quantity) ?? (written ? num(written[1].replace(',', '.')) : null);
+  const [fiber, sugar, sodium] = [num(n.fiber_100g), num(n.sugars_100g), num(n.sodium_100g)];
   return {
     barcode: String(p.code ?? barcode),
     name: String(p.product_name || p.generic_name || 'Packaged food').trim(),
@@ -60,6 +65,12 @@ export function parseOffProduct(json: any, barcode: string): PackagedFood | null
     servingLabel: p.serving_size ? String(p.serving_size) : null,
     packageGrams: num(p.product_quantity),
     imageUrl: p.image_front_small_url ?? null,
+    more: {
+      ...(fiber == null ? null : { fiber }),
+      ...(sugar == null ? null : { sugar }),
+      ...(sodium == null ? null : { sodiumMg: sodium * 1000 }),
+    },
+    categories: Array.isArray(p.categories_tags) ? p.categories_tags.map(String) : [],
   };
 }
 

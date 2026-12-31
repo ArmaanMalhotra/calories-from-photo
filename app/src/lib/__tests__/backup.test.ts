@@ -154,8 +154,8 @@ describe('the reminder', () => {
     expect(shouldSuggestBackup(none, { meals: 9, firstDay: '2026-11-01' }, now)).toBe(false);
     expect(shouldSuggestBackup(none, { meals: 12, firstDay: '2026-12-18' }, now)).toBe(false);
     expect(shouldSuggestBackup(none, { meals: 12, firstDay: '2026-12-10' }, now)).toBe(true);
-    expect(shouldSuggestBackup({ backup: { last: at(10) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
-    expect(shouldSuggestBackup({ backup: { last: at(5) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(true);
-    expect(shouldSuggestBackup({ backup: { last: at(5), askAfter: askLater(now) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
+    expect(shouldSuggestBackup({ foods: [], backup: { last: at(10) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
+    expect(shouldSuggestBackup({ foods: [], backup: { last: at(5) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(true);
+    expect(shouldSuggestBackup({ foods: [], backup: { last: at(5), askAfter: askLater(now) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
   });
 });

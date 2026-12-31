@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { LogButton } from '@/components/log-button';
 import { LogNotices } from '@/components/log-notices';
 import { DaySummary } from '@/components/progress';
+import { QuickLog } from '@/components/quick-log';
 import { SamplePhotos } from '@/components/sample-photos';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Screen } from '@/components/ui';
@@ -102,6 +103,7 @@ export default function TodayScreen() {
           </Card>
         )}
         <DaySummary compact={firstVisit} totals={totals} range={range} targets={profile?.targets ?? null} />
+        {isToday && !firstVisit && <QuickLog after={meals} onChange={load} />}
         <LogNotices show="reminder" after={meals} />
 
         {!profile && logged.length > 0 && (

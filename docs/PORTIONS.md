@@ -28,6 +28,14 @@ USDA weighed servings from real restaurants for its SR Legacy database: 741 g fo
 
 Foods you count, such as an egg, a banana or a burger, start from USDA's usual serving.
 
+## Packaged foods
+
+A scanned product starts from the serving on its pack, when Open Food Facts has it. When it doesn't, the product's category is matched to a USDA food (hazelnut spreads to "chocolate hazelnut spread", for example) and USDA's usual serving is used. When neither is known, the app starts from 100 g and says so. The screen always says which of these it used.
+
+## Your own amounts
+
+Once you've logged a food, search and photo results start from the amount you had last time, and say so.
+
 ## Limits
 
 - People describe what they ate from memory, and tend to under-report.

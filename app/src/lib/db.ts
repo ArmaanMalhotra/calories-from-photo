@@ -6,6 +6,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Profile, Targets } from './goals';
 import { dayKey } from './dates';
 import { withDefaults, type Extras } from './extras';
+import type { LastAmounts, PastMeal } from './my-foods';
 import { kcalRange, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
 
 export const DB_NAME = 'calai.db';
@@ -83,6 +84,7 @@ export async function migrateDb(db: SQLiteDatabase) {
   }
   if (version === 2) {
     await db.execAsync('CREATE TABLE IF NOT EXISTS extras (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);');
+    await db.execAsync('ALTER TABLE meal_items ADD COLUMN extra TEXT;');
     version = 3;
   }
   await db.execAsync(`PRAGMA user_version = ${version}`);
@@ -181,11 +183,12 @@ export async function getMeal(db: SQLiteDatabase, id: number): Promise<Meal | nu
       source: i.source,
       usdaId: i.usda_id ?? undefined,
       usdaName: i.source === 'usda' ? (i.usda_name ?? undefined) : undefined,
-      sourceLabel: i.source === 'barcode' || i.source === 'label' ? (i.usda_name ?? undefined) : undefined,
+      sourceLabel: i.source === 'barcode' || i.source === 'label' || i.source === 'mine' ? (i.usda_name ?? undefined) : undefined,
       usdaSearch: i.usda_search ?? undefined,
       confidence: i.confidence,
       note: i.note ?? undefined,
       isHiddenFat: i.is_hidden_fat === 1,
+      ...(i.extra ? JSON.parse(i.extra) : null),
     })),
   };
 }
@@ -221,11 +224,12 @@ export async function saveMeal(
     for (const it of meal.items) {
       await db.runAsync(
         `INSERT INTO meal_items (meal_id, name, grams, kcal_per100, protein_per100, carbs_per100, fat_per100,
-           source, usda_id, usda_name, usda_search, confidence, note, is_hidden_fat)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           source, usda_id, usda_name, usda_search, confidence, note, is_hidden_fat, extra)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id!, it.name, it.grams, it.per100.kcal, it.per100.protein, it.per100.carbs, it.per100.fat,
         it.source, it.usdaId ?? null, it.usdaName ?? it.sourceLabel ?? null, it.usdaSearch ?? null, it.confidence,
-        it.note ?? null, it.isHiddenFat ? 1 : 0
+        it.note ?? null, it.isHiddenFat ? 1 : 0,
+        it.portions || it.more || it.noWeight || it.dish ? JSON.stringify({ portions: it.portions, more: it.more, noWeight: it.noWeight, dish: it.dish }) : null
       );
     }
   });
@@ -345,3 +349,18 @@ export async function getLogSize(db: SQLiteDatabase): Promise<{ meals: number; f
 
 /** SQLite reports a failed save where it happens, so there is never one to announce later. */
 export const getStorageProblem = (_db: SQLiteDatabase): 'blocked' | 'failed' | null => null;
+
+/** Names and times of meals since a day, for "log again" suggestions. */
+export async function getPastMeals(db: SQLiteDatabase, from: string): Promise<PastMeal[]> {
+  return db.getAllAsync<PastMeal>('SELECT id, name, day, eaten_at AS eatenAt, kcal FROM meals WHERE day >= ?', from);
+}
+
+/** The latest amount of each USDA food, over the last few months. */
+export async function getLastAmounts(db: SQLiteDatabase, from: string): Promise<LastAmounts> {
+  const rows = await db.getAllAsync<{ id: number; grams: number; extra: string | null }>(
+    `SELECT i.usda_id AS id, i.grams, i.extra FROM meal_items i JOIN meals m ON m.id = i.meal_id
+     WHERE m.day >= ? AND i.usda_id IS NOT NULL AND i.grams > 0 ORDER BY m.eaten_at`,
+    from
+  );
+  return Object.fromEntries(rows.filter((r) => !r.extra?.includes('"dish"')).map((r) => [r.id, r.grams]));
+}

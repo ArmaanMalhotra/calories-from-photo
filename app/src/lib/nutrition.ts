@@ -9,6 +9,13 @@ export interface Macros {
   fat: number;
 }
 
+/** Per 100 g. Missing means unknown, not zero. */
+export interface MoreNutrients {
+  fiber?: number;
+  sugar?: number;
+  sodiumMg?: number;
+}
+
 export type Confidence = 'high' | 'medium' | 'low';
 
 export interface MealItem {
@@ -18,11 +25,17 @@ export interface MealItem {
   per100: Macros;
   /**
    * Where per100 came from: the USDA database, the AI's own estimate,
-   * a scanned barcode (Open Food Facts), or a photographed nutrition label.
+   * a scanned barcode (Open Food Facts), a photographed nutrition label, or the person's own food.
    */
-  source: 'usda' | 'ai' | 'barcode' | 'label';
+  source: 'usda' | 'ai' | 'barcode' | 'label' | 'mine';
   /** Human-readable source detail for barcode/label items, e.g. "Nutella (Ferrero)". */
   sourceLabel?: string;
+  /** Fibre, sugar and sodium per 100 g, where the source gives them. USDA foods are looked up instead. */
+  more?: MoreNutrients;
+  /** The item's own serving sizes, the usual one first. USDA foods use USDA's. */
+  portions?: { label: string; grams: number }[];
+  /** Only servings are known (a recipe, a menu item), so `grams` is a stand-in and isn't shown. */
+  noWeight?: boolean;
   usdaId?: number;
   usdaName?: string;
   /** Text used to search USDA (kept so the user can re-match). */
