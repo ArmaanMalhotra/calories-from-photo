@@ -1,0 +1,265 @@
+{
+ "categories": {
+  "Fried rice and lo/chow mein": {
+   "small": 210,
+   "typical": 297,
+   "large": 393,
+   "sittings": 112,
+   "basis": "main"
+  },
+  "Rice mixed dishes": {
+   "small": 180,
+   "typical": 245,
+   "large": 392,
+   "sittings": 97,
+   "basis": "main"
+  },
+  "Pasta mixed dishes, excludes macaroni and cheese": {
+   "small": 250,
+   "typical": 375,
+   "large": 500,
+   "sittings": 679,
+   "basis": "main"
+  },
+  "Macaroni and cheese": {
+   "small": 212,
+   "typical": 288,
+   "large": 459,
+   "sittings": 123,
+   "basis": "main"
+  },
+  "Ramen and Asian broth-based soups": {
+   "small": 322,
+   "typical": 440,
+   "large": 812,
+   "sittings": 114,
+   "basis": "main"
+  },
+  "Soups, broth-based": {
+   "small": 440,
+   "typical": 525,
+   "large": 812,
+   "sittings": 293,
+   "basis": "main"
+  },
+  "Soups, cream-based": {
+   "small": 245,
+   "typical": 446,
+   "large": 536,
+   "sittings": 78,
+   "basis": "main"
+  },
+  "Stir-fry and soy-based sauce mixtures": {
+   "small": 183,
+   "typical": 252,
+   "large": 393,
+   "sittings": 144,
+   "basis": "main"
+  },
+  "Poultry mixed dishes": {
+   "small": 200,
+   "typical": 250,
+   "large": 373,
+   "sittings": 364,
+   "basis": "main"
+  },
+  "Meat mixed dishes": {
+   "small": 223,
+   "typical": 300,
+   "large": 498,
+   "sittings": 462,
+   "basis": "main"
+  },
+  "Seafood mixed dishes": {
+   "small": 178,
+   "typical": 279,
+   "large": 374,
+   "sittings": 79,
+   "basis": "main"
+  },
+  "Bean, pea, legume dishes": {
+   "small": 170,
+   "typical": 270,
+   "large": 360,
+   "sittings": 74,
+   "basis": "main"
+  },
+  "Vegetable dishes": {
+   "small": 149,
+   "typical": 297,
+   "large": 400,
+   "sittings": 40,
+   "basis": "main"
+  },
+  "Rice": {
+   "small": 89,
+   "typical": 158,
+   "large": 214,
+   "sittings": 1202,
+   "basis": "any"
+  },
+  "Pasta, noodles, cooked grains": {
+   "small": 80,
+   "typical": 140,
+   "large": 187,
+   "sittings": 249,
+   "basis": "any"
+  }
+ },
+ "foods": {
+  "Pasta with tomato-based sauce, home recipe": {
+   "small": 266,
+   "typical": 375,
+   "large": 500,
+   "sittings": 36,
+   "basis": "main"
+  },
+  "Pasta with tomato-based sauce and meat, home recipe": {
+   "small": 250,
+   "typical": 375,
+   "large": 500,
+   "sittings": 86,
+   "basis": "main"
+  },
+  "Pasta with tomato-based sauce, meat, and added vegetables, home recipe": {
+   "small": 375,
+   "typical": 500,
+   "large": 828,
+   "sittings": 38,
+   "basis": "main"
+  },
+  "Macaroni or noodles with cheese": {
+   "small": 172,
+   "typical": 230,
+   "large": 345,
+   "sittings": 39,
+   "basis": "main"
+  },
+  "Macaroni or noodles with cheese, made from packaged mix": {
+   "small": 129,
+   "typical": 230,
+   "large": 345,
+   "sittings": 32,
+   "basis": "main"
+  },
+  "Soup, ramen noodles, water added": {
+   "small": 322,
+   "typical": 440,
+   "large": 521,
+   "sittings": 72,
+   "basis": "main"
+  },
+  "Soup, chicken noodle": {
+   "small": 444,
+   "typical": 536,
+   "large": 888,
+   "sittings": 59,
+   "basis": "main"
+  },
+  "Soup, vegetable, with meat": {
+   "small": 369,
+   "typical": 490,
+   "large": 735,
+   "sittings": 34,
+   "basis": "main"
+  },
+  "Pot pie, chicken": {
+   "small": 150,
+   "typical": 250,
+   "large": 340,
+   "sittings": 32,
+   "basis": "main"
+  },
+  "Chili with meat and beans": {
+   "small": 319,
+   "typical": 462,
+   "large": 765,
+   "sittings": 48,
+   "basis": "main"
+  },
+  "Meat loaf made with beef": {
+   "small": 112,
+   "typical": 152,
+   "large": 358,
+   "sittings": 32,
+   "basis": "main"
+  },
+  "Rice, cooked, NFS": {
+   "small": 69,
+   "typical": 138,
+   "large": 237,
+   "sittings": 105,
+   "basis": "any"
+  },
+  "Rice, white, cooked, NS as to fat": {
+   "small": 82,
+   "typical": 163,
+   "large": 214,
+   "sittings": 167,
+   "basis": "any"
+  },
+  "Rice, white, cooked, made with oil": {
+   "small": 92,
+   "typical": 143,
+   "large": 214,
+   "sittings": 181,
+   "basis": "any"
+  },
+  "Rice, white, cooked, made with butter": {
+   "small": 92,
+   "typical": 163,
+   "large": 326,
+   "sittings": 57,
+   "basis": "any"
+  },
+  "Rice, white, cooked, fat added, NS as to fat type": {
+   "small": 85,
+   "typical": 163,
+   "large": 295,
+   "sittings": 42,
+   "basis": "any"
+  },
+  "Rice, white, cooked, no added fat": {
+   "small": 105,
+   "typical": 158,
+   "large": 237,
+   "sittings": 410,
+   "basis": "any"
+  },
+  "Rice, brown, cooked, NS as to fat": {
+   "small": 98,
+   "typical": 147,
+   "large": 196,
+   "sittings": 35,
+   "basis": "any"
+  },
+  "Rice, brown, cooked, no added fat": {
+   "small": 98,
+   "typical": 147,
+   "large": 195,
+   "sittings": 89,
+   "basis": "any"
+  },
+  "Noodles, cooked": {
+   "small": 80,
+   "typical": 160,
+   "large": 240,
+   "sittings": 33,
+   "basis": "any"
+  },
+  "Pasta, cooked": {
+   "small": 70,
+   "typical": 105,
+   "large": 210,
+   "sittings": 66,
+   "basis": "any"
+  },
+  "Quinoa, no added fat": {
+   "small": 128,
+   "typical": 170,
+   "large": 308,
+   "sittings": 30,
+   "basis": "any"
+  }
+ }
+}

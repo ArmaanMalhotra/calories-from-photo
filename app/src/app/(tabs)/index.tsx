@@ -1,21 +1,25 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { LogSheet } from '@/components/log-sheet';
+import { LogButton } from '@/components/log-button';
 import { DaySummary } from '@/components/progress';
 import { SamplePhotos } from '@/components/sample-photos';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Screen } from '@/components/ui';
 import { WeekStrip } from '@/components/week-strip';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { openLog, setLogDay, whenMealLogged } from '@/hooks/use-log';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, computeStreak, dayKey, getLoggedDays, getMealsForDay, type MealSummary } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
+
+/** On the web the + sits in the tab bar; native tab bars can't hold it, so there it floats. */
+const docked = Platform.OS === 'web';
 
 function dayLabel(day: string) {
   const today = dayKey();
@@ -34,7 +38,6 @@ export default function TodayScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [meals, setMeals] = useState<{ day: string; list: MealSummary[] } | null>(null);
   const [logged, setLogged] = useState<string[]>([]);
-  const [logging, setLogging] = useState(false);
   const day = picked ?? dayKey();
   const isToday = day === dayKey();
 
@@ -45,8 +48,14 @@ export default function TodayScreen() {
   }, [db, day]);
   useFocusEffect(
     useCallback(() => {
+      setLogDay(picked ?? undefined);
       load();
-    }, [load])
+      const stop = whenMealLogged(load);
+      return () => {
+        stop();
+        setLogDay(undefined);
+      };
+    }, [load, picked])
   );
 
   const ready = meals?.day === day;
@@ -66,7 +75,7 @@ export default function TodayScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <Screen edges={['top']} contentStyle={{ paddingBottom: BottomTabInset + 110 }}>
+      <Screen edges={['top']} contentStyle={{ paddingBottom: BottomTabInset + (docked ? Spacing.four : 110) }}>
         <View style={styles.head}>
           <ThemedText accessibilityRole="header" style={styles.title}>
             {dayLabel(day)}
@@ -86,7 +95,7 @@ export default function TodayScreen() {
               <ThemedText style={{ fontSize: 20, fontWeight: 700 }}>Log your first meal</ThemedText>
               <ThemedText themeColor="textSecondary">Snap it, search it, or just type “2 eggs and toast”. Free, no account.</ThemedText>
             </View>
-            <Button title="Log a meal" onPress={() => setLogging(true)} />
+            <Button title="Log a meal" onPress={openLog} />
             <SamplePhotos />
           </Card>
         )}
@@ -126,16 +135,11 @@ export default function TodayScreen() {
         </ThemedText>
       </Screen>
 
-      <View style={[styles.fabArea, { bottom: insets.bottom + BottomTabInset + Spacing.three, pointerEvents: 'box-none' }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Log a meal"
-          onPress={() => setLogging(true)}
-          style={({ pressed }) => [styles.fab, { backgroundColor: theme.text, transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
-          <Icon name="plus" color={theme.background} size={30} strokeWidth={2.4} />
-        </Pressable>
-      </View>
-      <LogSheet visible={logging} day={isToday ? undefined : day} onClose={() => setLogging(false)} onLogged={load} />
+      {!docked && (
+        <View style={[styles.fabArea, { bottom: insets.bottom + BottomTabInset + Spacing.three, pointerEvents: 'box-none' }]}>
+          <LogButton size={64} />
+        </View>
+      )}
     </View>
   );
 }
@@ -194,5 +198,4 @@ const styles = StyleSheet.create({
   macro: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   fabArea: { position: 'absolute', left: 0, right: 0, marginHorizontal: 'auto', maxWidth: MaxContentWidth, width: '100%', alignSelf: 'center', alignItems: 'flex-end', paddingRight: Spacing.three },
-  fab: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 18px rgba(0,0,0,0.25)' },
 });

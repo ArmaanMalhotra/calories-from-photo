@@ -25,6 +25,21 @@ export interface Food {
   /** What USDA assumes someone ate when no amount is given. */
   typicalGrams: number;
   portions: Portion[];
+  /** For dishes eaten from a plate or bowl: what adults actually eat at a sitting. */
+  sizes?: DishSizes;
+  /** One serving as weighed by USDA in restaurants. */
+  restaurant?: { grams: number; weighed: number; source: string; similar: boolean };
+}
+
+export interface DishSizes {
+  word: 'plate' | 'bowl' | 'serving';
+  /** Grams: roughly a quarter of sittings were below small, half below typical, a quarter above large. */
+  small: number;
+  typical: number;
+  large: number;
+  sittings: number;
+  /** Counted only when the dish was the meal, not a side. */
+  asMeal: boolean;
 }
 
 export interface CommonFood {
@@ -36,14 +51,21 @@ export interface CommonFood {
   parts: { food: Food; grams: number }[];
 }
 
-type Row = [number, string, number, number, number, number, number, number, number, number, [string, number][]];
+type Row = [number, string, number, number, number, number, number, number, number, number, [string, number][], number?];
+type SizesRow = [DishSizes['word'], number, number, number, number, 'main' | 'any'];
+type RestaurantRow = [number, number, string, number];
 type CommonRow = [string, string[], number | [number, number][], number];
 
 let foods: Map<number, Food> | null = null;
 let common: CommonFood[] | null = null;
 
 function allFoods(): Map<number, Food> {
-  foods ??= new Map(
+  if (foods) return foods;
+  const sizes = (data.sizes as unknown as SizesRow[]).map(
+    ([word, small, typical, large, sittings, basis]): DishSizes => ({ word, small, typical, large, sittings, asMeal: basis === 'main' })
+  );
+  const restaurant = data.restaurant as unknown as Record<string, RestaurantRow>;
+  foods = new Map(
     (data.foods as unknown as Row[]).map((r) => [
       r[0],
       {
@@ -55,6 +77,13 @@ function allFoods(): Map<number, Food> {
         sodiumMg: r[8],
         typicalGrams: r[9],
         portions: r[10].map(([label, grams]) => ({ label, grams })),
+        sizes: r[11] == null ? undefined : sizes[r[11]],
+        restaurant: restaurant[r[0]] && {
+          grams: restaurant[r[0]][0],
+          weighed: restaurant[r[0]][1],
+          source: restaurant[r[0]][2],
+          similar: restaurant[r[0]][3] === 1,
+        },
       },
     ])
   );
@@ -72,8 +101,8 @@ export function commonFoods(): CommonFood[] {
   return common;
 }
 
-function typicalGrams(food: Food): number {
-  return food.typicalGrams || unitPortion(food)?.grams || 100;
+export function typicalGrams(food: Food): number {
+  return food.sizes?.typical || food.typicalGrams || unitPortion(food)?.grams || 100;
 }
 
 /** Finds a food by USDA id in either database. */
@@ -95,6 +124,51 @@ export function foodById(fdcId: number | undefined): Food | null {
 
 const MEASURE = /\b(cups?|oz|ounce|inch|tablespoon|teaspoon|tbsp|tsp|cubic|package|fl|bag|container|yields?|bite|miniature|mini|tiny|cocktail)\b/i;
 const PART = /\b(slice|section|wedge|chunk|cube|ball|strip|stick|half|ring|surface)\b/i;
+
+const SIZE_NAMES = { plate: ['Small', 'Plate', 'Big'], bowl: ['Small', 'Bowl', 'Big'], serving: ['Small', 'Usual', 'Large'] } as const;
+
+const SIZES = [
+  { label: 'Small', wanted: /small|thin/i, factor: 0.6 },
+  { label: 'Typical', wanted: null, factor: 1 },
+  { label: 'Large', wanted: /large|thick/i, factor: 1.5 },
+] as const;
+
+/** Quick sizes, smallest first: plates or bowls for dishes, otherwise USDA's own sizes when it has them. */
+export function sizesFor(food: Food): Portion[] {
+  const extra = food.restaurant ? [{ label: 'Restaurant', grams: food.restaurant.grams }] : [];
+  if (food.sizes) {
+    const s = food.sizes;
+    const plates: Portion[] = [s.small, s.typical, s.large].map((grams, i) => ({ label: SIZE_NAMES[s.word][i], grams }));
+    return [...plates, ...extra].sort((a, b) => a.grams - b.grams);
+  }
+  const typical = typicalGrams(food);
+  return [
+    ...SIZES.map(({ label, wanted, factor }) => {
+      const usda = wanted && food.portions.find((p) => wanted.test(p.label) && !/extra/i.test(p.label));
+      const fits = usda && (factor < 1 ? usda.grams < typical && usda.grams > typical * 0.4 : usda.grams > typical && usda.grams < typical * 2.5);
+      return { label, grams: Math.round(fits ? usda.grams : typical * factor) };
+    }),
+    ...extra,
+  ];
+}
+
+/** Where the size someone picked comes from, in a sentence. */
+export function sizeSource(food: Food, grams: number): string {
+  const is = (g: number | undefined) => g != null && Math.abs(g - grams) < 1;
+  if (food.restaurant && is(food.restaurant.grams)) {
+    const { weighed, similar } = food.restaurant;
+    return `Average of ${weighed} restaurant servings${similar ? ' of a similar dish' : ''} weighed by USDA. Some feed two.`;
+  }
+  const s = food.sizes;
+  if (s) {
+    const as = s.asMeal ? ' as a meal' : '';
+    if (is(s.typical)) return `What US adults typically eat${as} (national survey).`;
+    if (is(s.small)) return `A light helping${as} for US adults (national survey).`;
+    if (is(s.large)) return `A generous helping${as} for US adults (national survey).`;
+    return '';
+  }
+  return is(typicalGrams(food)) ? 'USDA’s usual serving.' : '';
+}
 
 /** The portion that means "one of these" ("1 medium", "1 egg", "1 sandwich"), if the food comes in units. */
 export function unitPortion(food: Food, size?: 'small' | 'medium' | 'large'): Portion | null {
@@ -125,6 +199,11 @@ export function shortLabel(label: string): string {
 
 /** Up to four useful portions for quick picking, smallest first. */
 export function portionChoices(food: Food): Portion[] {
+  if (food.sizes) {
+    const cup = measurePortion(food, 'cup');
+    const sizes = sizesFor(food);
+    return (cup && !sizes.some((s) => s.grams === cup.grams) ? [...sizes, { label: '1 cup', grams: cup.grams }] : sizes).sort((a, b) => a.grams - b.grams);
+  }
   const out: Portion[] = [];
   const useful = food.portions.filter((p) => p.grams >= 5 && p.grams <= 700 && !/inch|yields?|\boz\b/i.test(p.label));
   for (const p of [unitPortion(food), measurePortion(food, 'cup'), ...useful]) {
@@ -138,6 +217,13 @@ export function portionChoices(food: Food): Portion[] {
 /** An amount in the most natural unit, e.g. "2 bananas", "½ cup" or "130 g". */
 export function describeAmount(food: Food | null, grams: number): string {
   if (!food) return `${Math.round(grams)} g`;
+  if (food.sizes) {
+    const n = Math.round((grams / food.sizes.typical) * 4) / 4;
+    const close = Math.abs(n * food.sizes.typical - grams) <= 2;
+    if (close && n >= 0.25 && n <= 12) return `${fraction(n)} ${food.sizes.word}${n > 1 ? 's' : ''}`;
+    const size = sizesFor(food).find((s) => Math.abs(s.grams - grams) < 1)?.label;
+    return size === 'Small' || size === 'Big' || size === 'Large' ? `${size} ${food.sizes.word}` : (size ?? `${Math.round(grams)} g`);
+  }
   const exact = food.portions.find((p) => p.grams === grams && /^1\b/.test(p.label));
   if (exact) return shortLabel(exact.label);
   const unit = unitPortion(food);

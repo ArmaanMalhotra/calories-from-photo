@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
@@ -44,6 +44,7 @@ export function Ring({ value, target, color, size, stroke, children }: { value: 
 /** The day at a glance. Without goals it counts up; with goals it counts down. */
 export function DaySummary({ totals, range, targets, compact }: { compact?: boolean; totals: Macros; range: { low: number; high: number } | null; targets: Targets | null }) {
   const theme = useTheme();
+  const small = useWindowDimensions().width < 360;
   const left = targets ? Math.round(targets.kcal - totals.kcal) : 0;
   const over = left < 0;
   const macros = [
@@ -56,18 +57,18 @@ export function DaySummary({ totals, range, targets, compact }: { compact?: bool
     <View style={{ gap: Spacing.two + 2 }}>
       <Card style={styles.hero}>
         <View style={{ flex: 1 }}>
-          <ThemedText style={styles.big}>{Math.abs(targets ? left : Math.round(totals.kcal))}</ThemedText>
+          <ThemedText style={[styles.big, small && { fontSize: 42, lineHeight: 48 }]}>{Math.abs(targets ? left : Math.round(totals.kcal))}</ThemedText>
           <ThemedText style={{ fontWeight: 600 }}>{targets ? (over ? 'calories over' : 'calories left') : 'calories today'}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {targets ? `${Math.round(totals.kcal)} of ${targets.kcal} eaten${range ? `\nLikely ${range.low}–${range.high}` : ''}` : range ? `Likely ${range.low}–${range.high}` : 'Nothing logged yet'}
           </ThemedText>
         </View>
         {targets ? (
-          <Ring value={totals.kcal} target={targets.kcal} color={over ? theme.danger : theme.accent} size={112} stroke={11}>
+          <Ring value={totals.kcal} target={targets.kcal} color={over ? theme.danger : theme.accent} size={small ? 92 : 112} stroke={small ? 9 : 11}>
             <Icon name="flame" color={theme.text} size={30} />
           </Ring>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Set a daily target" onPress={() => router.push('/onboarding')} style={({ pressed }) => [styles.setGoal, { borderColor: theme.textSecondary }, pressed && { opacity: 0.6 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Set a daily target" onPress={() => router.push('/onboarding')} style={({ pressed }) => [styles.setGoal, small && { width: 88, height: 88 }, { borderColor: theme.textSecondary }, pressed && { opacity: 0.6 }]}>
             <ThemedText style={{ fontWeight: 700, textAlign: 'center' }}>Set a{'\n'}target</ThemedText>
           </Pressable>
         )}

@@ -102,9 +102,12 @@ function gramsFor(food: CommonFood['parts'][number], a: Amount): number {
       if (cup) return n * (cup.grams / (word === 'tablespoon' ? 16 : 48));
     }
     if (fallback) return n * fallback;
+    const sizes = food.food.sizes;
+    if (sizes && a.size) return n * (a.size === 'medium' ? sizes.typical : sizes[a.size]);
     return n * food.grams;
   }
   if (a.count == null && !a.size) return food.grams;
+  if (food.food.sizes) return n * food.food.sizes[a.size === 'small' ? 'small' : a.size === 'large' ? 'large' : 'typical'];
   const unit = unitPortion(food.food, a.size);
   if (a.size && !(unit && new RegExp(a.size === 'medium' ? 'medium|regular' : a.size).test(unit.label))) {
     // "large fries": USDA has no "large" for it, so scale the typical amount.

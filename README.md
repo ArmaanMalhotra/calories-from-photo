@@ -22,7 +22,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 
 On 115 photos never used while building it, the first suggestion was right on 105 (91%), and the right food was in the first six on 113 (98%). [Method, limits and every photo](docs/ACCURACY.md).
 
-That is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from a typical serving, shows a likely range and asks you to check the amount.
+That is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), shows a likely range and asks you to check the amount.
 
 ## Privacy
 
@@ -38,7 +38,7 @@ An early release. The website is tested in Chrome and in Safari's engine on a co
 
 1. The photo is shrunk and compared, on your device, with 347 everyday foods using [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224). The first photo downloads about 73 MB, which the browser then keeps.
 2. You confirm the food or tap another suggestion.
-3. The food's USDA record supplies the nutrients, starting from its typical household portion.
+3. The food's USDA record supplies the nutrients, starting from a [typical plate, bowl or piece](docs/PORTIONS.md).
 4. You set the amount, add anything else on the plate, and save.
 
 ## Run it yourself
@@ -66,7 +66,7 @@ The app is React Native with Expo. Web-only versions of a file end in `.web.ts` 
 | `app/src/lib/ai/` | Optional Gemini, Claude and OpenAI scanning |
 | `app/scripts/` | Rebuild the food data and recogniser files from their sources |
 | `worker/` | Optional hosted AI server. Built and tested, not deployed, so the app hides it |
-| `docs/` | [Accuracy](docs/ACCURACY.md) and [roadmap](docs/ROADMAP.md) |
+| `docs/` | [Accuracy](docs/ACCURACY.md), [portion sizes](docs/PORTIONS.md) and [roadmap](docs/ROADMAP.md) |
 | `research/` | Background research. Start with [SUMMARY.md](research/SUMMARY.md) |
 
 There's also a small [portion playground](https://armaanmalhotra.github.io/calories-from-photo/sample.html) that uses the app's own calculation. After changing the nutrition functions or USDA data, run `node scripts/build-sample.mjs` from `app/` and commit the refreshed `public/sample-data.js`.
@@ -74,6 +74,7 @@ There's also a small [portion playground](https://armaanmalhotra.github.io/calor
 ## Credits
 
 - Nutrition data and household portions: USDA FoodData Central, FNDDS 2021–2023 and SR Legacy (public domain)
+- Plate sizes: What We Eat in America, NHANES 2021–2023 (public domain)
 - Photo recognition: SigLIP 2 by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Barcode data: Open Food Facts (ODbL)
 - Example photos: Renee Comet, Ocdp and Andy Li, via Wikimedia Commons ([details](NOTICE))

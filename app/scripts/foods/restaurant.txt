@@ -1,0 +1,22 @@
+# Restaurant and takeaway servings weighed by USDA (SR Legacy, 2018, public domain).
+# everyday name | grams | servings weighed | USDA food | "similar" if USDA weighed a close relative instead
+# A takeaway "order" often feeds more than one person.
+Lo mein | 741 | 12 | Restaurant, Chinese, vegetable lo mein, without meat
+Pad Thai | 604 | 37 | Restaurant, Chinese, chicken chow mein | similar
+Orange chicken | 648 | 9 | Restaurant, Chinese, orange chicken
+Chicken stir fry | 693 | 11 | Restaurant, Chinese, chicken and vegetables
+Beef stir fry | 574 | 36 | Restaurant, Chinese, beef and vegetables
+Spaghetti bolognese | 554 | 24 | Restaurant, Italian, spaghetti with meat sauce
+Spaghetti and meatballs | 565 | 11 | Restaurant, family style, spaghetti and meatballs
+Pasta with tomato sauce | 510 | 24 | Restaurant, Italian, spaghetti with pomodoro sauce (no meat)
+Spaghetti carbonara | 554 | 24 | Restaurant, Italian, spaghetti with meat sauce | similar
+Pasta Alfredo | 554 | 24 | Restaurant, Italian, spaghetti with meat sauce | similar
+Lasagna | 457 | 24 | Restaurant, Italian, lasagna with meat
+Ravioli | 427 | 24 | Restaurant, Italian, cheese ravioli with marinara sauce
+Enchiladas | 244 | 23 | Restaurant, Mexican, cheese enchilada
+Quesadilla | 205 | 23 | Restaurant, Mexican, cheese quesadilla
+Tamales | 302 | 16 | Restaurant, Mexican, cheese tamales
+French fries | 170 | 34 | Restaurant, family style, french fries
+Onion rings | 259 | 34 | Restaurant, family style, onion rings
+Chicken tenders | 201 | 44 | Restaurant, family style, chicken tenders
+Fried fish | 226 | 24 | Restaurant, family style, fish fillet, battered or breaded, fried
