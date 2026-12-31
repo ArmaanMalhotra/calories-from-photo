@@ -53,11 +53,11 @@ jobs:
       - run: npm ci
       - uses: actions/cache@v6
         with:
-          path: app/public/recogniser/*.onnx
+          path: app/.recogniser
           key: recogniser-${{ hashFiles('app/scripts/recogniser/get-recogniser.mjs') }}
       - run: npm run recogniser
       - name: Build website
-        run: npx expo export --platform web
+        run: npm run build:web
         env:
           EXPO_BASE_URL: /calories-from-photo
       - run: npx playwright install --with-deps ${{ matrix.engine }}

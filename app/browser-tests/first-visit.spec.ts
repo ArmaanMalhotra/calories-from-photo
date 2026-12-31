@@ -1,4 +1,4 @@
-import { button, describeMeal, expect, tab, test } from './app';
+import { agree, button, describeMeal, expect, tab, test } from './app';
 
 test('from the link to a saved meal and a target, without an account', async ({ page, look }) => {
   await page.goto('');
@@ -6,6 +6,7 @@ test('from the link to a saved meal and a target, without an account', async ({ 
   await look('first-visit');
 
   await button(page, 'Try the cheeseburger photo').click();
+  await agree(page);
   await expect(page.getByText(/closest match/i).first()).toBeVisible({ timeout: 75_000 });
   await expect(page.getByRole('radio', { name: /cheeseburger/i }).first()).toBeVisible();
   await look('photo-review');

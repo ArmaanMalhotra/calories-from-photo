@@ -12,5 +12,5 @@ export interface Recognised {
   sure: boolean;
 }
 
-/** Download size of the recogniser, for telling people before it starts. */
-export const RECOGNISER_MB = 73;
+/** What the recogniser takes to download (model, engine and food list, compressed), for telling people before it starts. */
+export const RECOGNISER_MB = 59;

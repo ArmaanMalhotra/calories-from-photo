@@ -18,6 +18,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
 - **Quick add:** what you usually have around this time, one tap away on Today. Foods start from the amount you had last time.
 - **Your day:** calories and macros left, a week strip, streaks, weight and calorie charts.
+- **Works offline:** after the first visit the app opens without a connection, and can be installed like any other app. Photo recognition works offline too once it's downloaded.
 - **A copy of your log whenever you want:** one file with everything, photos included, that any browser can load back. Or a spreadsheet.
 - **A daily target, if you want one:** five short questions, then a number you can change.
 
@@ -39,7 +40,7 @@ An early release. Every change is tested in Chrome's engine and in WebKit, the e
 
 ## How a photo becomes a number
 
-1. The photo is shrunk and compared, on your device, with 347 everyday foods using [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224). The first photo downloads about 73 MB, which the browser then keeps.
+1. The photo is shrunk and compared, on your device, with 347 everyday foods using [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224). That takes one download of about 59 MB, which the browser then keeps. On phones the app asks first.
 2. You confirm the food or tap another suggestion.
 3. The food's USDA record supplies the nutrients, starting from a [typical plate, bowl or piece](docs/PORTIONS.md).
 4. You set the amount, add anything else on the plate, and save.
@@ -51,6 +52,7 @@ cd app
 npm install
 npm run recogniser     # download the photo recogniser (once)
 npx expo start --web   # run the website
+npm run build:web      # build it, ready for any static host
 npx expo start         # or scan the QR code with Expo Go on an iPhone
 npm test
 npm run typecheck
@@ -70,9 +72,9 @@ The app is React Native with Expo. Web-only versions of a file end in `.web.ts` 
 | `app/src/lib/goals.ts` | Daily target (Mifflin-St Jeor) |
 | `app/src/lib/web-store.ts`, `backup.ts` | How the log is stored, copied and restored |
 | `app/src/lib/ai/` | Optional Gemini, Claude and OpenAI scanning |
-| `app/scripts/` | Rebuild the food data and recogniser files from their sources |
+| `app/scripts/` | Rebuild the food data, recogniser files, offline support and icons |
 | `worker/` | Optional hosted AI server. Built and tested, not deployed, so the app hides it |
-| `docs/` | [Accuracy](docs/ACCURACY.md), [portion sizes](docs/PORTIONS.md) and [roadmap](docs/ROADMAP.md) |
+| `docs/` | [Accuracy](docs/ACCURACY.md), [hosting](docs/HOSTING.md), [portion sizes](docs/PORTIONS.md) and [roadmap](docs/ROADMAP.md) |
 | `research/` | Background research. Start with [SUMMARY.md](research/SUMMARY.md) |
 
 There's also a small [portion playground](https://armaanmalhotra.github.io/calories-from-photo/sample.html) that uses the app's own calculation. After changing the nutrition functions or USDA data, run `node scripts/build-sample.mjs` from `app/` and commit the refreshed `public/sample-data.js`.

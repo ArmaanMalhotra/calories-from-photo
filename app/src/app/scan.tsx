@@ -28,11 +28,11 @@ import { mealNameFor } from '@/lib/meal-name';
 import { makeMeal, newId, withLastAmount, type LastAmounts } from '@/lib/my-foods';
 import type { MealItem } from '@/lib/nutrition';
 import { pickPhoto } from '@/lib/pick-photo';
-import { recognisePhoto } from '@/lib/recognise';
-import type { RecogniserProgress } from '@/lib/recognise-types';
+import { askBeforeDownload, recognisePhoto } from '@/lib/recognise';
+import { RECOGNISER_MB, type RecogniserProgress } from '@/lib/recognise-types';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
 
-type Step = 'loading' | 'pick' | 'recognising' | 'consent' | 'analyzing' | 'questions' | 'review' | 'error';
+type Step = 'loading' | 'pick' | 'download' | 'recognising' | 'consent' | 'analyzing' | 'questions' | 'review' | 'error';
 
 const PHOTO_NOTE = 'Typical serving. The photo can’t show the weight, so check the amount.';
 const guessItems = (food: CommonFood, last: LastAmounts): MealItem[] => withLastAmount(commonItems(food, 1, 'low', PHOTO_NOTE), last).map((i) => ({ ...i, guess: true }));
@@ -105,7 +105,7 @@ export default function ScanScreen() {
   /** Sends the photo or text down the right path for the current settings. */
   const begin = useCallback(
     (s: AiSettings, p: Draft['photo'] | null, text: string) => {
-      if (p && s.provider === 'device') recognise(p);
+      if (p && s.provider === 'device') askBeforeDownload().then((ask) => (ask ? setStep('download') : recognise(p)));
       else if (!s.ready) {
         // An AI service is chosen but has no key: the photo can still be logged by picking the food.
         setMessage(`${PROVIDERS[s.provider].name} needs a key before it can read photos. Add one in Settings, or search for the food:`);
@@ -186,6 +186,30 @@ export default function ScanScreen() {
         <Button title="Take a photo" onPress={() => choosePhoto('camera')} />
         <Button title="Choose a photo" variant="secondary" onPress={() => choosePhoto('library')} />
         <Button title="Search or describe instead" variant="ghost" onPress={() => router.replace('/food')} />
+      </Screen>
+    );
+  }
+
+  if (step === 'download' && photo) {
+    return (
+      <Screen edges={['bottom']}>
+        {title}
+        {preview}
+        <View style={{ gap: Spacing.one }}>
+          <ThemedText style={styles.heading}>Set up photo recognition?</ThemedText>
+          <ThemedText themeColor="textSecondary">
+            It’s a one-time download of about {RECOGNISER_MB} MB, so Wi‑Fi is best. After that, photos are read on this device, even offline, and never uploaded.
+          </ThemedText>
+        </View>
+        <Button title={`Download (${RECOGNISER_MB} MB)`} onPress={() => recognise(photo)} />
+        <Button
+          title="Search for the food instead"
+          variant="secondary"
+          onPress={() => {
+            setMessage('Search for the food:');
+            setStep('review');
+          }}
+        />
       </Screen>
     );
   }

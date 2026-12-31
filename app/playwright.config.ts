@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * Real-browser tests of the built website. Build it first:
- *   npm run recogniser && EXPO_BASE_URL=/calories-from-photo npx expo export --platform web
+ *   npm run recogniser && EXPO_BASE_URL=/calories-from-photo npm run build:web
  *   npm run test:browser                       (add -- --project=phone for one kind of screen)
  * To test the published site instead, set SITE=https://…/calories-from-photo/
  */

@@ -30,3 +30,10 @@ export async function describeMeal(page: Page, text: string) {
   await button(page, /^Save/).click();
   await expect(tab(page, 'Today')).toBeVisible();
 }
+
+/** Phones are asked before the big download; computers aren't. */
+export async function agree(page: Page) {
+  const yes = button(page, /^Download \(/);
+  await expect(yes.or(page.getByText(/Setting up photo|Looking at your meal|closest match/i)).first()).toBeVisible();
+  if (await yes.isVisible()) await yes.click();
+}

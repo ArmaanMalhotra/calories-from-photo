@@ -5,6 +5,8 @@ import { useCallback, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { BackupCard } from '@/components/backup-card';
+import { InstallCard } from '@/components/install-card';
+import { RecogniserDownload } from '@/components/recogniser-download';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Choice, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
@@ -15,7 +17,6 @@ import { AiError, availableProviders, PROVIDERS, type ProviderId } from '@/lib/a
 import { deleteAllData } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { deleteAllPhotos } from '@/lib/image';
-import { RECOGNISER_MB } from '@/lib/recognise-types';
 import { roundMacros, totalMacros } from '@/lib/nutrition';
 import {
   getApiKey,
@@ -146,8 +147,9 @@ export default function SettingsScreen() {
           <ThemedText type="smallBold">Built in: private, free, no key</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Your photo is recognised on this device and never uploaded. It suggests the main food; you confirm it and set the
-            amount. The first photo downloads about {RECOGNISER_MB} MB.
+            amount.
           </ThemedText>
+          <RecogniserDownload />
           <ThemedText type="small" themeColor="textSecondary">
             An online AI above can list every food on the plate and estimate amounts, using your own key.
           </ThemedText>
@@ -208,6 +210,7 @@ export default function SettingsScreen() {
       )}
 
       <BackupCard />
+      <InstallCard />
 
       <SectionTitle>Privacy & data</SectionTitle>
       <Card>

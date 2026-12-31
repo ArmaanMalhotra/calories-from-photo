@@ -45,4 +45,4 @@ Scores on the 158 tuning photos, first suggestion right:
 
 Apple's MobileCLIP was ruled out because its licence only allows research use.
 
-A photo takes about 1.3 seconds on the Apple-silicon Mac used for testing, after a one-time download of about 73 MB. It hasn't been timed on a phone.
+A photo takes about 1.3 seconds on the Apple-silicon Mac used for testing, after a one-time download of about 59 MB. It hasn't been timed on a phone.

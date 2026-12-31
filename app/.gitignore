@@ -43,7 +43,9 @@ example
 /android
 
 # Downloaded by npm run recogniser
+/.recogniser/
 /public/recogniser/*.onnx
+/public/recogniser/model-*
 /public/recogniser/*.wasm
 /public/recogniser/*.mjs
 

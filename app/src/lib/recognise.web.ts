@@ -10,6 +10,7 @@ import type { Recognised, RecogniserProgress } from './recognise-types';
 export const canRecognise = typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined';
 
 const SIDE = 224;
+const base = () => (Constants.expoConfig?.experiments as { baseUrl?: string } | undefined)?.baseUrl ?? '';
 
 type Reply =
   | { type: 'progress'; loaded: number; total: number }
@@ -36,8 +37,7 @@ function fail(message: string) {
 
 function getWorker(): Worker {
   if (worker) return worker;
-  const base = (Constants.expoConfig?.experiments as { baseUrl?: string } | undefined)?.baseUrl ?? '';
-  worker = new Worker(`${base}/recogniser/worker.js`, { type: 'module' });
+  worker = new Worker(`${base()}/recogniser/worker.js`, { type: 'module' });
   worker.onmessage = ({ data }: MessageEvent<Reply>) => {
     if (data.type === 'progress') tell({ stage: 'downloading', loaded: data.loaded, total: data.total });
     else if (data.type === 'starting') tell({ stage: 'starting' });
@@ -52,14 +52,57 @@ function getWorker(): Worker {
   };
   worker.onerror = () => {
     worker = null;
+    latest = null;
     fail('The food recogniser couldn’t start in this browser.');
   };
   return worker;
 }
 
 /** Starts the one-time download early, so it's ready by the time a photo is chosen. */
-export function prepareRecogniser() {
-  if (canRecognise) getWorker().postMessage({ type: 'load' });
+export async function prepareRecogniser() {
+  if (canRecognise && !(await askBeforeDownload())) startRecogniser();
+}
+
+/** Downloads the recogniser if needed and gets it ready. Someone has said yes, or is on a connection where it doesn't matter. */
+export function startRecogniser(onProgress?: (p: RecogniserProgress) => void) {
+  getWorker().postMessage({ type: 'load' });
+  if (!onProgress) return () => {};
+  listeners.add(onProgress);
+  if (latest) onProgress(latest);
+  return () => {
+    listeners.delete(onProgress);
+  };
+}
+
+/** Whether the recogniser is on this device already. */
+export async function recogniserSaved(): Promise<boolean> {
+  if (latest && latest.stage !== 'downloading') return true;
+  try {
+    for (const name of await caches.keys()) {
+      if (!name.startsWith('recogniser-')) continue;
+      const cache = await caches.open(name);
+      const urls = (await cache.keys()).map((r) => r.url);
+      if (urls.some((u) => u.endsWith('.onnx'))) return true;
+      const list = await cache.match(`${base()}/recogniser/model-parts.json`);
+      const parts: { file: string }[] = list ? (await list.json()).parts : [];
+      return parts.length > 0 && parts.every((p) => urls.some((u) => u.endsWith(p.file)));
+    }
+  } catch {
+    // No cache in this browser.
+  }
+  return false;
+}
+
+/**
+ * Whether to ask before the big download: on mobile data or data saver, and on phones that don't say
+ * (iPhones never do). Once it has started or is saved, there's nothing to ask.
+ */
+export async function askBeforeDownload(): Promise<boolean> {
+  if (!canRecognise || latest) return false;
+  const c = (navigator as { connection?: { saveData?: boolean; type?: string } }).connection;
+  const phone = matchMedia('(pointer: coarse)').matches;
+  const mayCost = c?.saveData || c?.type === 'cellular' || (phone && c?.type !== 'wifi');
+  return !!mayCost && !(await recogniserSaved());
 }
 
 async function readPixels(uri: string): Promise<Uint8ClampedArray> {
