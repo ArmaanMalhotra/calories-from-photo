@@ -9,16 +9,16 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#161713',
+    background: '#F6F6F3',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#EBEBE6',
+    textSecondary: '#5E615A',
     accent: '#16A34A',
     onAccent: '#ffffff',
     danger: '#DC2626',
     warning: '#B45309',
-    border: '#E0E1E6',
+    border: '#DEDED8',
     protein: '#E5484D',
     carbs: '#E39B17',
     fat: '#3E63DD',
@@ -27,15 +27,15 @@ export const Colors = {
   },
   dark: {
     text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    background: '#0E0F0D',
+    backgroundElement: '#1C1D1A',
+    backgroundSelected: '#2B2C28',
+    textSecondary: '#B1B4AC',
     accent: '#22C55E',
     onAccent: '#04120A',
     danger: '#F87171',
     warning: '#FBBF24',
-    border: '#2E3135',
+    border: '#33342F',
     protein: '#FF6369',
     carbs: '#FFC53D',
     fat: '#7B9BFF',
@@ -81,4 +81,4 @@ export const Spacing = {
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const MaxContentWidth = 600;

@@ -13,6 +13,8 @@ Everything is stored **only on your iPhone**, in the app's private storage:
 There are **no accounts, no cloud database, no analytics, no advertising and no tracking**. The developers never receive your profile or food log.
 
 ## What leaves your phone
+**On the website, by default, nothing you photograph or type is sent anywhere.** Photos are recognised inside your browser. The recogniser itself (about 73 MB) is downloaded from this website the first time you use it. The rest of this section applies only if you choose an online AI service in Settings.
+
 When you scan or describe a meal, or photograph a nutrition label, the app sends **only that photo and any note you type** to the AI service you picked in Settings:
 
 - **Free AI (not switched on yet, and hidden in the app until it is):** the photo and note go to this project's small server (a Cloudflare Worker), which adds the project's shared key and passes them straight on to [Groq](https://groq.com/privacy-policy/). The server doesn't store or log photos or notes. To share out the free scans fairly, it counts scans per day using a random ID the app makes up and your internet address, both scrambled (hashed) before they're counted; the counts are deleted the next day.

@@ -8,10 +8,11 @@
  */
 import { Platform } from 'react-native';
 
+import { canRecognise } from '../recognise';
 import { FREE_AI_URL, getDeviceId } from './hosted';
 import { MEAL_SCHEMA, SYSTEM_PROMPT, withoutAdditionalProperties } from './schema';
 
-export type ProviderId = 'free' | 'gemini' | 'claude' | 'openai';
+export type ProviderId = 'device' | 'free' | 'gemini' | 'claude' | 'openai';
 
 export interface ModelOption {
   id: string;
@@ -24,7 +25,7 @@ export interface ProviderInfo {
   /** One word, for the picker. */
   shortName: string;
   company: string;
-  /** False only for the free built-in AI. */
+  /** False for recognition on this device and the hosted AI. */
   needsKey: boolean;
   keyUrl: string;
   keyHint: string;
@@ -34,6 +35,17 @@ export interface ProviderInfo {
 
 /** Model IDs verified against provider docs in December 2026. */
 export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
+  device: {
+    id: 'device',
+    name: 'Built in',
+    shortName: 'Built in',
+    company: 'this device',
+    needsKey: false,
+    keyUrl: '',
+    keyHint: '',
+    models: [{ id: 'siglip2-base', label: 'SigLIP 2, running on this device' }],
+    privacyNote: 'Photos are recognised on this device and never uploaded.',
+  },
   free: {
     id: 'free',
     name: 'Free AI (built in)',
@@ -92,9 +104,14 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
 };
 
-/** The services to offer. The free AI is left out until its server has a real address. */
+/**
+ * The services to offer, best default first. Recognition on this device is offered where it works;
+ * the free AI is left out until its server has a real address.
+ */
 export function availableProviders(): ProviderId[] {
-  return (Object.keys(PROVIDERS) as ProviderId[]).filter((id) => id !== 'free' || !!FREE_AI_URL);
+  return (Object.keys(PROVIDERS) as ProviderId[]).filter((id) =>
+    id === 'device' ? canRecognise : id === 'free' ? !!FREE_AI_URL : true
+  );
 }
 
 export interface AnalyzeInput {
@@ -299,6 +316,8 @@ export function callProvider(
   task: TaskSpec = MEAL_TASK
 ): Promise<string> {
   switch (provider) {
+    case 'device':
+      return Promise.reject(new AiError('This needs an AI service. Choose one in Settings.', 'auth'));
     case 'free':
       return callFree(input, task);
     case 'gemini':

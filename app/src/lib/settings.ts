@@ -16,8 +16,10 @@ export interface AiSettings {
   model: string;
   apiKey: string | null;
   consented: boolean;
-  /** True when scanning can work: the free AI, or a service with a key saved. */
+  /** True when scanning can work: built in, the free AI, or a service with a key saved. */
   ready: boolean;
+  /** True when an online AI will be used (needed for nutrition labels and detailed estimates). */
+  online: boolean;
 }
 
 /** Someone's saved choice, unless that service isn't available in this build. */
@@ -27,11 +29,18 @@ function isProvider(v: string | null): v is ProviderId {
 
 export async function loadAiSettings(): Promise<AiSettings> {
   const stored = await getItem(PROVIDER_KEY);
-  const provider: ProviderId = isProvider(stored) ? stored : availableProviders()[0];
+  let provider: ProviderId = isProvider(stored) ? stored : availableProviders()[0];
+  // Gemini used to be the default without being saved as a choice: keep using it for people who added a key.
+  if (!isProvider(stored) && provider === 'device' && (await getItem(API_KEY('gemini')))) provider = 'gemini';
   const model = await getModel(provider);
   const apiKey = await getApiKey(provider);
   const consented = (await getItem(CONSENT_KEY(provider))) === 'yes';
-  return { provider, model, apiKey, consented, ready: !PROVIDERS[provider].needsKey || !!apiKey };
+  return { provider, model, apiKey, consented, ...readiness(provider, apiKey) };
+}
+
+export function readiness(provider: ProviderId, apiKey: string | null) {
+  const ready = !PROVIDERS[provider].needsKey || !!apiKey;
+  return { ready, online: ready && provider !== 'device' };
 }
 
 export async function getApiKey(provider: ProviderId) {

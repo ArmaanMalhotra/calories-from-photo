@@ -53,7 +53,8 @@ export function NeedsKeyScreen() {
       <Card>
         <ThemedText type="smallBold">One-time setup</ThemedText>
         <ThemedText>
-          The AI service you picked in Settings needs your own API key. Add it there.
+          Reading nutrition labels needs an online AI service. Pick one in Settings and add your key (Google’s has a free tier),
+          or search for the food instead.
         </ThemedText>
       </Card>
       <Button
@@ -63,6 +64,7 @@ export function NeedsKeyScreen() {
           router.push('/settings');
         }}
       />
+      <Button title="Search for the food" variant="secondary" onPress={() => router.replace('/food')} />
     </Screen>
   );
 }
