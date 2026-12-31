@@ -5,10 +5,11 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { Profile, Targets } from './goals';
 import { dayKey } from './dates';
+import { withDefaults, type Extras } from './extras';
 import { kcalRange, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
 
 export const DB_NAME = 'calai.db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 export async function migrateDb(db: SQLiteDatabase) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -79,6 +80,10 @@ export async function migrateDb(db: SQLiteDatabase) {
       );
     `);
     version = 2;
+  }
+  if (version === 2) {
+    await db.execAsync('CREATE TABLE IF NOT EXISTS extras (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);');
+    version = 3;
   }
   await db.execAsync(`PRAGMA user_version = ${version}`);
 }
@@ -316,5 +321,27 @@ export async function deleteWeight(db: SQLiteDatabase, day: string) {
 }
 
 export async function deleteAllData(db: SQLiteDatabase) {
-  await db.execAsync('DELETE FROM meal_items; DELETE FROM meals; DELETE FROM weights; DELETE FROM profile;');
+  await db.execAsync('DELETE FROM meal_items; DELETE FROM meals; DELETE FROM weights; DELETE FROM profile; DELETE FROM extras;');
 }
+
+// ---------- Everything else ----------
+
+export async function getExtras(db: SQLiteDatabase): Promise<Extras> {
+  const r = await db.getFirstAsync<{ json: string }>('SELECT json FROM extras WHERE id = 1');
+  return withDefaults(r ? JSON.parse(r.json) : null);
+}
+
+export async function updateExtras(db: SQLiteDatabase, change: (e: Extras) => Extras): Promise<Extras> {
+  const next = change(await getExtras(db));
+  await db.runAsync('INSERT INTO extras (id, json) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json', JSON.stringify(next));
+  return next;
+}
+
+/** How much there is to lose. */
+export async function getLogSize(db: SQLiteDatabase): Promise<{ meals: number; firstDay?: string }> {
+  const r = await db.getFirstAsync<{ n: number; d: string | null }>('SELECT COUNT(*) AS n, MIN(day) AS d FROM meals');
+  return { meals: r?.n ?? 0, firstDay: r?.d ?? undefined };
+}
+
+/** SQLite reports a failed save where it happens, so there is never one to announce later. */
+export const getStorageProblem = (_db: SQLiteDatabase): 'blocked' | 'failed' | null => null;

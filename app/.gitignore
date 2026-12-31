@@ -46,3 +46,7 @@ example
 /public/recogniser/*.onnx
 /public/recogniser/*.wasm
 /public/recogniser/*.mjs
+
+# browser tests
+browser-tests/results/
+browser-tests/pictures/

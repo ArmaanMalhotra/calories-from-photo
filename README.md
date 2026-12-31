@@ -16,6 +16,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 - **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust.
 - **Search, barcode, or log again:** 5,241 foods with household portions, packaged products from Open Food Facts, and one-tap repeats.
 - **Your day:** calories and macros left, a week strip, streaks, weight and calorie charts.
+- **A copy of your log whenever you want:** one file with everything, photos included, that any browser can load back. Or a spreadsheet.
 - **A daily target, if you want one:** five short questions, then a number you can change.
 
 ## How accurate is it?
@@ -26,13 +27,13 @@ That is about naming the food, **not** its weight. A photo can't show how much i
 
 ## Privacy
 
-Your log stays in your browser. Photos and meal descriptions aren't sent anywhere by default; a barcode lookup sends only the barcode number. Clearing your browser's site data erases the log. [Full privacy notes](PRIVACY.md).
+Your log stays in your browser. Photos and meal descriptions aren't sent anywhere by default; a barcode lookup sends only the barcode number. Clearing your browser's site data erases the log, so the app offers to save a copy now and then. [Full privacy notes](PRIVACY.md).
 
 For a breakdown of every food on the plate, you can add your own Gemini, Claude or OpenAI key in Settings. Photos then go to that company.
 
 ## Status
 
-An early release. The website is tested in Chrome and in Safari's engine on a computer, but not yet on a physical phone. The iPhone app shares the same code and hasn't been run on a device; built-in photo recognition is website-only for now. The key-based AI options haven't been tried with a real key. This project is independent of other calorie-tracking products.
+An early release. Every change is tested in Chrome's engine and in WebKit, the engine behind Safari and iPhone browsers, but not yet on a physical phone. The iPhone app shares the same code and hasn't been run on a device; built-in photo recognition is website-only for now. The key-based AI options haven't been tried with a real key. This project is independent of other calorie-tracking products.
 
 ## How a photo becomes a number
 
@@ -52,6 +53,7 @@ npx expo start         # or scan the QR code with Expo Go on an iPhone
 npm test
 npm run typecheck
 npx expo lint
+npm run test:browser   # real browsers; see playwright.config.ts
 ```
 
 The app is React Native with Expo. Web-only versions of a file end in `.web.ts` or `.web.tsx`. For the iPhone route without a terminal, see [docs/SETUP.md](docs/SETUP.md).
@@ -63,6 +65,7 @@ The app is React Native with Expo. Web-only versions of a file end in `.web.ts` 
 | `app/src/lib/describe.ts` | Turns typed meals into foods |
 | `app/src/lib/foods.ts` | Food search and portions |
 | `app/src/lib/goals.ts` | Daily target (Mifflin-St Jeor) |
+| `app/src/lib/web-store.ts`, `backup.ts` | How the log is stored, copied and restored |
 | `app/src/lib/ai/` | Optional Gemini, Claude and OpenAI scanning |
 | `app/scripts/` | Rebuild the food data and recogniser files from their sources |
 | `worker/` | Optional hosted AI server. Built and tested, not deployed, so the app hides it |
