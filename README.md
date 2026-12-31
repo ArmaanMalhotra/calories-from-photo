@@ -1,70 +1,81 @@
 # Calories from Photo
 
-A food log for iPhone and the web. A vision model suggests the ingredients and portions in a meal. The app matches them against 7,793 USDA foods, shows a range and lets you edit each estimate before saving.
+Photograph a meal, check the food, and see its calories. Free, open source, no account and no key.
 
-**[Build a sample breakfast](https://armaanmalhotra.github.io/calories-from-photo/sample.html)** · [Open the tracker](https://armaanmalhotra.github.io/calories-from-photo/) · [Privacy](PRIVACY.md)
+### **[Open the app](https://armaanmalhotra.github.io/calories-from-photo/)**
 
-## Try it without a key
+It opens straight on your day, in any modern browser. No meal in front of you? Tap one of the example photos.
 
-Double the almonds in the sample bowl from 25 g to 50 g. Reset, then double the blueberries. The sliders use the [same calculation code](app/src/lib/nutrition.ts) and food records as the app. This is a portion editor with prepared ingredients. It skips photo recognition and stores no meals.
+![Four screens: the day's calories and meals, a recognised meal, a typed meal, and progress charts](docs/images/screens.png)
 
-## Log your own meals
+<sub>Screens show example data.</sub>
 
-- **No key needed:** photograph a meal, search foods, type “2 eggs and toast”, scan a barcode, or repeat an earlier meal.
-- On the website, photos are recognised inside your browser and never uploaded. The app suggests the main food; you confirm it and set the amount, because a photo can’t show weight.
-- For a full ingredient breakdown, you can add your own Gemini, Claude or OpenAI key in **Settings**. Photos then go to that provider.
-- The browser keeps the log and saved keys in local storage. On iPhone the native app uses SQLite for meals and the Keychain for keys. Clearing site data erases the log.
+## What it does
 
-This is an early release. The web version runs on GitHub Pages. Physical-device testing is still pending. The project is independent of other calorie-tracking products.
+- **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away.
+- **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust.
+- **Search, barcode, or log again:** 5,241 foods with household portions, packaged products from Open Food Facts, and one-tap repeats.
+- **Your day:** calories and macros left, a week strip, streaks, weight and calorie charts.
+- **A daily target, if you want one:** five short questions, then a number you can change.
 
-## Run it yourself (developers)
-The same code runs as an iPhone app through Expo Go and as the website above. Web-only differences live in files ending in `.web.ts` / `.web.tsx`, next to the iPhone versions:
-- browser storage instead of SQLite;
-- localStorage instead of the Keychain;
-- browser pop-ups;
-- a web tab bar.
+## How accurate is it?
 
-See **[docs/SETUP.md](docs/SETUP.md)** for the iPhone route. In short: install **Expo Go**, double-click **`Start App.command`**, and scan the QR code.
+On 115 photos never used while building it, the first suggestion was right on 105 (91%), and the right food was in the first six on 113 (98%). [Method, limits and every photo](docs/ACCURACY.md).
 
-For developers:
+That is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from a typical serving, shows a likely range and asks you to check the amount.
+
+## Privacy
+
+Your log stays in your browser. Photos and meal descriptions aren't sent anywhere by default; a barcode lookup sends only the barcode number. Clearing your browser's site data erases the log. [Full privacy notes](PRIVACY.md).
+
+For a breakdown of every food on the plate, you can add your own Gemini, Claude or OpenAI key in Settings. Photos then go to that company.
+
+## Status
+
+An early release. The website is tested in Chrome and in Safari's engine on a computer, but not yet on a physical phone. The iPhone app shares the same code and hasn't been run on a device; built-in photo recognition is website-only for now. The key-based AI options haven't been tried with a real key. This project is independent of other calorie-tracking products.
+
+## How a photo becomes a number
+
+1. The photo is shrunk and compared, on your device, with 347 everyday foods using [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224). The first photo downloads about 73 MB, which the browser then keeps.
+2. You confirm the food or tap another suggestion.
+3. The food's USDA record supplies the nutrients, starting from its typical household portion.
+4. You set the amount, add anything else on the plate, and save.
+
+## Run it yourself
+
 ```bash
 cd app
 npm install
-npm run recogniser  # download the photo recogniser for the website (58 MB, once)
-npx expo start      # dev server (scan the QR code with Expo Go)
-npm test            # unit tests
-npm run typecheck   # TypeScript
-npx expo lint       # lint
-npx expo start --web   # run the website locally
+npm run recogniser     # download the photo recogniser (once)
+npx expo start --web   # run the website
+npx expo start         # or scan the QR code with Expo Go on an iPhone
+npm test
+npm run typecheck
+npx expo lint
 ```
-Run `node scripts/build-sample.mjs` from `app/` after changing the nutrition functions or USDA data. Commit the refreshed `public/sample-data.js` with the change. GitHub Pages rebuilds when files under `app/` change on `main`.
 
-## Folder guide
+The app is React Native with Expo. Web-only versions of a file end in `.web.ts` or `.web.tsx`. For the iPhone route without a terminal, see [docs/SETUP.md](docs/SETUP.md).
+
 | Path | What's inside |
 |---|---|
-| `research/` | Background research. Start with [`research/SUMMARY.md`](research/SUMMARY.md) |
-| `docs/ROADMAP.md` | What's built and what's next |
-| `docs/SETUP.md` | Device setup and troubleshooting |
-| `app/src/app/` | Screens: Today, Progress, Settings, onboarding, scan, barcode, nutrition label, meal detail |
-| `app/src/lib/ai/` | Prompt, JSON schema, provider adapters (Gemini / Claude / OpenAI, plus an optional hosted server), scan pipeline |
-| `worker/` | Optional hosted AI server (Cloudflare Worker). Built and tested, not deployed, so the app hides it. See [`worker/README.md`](worker/README.md) |
-| `app/src/lib/usda.ts` | Offline food search over the bundled USDA data |
-| `app/src/lib/goals.ts` | Calorie and macro target maths (Mifflin-St Jeor) |
-| `app/src/lib/openfoodfacts.ts` | Barcode lookup (only the barcode number is sent) |
-| `app/src/lib/db.ts` | On-device SQLite database (meals, weights, streaks) |
-| `app/scripts/build-usda.py` | Regenerates `app/src/data/usda-foods.json` from the USDA download |
+| `app/src/app/` | Screens |
+| `app/src/lib/recognise.web.ts`, `app/public/recogniser/` | On-device photo recognition |
+| `app/src/lib/describe.ts` | Turns typed meals into foods |
+| `app/src/lib/foods.ts` | Food search and portions |
+| `app/src/lib/goals.ts` | Daily target (Mifflin-St Jeor) |
+| `app/src/lib/ai/` | Optional Gemini, Claude and OpenAI scanning |
+| `app/scripts/` | Rebuild the food data and recogniser files from their sources |
+| `worker/` | Optional hosted AI server. Built and tested, not deployed, so the app hides it |
+| `docs/` | [Accuracy](docs/ACCURACY.md) and [roadmap](docs/ROADMAP.md) |
+| `research/` | Background research. Start with [SUMMARY.md](research/SUMMARY.md) |
 
-## How a scan works
-1. The photo is resized to 1024 px and sent with a JSON schema to your chosen AI.
-2. The AI returns each food with estimated **grams**, confidence, USDA-style search words, its own per-100 g fallback values, and up to 2 follow-up questions.
-3. Each food is matched to the USDA database. A confident match supplies the nutrients; otherwise the AI's estimate is used.
-4. Your answers to the follow-ups add hidden fats, scale portions, or remove items.
-5. You review, edit and save. The log is stored locally on that device.
+There's also a small [portion playground](https://armaanmalhotra.github.io/calories-from-photo/sample.html) that uses the app's own calculation. After changing the nutrition functions or USDA data, run `node scripts/build-sample.mjs` from `app/` and commit the refreshed `public/sample-data.js`.
 
-## Disclaimer
-Calorie and nutrient figures are AI estimates, not medical advice. Check with a doctor or registered dietitian before making significant dietary changes.
+## Credits
 
-## Data credits
 - Nutrition data and household portions: USDA FoodData Central, FNDDS 2021–2023 and SR Legacy (public domain)
-- Photo recognition: [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
+- Photo recognition: SigLIP 2 by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Barcode data: Open Food Facts (ODbL)
+- Example photos: Renee Comet, Ocdp and Andy Li, via Wikimedia Commons ([details](NOTICE))
+
+Numbers are estimates, not medical advice. Talk to a doctor or registered dietitian before making significant changes to how you eat. [MIT licence](LICENSE).
