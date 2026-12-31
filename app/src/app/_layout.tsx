@@ -37,6 +37,7 @@ function RootStack() {
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="food" options={{ title: 'Add food' }} />
+      <Stack.Screen name="exercise" options={{ title: 'Add exercise' }} />
       <Stack.Screen name="my-foods" options={{ title: 'My foods' }} />
       <Stack.Screen name="my-food" options={{ title: 'My foods' }} />
       <Stack.Screen name="scan" options={{ title: 'Log a meal' }} />

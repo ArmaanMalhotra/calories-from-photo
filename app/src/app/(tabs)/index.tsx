@@ -10,6 +10,7 @@ import { LogNotices } from '@/components/log-notices';
 import { DaySummary } from '@/components/progress';
 import { QuickLog } from '@/components/quick-log';
 import { SamplePhotos } from '@/components/sample-photos';
+import { ExerciseCard, MoreNutrientsCard, WaterCard } from '@/components/track-cards';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Screen } from '@/components/ui';
 import { WeekStrip } from '@/components/week-strip';
@@ -17,8 +18,11 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { openLog, setLogDay, whenMealLogged } from '@/hooks/use-log';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
-import { addDays, computeStreak, dayKey, getLoggedDays, getMealsForDay, type MealSummary } from '@/lib/db';
+import { addDays, computeStreak, dayKey, getDayItems, getExtras, getLoggedDays, getMealsForDay, updateExtras, type MealSummary } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
+import { emptyExtras, type Extras } from '@/lib/extras';
+import { defaultUnits } from '@/lib/goals';
+import type { MealItem } from '@/lib/nutrition';
 
 /** On the web the + sits in the tab bar; native tab bars can't hold it, so there it floats. */
 const docked = Platform.OS === 'web';
@@ -40,13 +44,17 @@ export default function TodayScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [meals, setMeals] = useState<{ day: string; list: MealSummary[] } | null>(null);
   const [logged, setLogged] = useState<string[]>([]);
+  const [items, setItems] = useState<MealItem[]>([]);
+  const [extras, setExtras] = useState<Extras>(emptyExtras);
   const day = picked ?? dayKey();
   const isToday = day === dayKey();
 
   const load = useCallback(async () => {
-    const [list, days] = await Promise.all([getMealsForDay(db, day), getLoggedDays(db)]);
+    const [list, days, eaten, e] = await Promise.all([getMealsForDay(db, day), getLoggedDays(db), getDayItems(db, day), getExtras(db)]);
     setMeals({ day, list });
     setLogged(days);
+    setItems(eaten);
+    setExtras(e);
   }, [db, day]);
   useFocusEffect(
     useCallback(() => {
@@ -70,6 +78,9 @@ export default function TodayScreen() {
     ? { low: Math.round(list.reduce((s, m) => s + m.kcalLow, 0)), high: Math.round(list.reduce((s, m) => s + m.kcalHigh, 0)) }
     : null;
   const streak = computeStreak(logged);
+  const { track } = extras;
+  const exercise = extras.exercise.filter((x) => x.day === day);
+  const change = async (f: (e: Extras) => Extras) => setExtras(await updateExtras(db, f));
   const firstVisit = ready && logged.length === 0;
 
   // A blank beat beats a first screen that rearranges itself.
@@ -102,7 +113,18 @@ export default function TodayScreen() {
             <SamplePhotos />
           </Card>
         )}
-        <DaySummary compact={firstVisit} totals={totals} range={range} targets={profile?.targets ?? null} />
+        <DaySummary compact={firstVisit} totals={totals} range={range} targets={profile?.targets ?? null} exercise={track.exercise && track.eatBack ? exercise.reduce((s, x) => s + x.kcal, 0) : 0} />
+        {!firstVisit && track.more && <MoreNutrientsCard items={items} />}
+        {!firstVisit && track.water && (
+          <WaterCard
+            ml={extras.water[day] ?? 0}
+            imperial={(profile?.units ?? defaultUnits()) === 'imperial'}
+            onChange={(ml) => change((e) => ({ ...e, water: { ...e.water, [day]: Math.round(ml) } }))}
+          />
+        )}
+        {!firstVisit && track.exercise && (
+          <ExerciseCard list={exercise} day={picked ?? undefined} onRemove={(id) => change((e) => ({ ...e, exercise: e.exercise.filter((x) => x.id !== id) }))} />
+        )}
         {isToday && !firstVisit && <QuickLog after={meals} onChange={load} />}
         <LogNotices show="reminder" after={meals} />
 
@@ -135,6 +157,13 @@ export default function TodayScreen() {
           </View>
         )}
 
+        {!firstVisit && !track.more && !track.water && !track.exercise && (
+          <Pressable accessibilityRole="button" onPress={() => router.navigate('/settings')} hitSlop={8} style={{ alignSelf: 'center' }}>
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              Also track water, exercise or fibre
+            </ThemedText>
+          </Pressable>
+        )}
         <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
           Estimates, not medical advice.
         </ThemedText>

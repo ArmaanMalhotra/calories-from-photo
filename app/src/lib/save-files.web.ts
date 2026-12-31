@@ -1,5 +1,5 @@
 /** Saving a copy of the log as a file, and adding one back. See backup.ts for what is in the files. */
-import { BackupError, mealsCsv, readBackup, weightsCsv, writeBackup } from './backup';
+import { BackupError, mealsCsv, otherCsv, readBackup, weightsCsv, writeBackup } from './backup';
 import { dayKey } from './dates';
 import { addBackup, compareBackup, getEverything, updateExtras, type WebDb } from './db.web';
 import type { FoundInBackup } from './save-files';
@@ -61,6 +61,10 @@ export async function saveWeightsCsv(db: WebDb) {
   await giveFile([weightsCsv((await getEverything(db)).weights)], `calorie-log-weight-${dayKey()}.csv`, 'text/csv');
 }
 
+export async function saveOtherCsv(db: WebDb) {
+  await giveFile([otherCsv((await getEverything(db)).extras)], `calorie-log-water-exercise-${dayKey()}.csv`, 'text/csv');
+}
+
 const pickFile = () =>
   new Promise<File | null>((resolve) => {
     const input = document.createElement('input');
@@ -83,6 +87,7 @@ export async function chooseBackup(db: WebDb): Promise<FoundInBackup | null> {
     weights: fresh.weights.length,
     profile: !!fresh.profile,
     foods: fresh.foods.length,
+    other: fresh.water.length + fresh.exercise.length,
     same: backup.meals.length - fresh.meals.length,
     skipped: backup.skipped,
     add: async () => {

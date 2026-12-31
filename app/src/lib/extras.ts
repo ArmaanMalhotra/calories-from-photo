@@ -10,9 +10,14 @@ export interface Extras {
   };
   /** Newest first. */
   foods: MyFood[];
+  /** Optional cards on Today, all off to begin with. */
+  track: { water?: boolean; exercise?: boolean; more?: boolean; /** Exercise raises the day's calories. */ eatBack?: boolean };
+  /** Millilitres by day. */
+  water: Record<string, number>;
+  exercise: { id: string; day: string; name: string; minutes: number; kcal: number }[];
 }
 
-export const emptyExtras = (): Extras => ({ backup: {}, foods: [] });
+export const emptyExtras = (): Extras => ({ backup: {}, foods: [], track: {}, water: {}, exercise: [] });
 
 /** Fills in parts added since the record was saved. */
 export const withDefaults = (saved: Partial<Extras> | null | undefined): Extras => ({ ...emptyExtras(), ...saved });
