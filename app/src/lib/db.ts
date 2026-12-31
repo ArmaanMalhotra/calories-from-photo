@@ -364,3 +364,9 @@ export async function getLastAmounts(db: SQLiteDatabase, from: string): Promise<
   );
   return Object.fromEntries(rows.filter((r) => !r.extra?.includes('"dish"')).map((r) => [r.id, r.grams]));
 }
+
+/** Every food eaten on a day. */
+export async function getDayItems(db: SQLiteDatabase, day: string): Promise<MealItem[]> {
+  const ids = await db.getAllAsync<{ id: number }>('SELECT id FROM meals WHERE day = ?', day);
+  return (await Promise.all(ids.map((m) => getMeal(db, m.id)))).flatMap((m) => m?.items ?? []);
+}

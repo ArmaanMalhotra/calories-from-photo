@@ -2,6 +2,8 @@ import { mealsCsv, readBackup, writeBackup } from '../backup';
 import * as web from '../db.web';
 import { commonFoods, commonHit, commonItems, typicalGrams } from '../foods';
 import { findMine, itemAmount, LAST_TIME, makeFood, makeMeal, makeRecipe, moreFor, myFoodHit, quickMeals, toForm, totalMore, withLastAmount, withUsualAmount, type PastMeal } from '../my-foods';
+import { kcalUsed } from '../activity';
+import { emptyExtras } from '../extras';
 import { totalMacros, type MealItem } from '../nutrition';
 import { parseOffProduct } from '../openfoodfacts';
 import { packPortions } from '../pack-servings';
@@ -26,7 +28,7 @@ describe('my foods', () => {
     expect(toForm(f).grams).toBeNull();
     expect(itemAmount({ ...f.items[0], grams: f.items[0].grams * 1.3 })).toBe('1.3 servings');
     const row = mealsCsv([{ day: '2026-12-01', eatenAt: new Date(2026, 11, 1, 8).toISOString(), name: 'B', items: f.items }]).split('\r\n')[1];
-    expect(row).toBe('2026-12-01,08:00,B,Granola,,220,5,30,9,My foods');
+    expect(row).toBe('2026-12-01,08:00,B,Granola,,220,5,30,9,4,,90,My foods');
   });
 
   it('shares a recipe out between its servings', () => {
@@ -121,5 +123,26 @@ describe('amounts for packaged foods', () => {
     expect(p.servingGrams).toBe(12.5);
     expect(p.more).toEqual({ fiber: 3, sugar: 20, sodiumMg: 400 });
     expect(p.categories).toEqual(['en:biscuits']);
+  });
+});
+
+describe('water and exercise', () => {
+  it('counts only the energy beyond rest', () => {
+    expect(kcalUsed(3.8, 60, 70)).toBe(196);
+    expect(kcalUsed(1, 60, 70)).toBe(0);
+  });
+  it('is backed up, checked and merged without replacing', async () => {
+    const db = new web.WebDb(web.emptyState());
+    const run = { id: 'x', day: '2026-12-01', name: 'Running', minutes: 30, kcal: 290 };
+    await web.updateExtras(db, (e) => ({ ...e, track: { water: true }, water: { '2026-12-01': 500 }, exercise: [run] }));
+    let file = '';
+    for await (const p of writeBackup(await web.getEverything(db), async () => null)) file += p;
+    const to = new web.WebDb(web.emptyState());
+    await web.updateExtras(to, (e) => ({ ...e, water: { '2026-12-01': 750 } }));
+    await web.addBackup(to, readBackup(file));
+    await web.addBackup(to, readBackup(file));
+    expect(await web.getExtras(to)).toMatchObject({ track: { water: true }, water: { '2026-12-01': 750 }, exercise: [run] });
+    const bad = JSON.stringify({ app: 'calories-from-photo', format: 1, meals: [], extras: { water: { '2026-12-01': -5, x: 3 }, exercise: [{ ...run, kcal: 1e9 }], track: { water: 'yes' } } });
+    expect(readBackup(bad).extras).toEqual(emptyExtras());
   });
 });

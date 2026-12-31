@@ -8,6 +8,7 @@ import { BackupCard } from '@/components/backup-card';
 import { InstallCard } from '@/components/install-card';
 import { RecogniserDownload } from '@/components/recogniser-download';
 import { ThemedText } from '@/components/themed-text';
+import { TrackSettings } from '@/components/track-settings';
 import { Button, Card, Choice, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
@@ -135,6 +136,8 @@ export default function SettingsScreen() {
           <Button title="Set a daily target" variant="secondary" onPress={() => router.push('/onboarding')} />
         </Card>
       )}
+
+      <TrackSettings />
 
       <SectionTitle>Photo recognition</SectionTitle>
       <Choice

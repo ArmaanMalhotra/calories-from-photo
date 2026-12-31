@@ -12,6 +12,8 @@ export interface FoundInBackup {
   weights: number;
   profile: boolean;
   foods: number;
+  /** Days of water and exercise entries. */
+  other: number;
   /** Already here, so left alone. */
   same: number;
   skipped: number;
@@ -22,6 +24,7 @@ export async function saveBackup(_db: SQLiteDatabase): Promise<boolean> {
   return false;
 }
 export async function saveMealsCsv(_db: SQLiteDatabase): Promise<void> {}
+export async function saveOtherCsv(_db: SQLiteDatabase): Promise<void> {}
 export async function saveWeightsCsv(_db: SQLiteDatabase): Promise<void> {}
 export async function chooseBackup(_db: SQLiteDatabase): Promise<FoundInBackup | null> {
   return null;

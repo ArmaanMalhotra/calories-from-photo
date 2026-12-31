@@ -42,10 +42,11 @@ export function Ring({ value, target, color, size, stroke, children }: { value: 
 }
 
 /** The day at a glance. Without goals it counts up; with goals it counts down. */
-export function DaySummary({ totals, range, targets, compact }: { compact?: boolean; totals: Macros; range: { low: number; high: number } | null; targets: Targets | null }) {
+export function DaySummary({ totals, range, targets, compact, exercise = 0 }: { compact?: boolean; /** Calories to add to the target. */ exercise?: number; totals: Macros; range: { low: number; high: number } | null; targets: Targets | null }) {
   const theme = useTheme();
   const small = useWindowDimensions().width < 360;
-  const left = targets ? Math.round(targets.kcal - totals.kcal) : 0;
+  const goal = targets ? targets.kcal + exercise : 0;
+  const left = targets ? Math.round(goal - totals.kcal) : 0;
   const over = left < 0;
   const macros = [
     { key: 'protein', label: 'Protein', color: theme.protein },
@@ -60,11 +61,11 @@ export function DaySummary({ totals, range, targets, compact }: { compact?: bool
           <ThemedText style={[styles.big, small && { fontSize: 42, lineHeight: 48 }]}>{Math.abs(targets ? left : Math.round(totals.kcal))}</ThemedText>
           <ThemedText style={{ fontWeight: 600 }}>{targets ? (over ? 'calories over' : 'calories left') : 'calories today'}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {targets ? `${Math.round(totals.kcal)} of ${targets.kcal} eaten${range ? `\nLikely ${range.low}–${range.high}` : ''}` : range ? `Likely ${range.low}–${range.high}` : 'Nothing logged yet'}
+            {targets ? `${Math.round(totals.kcal)} of ${targets.kcal}${exercise ? ` + ${exercise}` : ''} eaten${range ? `\nLikely ${range.low}–${range.high}` : ''}` : range ? `Likely ${range.low}–${range.high}` : 'Nothing logged yet'}
           </ThemedText>
         </View>
         {targets ? (
-          <Ring value={totals.kcal} target={targets.kcal} color={over ? theme.danger : theme.accent} size={small ? 92 : 112} stroke={small ? 9 : 11}>
+          <Ring value={totals.kcal} target={goal} color={over ? theme.danger : theme.accent} size={small ? 92 : 112} stroke={small ? 9 : 11}>
             <Icon name="flame" color={theme.text} size={30} />
           </Ring>
         ) : (

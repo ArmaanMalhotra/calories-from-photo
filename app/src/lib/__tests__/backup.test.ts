@@ -96,8 +96,8 @@ describe('spreadsheets', () => {
       { day: '2026-12-01', eatenAt: new Date(2026, 11, 1, 19).toISOString(), name: 'Crème brûlée', items: [item('Cream'), item('Sugar')] },
     ]).split('\r\n');
     expect(lines[0].charCodeAt(0)).toBe(0xfeff);
-    expect(lines[1]).toBe('2026-12-01,19:00,Crème brûlée,Cream,100,200,10,10,5,USDA');
-    expect(lines[3]).toBe('2026-12-02,08:05,"\'=HYPERLINK(""http://x"")","Rice, ""wild""",150,300,15,15,7.5,USDA');
+    expect(lines[1]).toBe('2026-12-01,19:00,Crème brûlée,Cream,100,200,10,10,5,,,,USDA');
+    expect(lines[3]).toBe('2026-12-02,08:05,"\'=HYPERLINK(""http://x"")","Rice, ""wild""",150,300,15,15,7.5,,,,USDA');
     expect(lines).toHaveLength(5);
     expect(weightsCsv([{ day: '2026-12-01', kg: 70 }])).toContain('2026-12-01,70,154.3');
   });
@@ -154,8 +154,8 @@ describe('the reminder', () => {
     expect(shouldSuggestBackup(none, { meals: 9, firstDay: '2026-11-01' }, now)).toBe(false);
     expect(shouldSuggestBackup(none, { meals: 12, firstDay: '2026-12-18' }, now)).toBe(false);
     expect(shouldSuggestBackup(none, { meals: 12, firstDay: '2026-12-10' }, now)).toBe(true);
-    expect(shouldSuggestBackup({ foods: [], backup: { last: at(10) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
-    expect(shouldSuggestBackup({ foods: [], backup: { last: at(5) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(true);
-    expect(shouldSuggestBackup({ foods: [], backup: { last: at(5), askAfter: askLater(now) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
+    expect(shouldSuggestBackup({ ...none, backup: { last: at(10) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
+    expect(shouldSuggestBackup({ ...none, backup: { last: at(5) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(true);
+    expect(shouldSuggestBackup({ ...none, backup: { last: at(5), askAfter: askLater(now) } }, { meals: 90, firstDay: '2026-11-01' }, now)).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
 - **Quick add:** what you usually have around this time, one tap away on Today. Foods start from the amount you had last time.
 - **Your day:** calories and macros left, a week strip, streaks, weight and calorie charts.
+- **More if you want it:** water, exercise, and fibre, sugar and sodium. All hidden until you switch them on.
 - **Works offline:** after the first visit the app opens without a connection, and can be installed like any other app. Photo recognition works offline too once it's downloaded.
 - **A copy of your log whenever you want:** one file with everything, photos included, that any browser can load back. Or a spreadsheet.
 - **A daily target, if you want one:** five short questions, then a number you can change.
@@ -83,6 +84,7 @@ There's also a small [portion playground](https://armaanmalhotra.github.io/calor
 
 - Nutrition data and household portions: USDA FoodData Central, FNDDS 2021–2023 and SR Legacy (public domain)
 - Plate sizes: What We Eat in America, NHANES 2021–2023 (public domain)
+- Exercise: 2024 Adult [Compendium of Physical Activities](https://pacompendium.com)
 - Photo recognition: SigLIP 2 by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Barcode data: Open Food Facts (ODbL)
 - Example photos: Renee Comet, Ocdp and Andy Li, via Wikimedia Commons ([details](NOTICE))

@@ -6,7 +6,7 @@
  */
 import { emptyExtras, type Extras } from './extras';
 import { ACTIVITY_FACTORS, calculateTargets, GOAL_LABELS, MIN_KCAL, noDeficitReason, validateProfile, type Profile } from './goals';
-import type { MyFood } from './my-foods';
+import { totalMore, type MyFood } from './my-foods';
 import { itemMacros, kcalRange, roundMacros, totalMacros, UNCERTAINTY, type MealItem, type MoreNutrients } from './nutrition';
 import type { Meal, StoredProfile, WeightEntry } from './db';
 
@@ -111,6 +111,19 @@ function readMyFood(v: Raw): MyFood | null {
   return from.length && servings ? { id, kind, name, items, recipe: { items: from, servings } } : null;
 }
 
+function readExtras(v: unknown): Extras {
+  const e = emptyExtras();
+  if (!isObj(v)) return e;
+  e.foods = list(v.foods).map(readMyFood).filter((f) => f !== null);
+  if (isObj(v.track)) for (const k of ['water', 'exercise', 'more', 'eatBack'] as const) if (v.track[k] === true) e.track[k] = true;
+  if (isObj(v.water)) for (const [day, ml] of Object.entries(v.water)) if (isDay(day) && num(ml, 20000)) e.water[day] = ml as number;
+  for (const x of list(v.exercise)) {
+    const [id, name, minutes, kcal] = [text(x.id, 40), text(x.name, 80), num(x.minutes, 1440), num(x.kcal, 10000)];
+    if (id && name && isDay(x.day) && minutes !== null && kcal !== null) e.exercise.push({ id, day: x.day, name, minutes, kcal });
+  }
+  return e;
+}
+
 function readProfile(v: unknown): StoredProfile | null {
   if (!isObj(v)) return null;
   const p = { sex: v.sex, age: v.age, heightCm: v.heightCm, weightKg: v.weightKg, activity: v.activity, goal: v.goal } as Profile;
@@ -177,7 +190,7 @@ export function readBackup(json: string): ReadResult {
     profile: readProfile(raw.profile),
     meals,
     weights,
-    extras: { ...emptyExtras(), foods: isObj(raw.extras) ? list(raw.extras.foods).map(readMyFood).filter((f) => f !== null) : [] },
+    extras: readExtras(raw.extras),
     photos,
     skipped: raw.meals.length - meals.length,
   };
@@ -194,6 +207,8 @@ function cell(v: string | number): string {
 /** The first character tells Excel the file is UTF-8, so "crème brûlée" survives. */
 const csv = (rows: (string | number)[][]) => '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 const round1 = (n: number) => Math.round(n * 10) / 10;
+/** Unknown stays empty; a zero would be a claim. */
+const some = (n: number | undefined) => (n === undefined ? '' : round1(n));
 const SOURCE: Record<MealItem['source'], string> = { usda: 'USDA', ai: 'AI estimate', barcode: 'Barcode', label: 'Nutrition label', mine: 'My foods' };
 
 /** One row per food, oldest first. */
@@ -203,16 +218,27 @@ export function mealsCsv(meals: Pick<BackupMeal, 'day' | 'eatenAt' | 'name' | 'i
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
   return csv([
-    ['Date', 'Time', 'Meal', 'Food', 'Grams', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)', 'Numbers from'],
+    ['Date', 'Time', 'Meal', 'Food', 'Grams', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)', 'Fibre (g)', 'Sugar (g)', 'Sodium (mg)', 'Numbers from'],
     ...[...meals]
       .sort((a, b) => a.eatenAt.localeCompare(b.eatenAt))
       .flatMap((m) =>
         m.items.map((i) => {
           const x = itemMacros(i);
-          return [m.day, time(m.eatenAt), m.name, i.name, i.noWeight ? '' : Math.round(i.grams), Math.round(x.kcal), round1(x.protein), round1(x.carbs), round1(x.fat), SOURCE[i.source]];
+          const more = totalMore([i]);
+          return [m.day, time(m.eatenAt), m.name, i.name, i.noWeight ? '' : Math.round(i.grams), Math.round(x.kcal), round1(x.protein), round1(x.carbs), round1(x.fat), some(more.fiber), some(more.sugar), more.sodiumMg === undefined ? '' : Math.round(more.sodiumMg), SOURCE[i.source]];
         })
       ),
   ]);
 }
 
 export const weightsCsv = (weights: WeightEntry[]) => csv([['Date', 'Weight (kg)', 'Weight (lb)'], ...weights.map((w) => [w.day, round1(w.kg), round1(w.kg / 0.45359237)])]);
+
+/** Water and exercise by day, one thing per row. */
+export const otherCsv = (e: Pick<Extras, 'water' | 'exercise'>) =>
+  csv([
+    ['Date', 'What', 'Amount', 'Unit', 'Calories used (kcal)'],
+    ...[
+      ...Object.entries(e.water).filter(([, ml]) => ml > 0).map(([day, ml]) => [day, 'Water', ml, 'ml', '']),
+      ...e.exercise.map((x) => [x.day, x.name, x.minutes, 'minutes', x.kcal]),
+    ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+  ]);

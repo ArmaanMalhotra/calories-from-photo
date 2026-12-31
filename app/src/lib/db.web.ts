@@ -284,6 +284,11 @@ export async function getLogSize(db: WebDb): Promise<{ meals: number; firstDay?:
 
 export const getStorageProblem = (db: WebDb): StorageProblem => db.problem;
 
+/** Every food eaten on a day. */
+export async function getDayItems(db: WebDb, day: string): Promise<MealItem[]> {
+  return clone(db.state.meals.filter((m) => m.day === day).flatMap((m) => m.items));
+}
+
 /** Names and times of meals since a day, for "log again" suggestions. */
 export async function getPastMeals(db: WebDb, from: string): Promise<PastMeal[]> {
   return db.state.meals.filter((m) => m.day >= from).map(({ id, name, day, eatenAt, kcal }) => ({ id, name, day, eatenAt, kcal }));
@@ -311,11 +316,14 @@ export async function getEverything(db: WebDb) {
 /** What adding a backup would change: nothing already here is replaced or removed. */
 export function compareBackup(db: WebDb, b: ReadResult) {
   const have = new Set(db.state.meals.map(mealKey));
+  const now = withDefaults(db.state.extras);
   return {
     meals: b.meals.filter((m) => !have.has(mealKey(m))),
     weights: b.weights.filter((w) => !db.state.weights[w.day]),
     profile: db.state.profile ? null : b.profile,
-    foods: b.extras.foods.filter((f) => !db.state.extras.foods.some((x) => x.id === f.id)),
+    foods: b.extras.foods.filter((f) => !now.foods.some((x) => x.id === f.id)),
+    exercise: b.extras.exercise.filter((f) => !now.exercise.some((x) => x.id === f.id)),
+    water: Object.entries(b.extras.water).filter(([day]) => now.water[day] === undefined),
   };
 }
 
@@ -332,7 +340,14 @@ export async function addBackup(db: WebDb, b: ReadResult) {
   }
   for (const w of add.weights) db.state.weights[w.day] = { kg: w.kg, loggedAt: new Date().toISOString() };
   if (add.profile) db.state.profile = clone(add.profile);
-  db.state.extras.foods.push(...clone(add.foods));
+  const now = withDefaults(db.state.extras);
+  db.state.extras = {
+    ...now,
+    foods: [...now.foods, ...clone(add.foods)],
+    exercise: [...now.exercise, ...clone(add.exercise)],
+    water: { ...now.water, ...Object.fromEntries(add.water) },
+    track: { ...b.extras.track, ...now.track },
+  };
   await db.commit();
   return add;
 }

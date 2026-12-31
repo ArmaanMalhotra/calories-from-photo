@@ -12,6 +12,7 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Save and restore the whole log; spreadsheets of meals and weight
 - [x] Saved meals, own foods, recipes, quick add on Today, and last time's amounts
 - [x] Packaged foods start from a real serving, not 100 g
+- [x] Water, exercise, fibre, sugar and sodium, off until wanted
 - [x] Works offline and installs like an app; phones are asked before the recogniser downloads
 - [x] Our own icon
 - [x] Browser tests in Chromium and WebKit on every change
@@ -20,7 +21,6 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 ## Next
 - [ ] Several foods from one photo
 - [ ] Read nutrition labels on the device
-- [ ] Water and exercise
 - [ ] Built-in recognition in the iPhone app
 
 ## Foundation
