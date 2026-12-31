@@ -3,7 +3,7 @@
  * Used after a scan and when editing a saved meal.
  */
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { FoodSearch } from '@/components/food-search';
 import { Icon } from '@/components/icon';
@@ -13,6 +13,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { foodById, measurePortion, portionChoices, sizesFor, sizeSource, unitPortion, type CommonFood } from '@/lib/foods';
 import { itemAmount, LAST_TIME } from '@/lib/my-foods';
+import { pressedState } from '@/lib/pressed';
 import { itemMacros, kcalRange, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
 
 /** Calories large, macros beside them, and the honest range underneath. */
@@ -82,17 +83,19 @@ function sourceText(item: MealItem): string {
   }
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+function Chip({ label, selected, plus, onPress }: { label: string; selected?: boolean; plus?: boolean; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityLabel={plus ? `Add ${label}` : undefined}
+      {...(plus ? null : pressedState(!!selected))}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
         { backgroundColor: selected ? theme.text : theme.background, borderColor: selected ? theme.text : theme.border, opacity: pressed ? 0.6 : 1 },
       ]}>
+      {plus && <Icon name="plus" color={theme.text} size={14} />}
       <ThemedText type="small" style={{ color: selected ? theme.background : theme.text, fontWeight: 600 }}>
         {label}
       </ThemedText>
@@ -160,7 +163,7 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${item.name}, ${amount}, ${kcal} calories. ${open ? 'Hide' : 'Show'} details.`}
-          accessibilityState={{ expanded: open }}
+          aria-expanded={open}
           onPress={() => setOpen(!open)}
           style={{ flex: 1, gap: 1 }}>
           <ThemedText style={{ fontWeight: 600 }} numberOfLines={open ? undefined : 2}>
@@ -258,15 +261,20 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   );
 }
 
+/** Other foods the photo seems to show, to add with one tap; 'looking' while that's being worked out. */
+export type AlsoSeen = 'looking' | { name: string; items: () => MealItem[] }[];
+
 export function MealEditor({
   items,
   onChange,
   suggestions,
+  also = [],
 }: {
   items: MealItem[];
   onChange: (items: MealItem[]) => void;
   /** Other foods the photo might show, offered first when adding one. */
   suggestions?: CommonFood[];
+  also?: AlsoSeen;
 }) {
   const theme = useTheme();
   const [adding, setAdding] = useState(false);
@@ -274,12 +282,19 @@ export function MealEditor({
   const [keys, setKeys] = useState(() => items.map((_, i) => i));
   const [nextKey, setNextKey] = useState(items.length);
 
+  const line = items.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border };
+
   const replace = (idx: number, next: MealItem[]) => {
     if (next.length > 1) {
       setKeys((k) => [...k.slice(0, idx + 1), ...next.slice(1).map((_, i) => nextKey + i), ...k.slice(idx + 1)]);
       setNextKey((n) => n + next.length);
     }
     onChange([...items.slice(0, idx), ...next, ...items.slice(idx + 1)]);
+  };
+  const add = (next: MealItem[]) => {
+    setKeys((k) => [...k, ...next.map((_, i) => nextKey + i)]);
+    setNextKey((n) => n + next.length);
+    onChange([...items, ...next]);
   };
   const remove = (idx: number) => {
     setKeys((k) => k.filter((_, i) => i !== idx));
@@ -293,17 +308,33 @@ export function MealEditor({
           <ItemRow item={it} onChange={(n) => replace(i, n)} onRemove={() => remove(i)} />
         </View>
       ))}
-      <View style={[styles.item, items.length > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+      {also === 'looking' ? (
+        <View style={[styles.item, styles.addRow, line]} accessibilityLiveRegion="polite">
+          <ActivityIndicator size="small" color={theme.textSecondary} />
+          <ThemedText type="small" themeColor="textSecondary">
+            Looking for other foods in the photo…
+          </ThemedText>
+        </View>
+      ) : also.length > 0 ? (
+        <View style={[styles.item, line, { gap: Spacing.two }]}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Is any of this there too? Tap to add it:
+          </ThemedText>
+          <View style={styles.chips}>
+            {also.map((food) => (
+              <Chip key={food.name} label={food.name} plus onPress={() => add(food.items())} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+      <View style={[styles.item, line]}>
         {adding ? (
           <FoodSearch
             autoFocus
             suggestions={suggestions}
             onCancel={() => setAdding(false)}
             onPick={(hit) => {
-              const next = hit.items();
-              setKeys((k) => [...k, ...next.map((_, i) => nextKey + i)]);
-              setNextKey((n) => n + next.length);
-              onChange([...items, ...next]);
+              add(hit.items());
               setAdding(false);
             }}
           />
@@ -330,7 +361,7 @@ const styles = StyleSheet.create({
   stepper: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   amount: { width: 86, textAlign: 'center', fontWeight: 600, lineHeight: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   gramsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   gramsInput: { width: 76, height: 40, borderWidth: 1, borderRadius: 10, textAlign: 'center', fontSize: 16, fontWeight: 600 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.four },

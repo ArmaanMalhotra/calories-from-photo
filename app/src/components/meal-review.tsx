@@ -5,12 +5,13 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { MealEditor, MealTotals } from '@/components/meal-editor';
+import { MealEditor, MealTotals, type AlsoSeen } from '@/components/meal-editor';
 import { Button } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { CommonFood } from '@/lib/foods';
 import { roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
+import { pressedState } from '@/lib/pressed';
 
 export function MealReview({
   photoUri,
@@ -20,6 +21,7 @@ export function MealReview({
   items,
   onItems,
   suggestions,
+  also,
   children,
   below,
   saveTitle,
@@ -35,6 +37,7 @@ export function MealReview({
   items: MealItem[];
   onItems: (items: MealItem[]) => void;
   suggestions?: CommonFood[];
+  also?: AlsoSeen;
   /** Shown between the name and the totals, e.g. "Is this it?" */
   children?: ReactNode;
   /** Shown under the foods. */
@@ -66,7 +69,7 @@ export function MealReview({
             {onFavourite && items.length > 0 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ selected: !!favourite }}
+                {...pressedState(!!favourite)}
                 accessibilityLabel={favourite ? 'Remove from My foods' : 'Keep in My foods'}
                 onPress={onFavourite}
                 hitSlop={10}>
@@ -76,7 +79,7 @@ export function MealReview({
           </View>
           {children}
           <MealTotals items={items} />
-          <MealEditor items={items} onChange={onItems} suggestions={suggestions} />
+          <MealEditor items={items} onChange={onItems} suggestions={suggestions} also={also} />
           {below}
         </View>
       </ScrollView>

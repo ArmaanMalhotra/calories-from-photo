@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, dayKey } from '@/lib/dates';
+import { pressedState } from '@/lib/pressed';
 
 const asDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -29,7 +30,7 @@ export function WeekStrip({ selected, logged, onSelect }: { selected: string; lo
           <Pressable
             key={day}
             accessibilityRole="button"
-            accessibilityState={{ selected: on }}
+            {...pressedState(on)}
             accessibilityLabel={`${day === today ? 'Today, ' : ''}${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${logged.has(day) ? ', logged' : ''}`}
             onPress={() => onSelect(day)}
             style={styles.day}>

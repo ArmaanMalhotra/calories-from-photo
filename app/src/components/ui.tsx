@@ -76,7 +76,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: disabled || loading }}
+      aria-busy={loading}
       disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [
@@ -143,7 +143,7 @@ export function Choice<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            aria-checked={selected}
             onPress={() => onChange(o.value)}
             style={[
               styles.choice,

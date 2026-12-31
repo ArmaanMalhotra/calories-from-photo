@@ -25,7 +25,7 @@ function TabButton({ isFocused, label, icon, ...props }: TabTriggerSlotProps & {
     <Pressable
       {...(props as PressableProps)}
       accessibilityRole="tab"
-      accessibilityState={{ selected: isFocused }}
+      aria-selected={isFocused}
       style={styles.tab}>
       <Icon name={icon} color={isFocused ? theme.text : theme.textSecondary} strokeWidth={isFocused ? 2.4 : 2} size={24} />
       <ThemedText

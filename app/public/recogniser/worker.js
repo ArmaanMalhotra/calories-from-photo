@@ -1,6 +1,7 @@
 // Recognises food in a photo, entirely on this device. Runs in a Web Worker so the page stays smooth.
 // Files next to this one: the model and ONNX Runtime (see scripts/recogniser/), and foods.json (one vector per food).
 import * as ort from './ort.wasm.min.mjs';
+import { foodVectors, plateFoods, similarities } from './plate.js';
 
 /** Kept between visits. The name changes with the model. */
 const CACHE = 'recogniser-dc9431e8';
@@ -95,7 +96,7 @@ async function getFoods() {
   if (!res.ok) throw new Error(`foods ${res.status}`);
   const f = await res.json();
   const vectors = Int8Array.from(atob(f.vectors), (c) => c.charCodeAt(0));
-  return { ...f, vectors };
+  return { labels: f.labels, vectors: foodVectors({ ...f, vectors }) };
 }
 
 let ready = null;
@@ -108,42 +109,60 @@ function load() {
   return ready;
 }
 
-/** pixels: 224×224 RGBA. Returns every label with its similarity, best first. */
-async function recognise(pixels) {
-  const { session, foods } = await load();
+/** The similarity of a 224×224 RGBA picture to every food. */
+async function compare({ session, foods }, pixels) {
   const n = 224 * 224;
   const input = new Float32Array(3 * n);
   for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) input[c * n + i] = pixels[i * 4 + c] / 127.5 - 1;
   const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, 224, 224]) });
-  const v = out.pooler_output.data;
-  const norm = Math.hypot(...v);
-  const d = foods.dims;
-  return foods.labels
-    .map((label, i) => {
-      let dot = 0;
-      let len = 0;
-      for (let k = 0; k < d; k++) {
-        const x = foods.vectors[i * d + k] * foods.scale[k];
-        dot += x * v[k];
-        len += x * x;
-      }
-      return { label, score: dot / (norm * Math.sqrt(len)) };
-    })
+  return similarities(foods.vectors, out.pooler_output.data);
+}
+
+/** The photo last recognised, so looking closer doesn't start again. */
+let last = null;
+
+/** Every label with its similarity, best first. */
+async function recognise(id, pixels) {
+  const loaded = await load();
+  const whole = await compare(loaded, pixels);
+  last = { id, whole };
+  return loaded.foods.labels
+    .map((label, i) => ({ label, score: whole[i] }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 40);
 }
 
-self.onmessage = async ({ data }) => {
+/** Looks closer at parts of the photo last recognised. Gives up (null) as soon as a newer photo arrives. */
+async function lookCloser(id, main, windows) {
+  const loaded = await load();
+  const parts = [];
+  for (const pixels of windows) {
+    await new Promise((r) => setTimeout(r)); // let a newer photo in
+    if (last?.id !== id) return null;
+    parts.push(await compare(loaded, pixels));
+  }
+  return last?.id === id ? plateFoods(loaded.foods.labels, loaded.foods.vectors, last.whole, parts, main) : null;
+}
+
+/** Messages are answered one at a time, except that a new photo or a "stop" interrupts looking closer. */
+let turn = Promise.resolve();
+
+async function answer(data) {
   try {
     if (data.type === 'load') {
       await load();
       postMessage({ type: 'ready' });
-    } else if (data.type === 'recognise') {
+    } else {
       const started = performance.now();
-      const results = await recognise(data.pixels);
+      const results = data.type === 'closer' ? await lookCloser(data.of, data.main, data.windows) : await recognise(data.id, data.pixels);
       postMessage({ type: 'result', id: data.id, results, ms: Math.round(performance.now() - started) });
     }
   } catch (e) {
     postMessage({ type: 'error', id: data.id, message: String(e?.message ?? e) });
   }
+}
+
+self.onmessage = ({ data }) => {
+  if (data.type === 'recognise' || (data.type === 'stop' && last?.id === data.of)) last = null;
+  if (data.type !== 'stop') turn = turn.then(() => answer(data));
 };

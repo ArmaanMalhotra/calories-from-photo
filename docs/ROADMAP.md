@@ -14,12 +14,12 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Packaged foods start from a real serving, not 100 g
 - [x] Water, exercise, fibre, sugar and sodium, off until wanted
 - [x] Works offline and installs like an app; phones are asked before the recogniser downloads
+- [x] Other foods on the plate offered to add with a tap ([measured on mixed plates](ACCURACY.md#mixed-plates))
 - [x] Our own icon
 - [x] Browser tests in Chromium and WebKit on every change
 - [ ] Try it on a physical phone
 
 ## Next
-- [ ] Several foods from one photo
 - [ ] Read nutrition labels on the device
 - [ ] Built-in recognition in the iPhone app
 

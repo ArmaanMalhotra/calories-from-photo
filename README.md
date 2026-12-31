@@ -12,7 +12,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 
 ## What it does
 
-- **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away.
+- **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away. Other foods it sees on the plate are offered to add with a tap.
 - **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust.
 - **Search or scan a barcode:** 5,241 foods with household portions, and packaged products from Open Food Facts with sensible amounts.
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
@@ -27,13 +27,15 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 
 On 115 photos never used while building it, the first suggestion was right on 105 (91%), and the right food was in the first six on 113 (98%). [Method, limits and every photo](docs/ACCURACY.md).
 
+Mixed plates are harder. On 97 of them, also unseen, the app named or offered 206 of the 311 foods (66%). Before it looked closer at parts of the photo, that was 162 (52%).
+
 That is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), shows a likely range and asks you to check the amount.
 
 ## Privacy
 
 Your log stays in your browser. Photos and meal descriptions aren't sent anywhere by default; a barcode lookup sends only the barcode number. Clearing your browser's site data erases the log, so the app offers to save a copy now and then. [Full privacy notes](PRIVACY.md).
 
-For a breakdown of every food on the plate, you can add your own Gemini, Claude or OpenAI key in Settings. Photos then go to that company.
+For an AI service's breakdown of the whole plate, you can add your own Gemini, Claude or OpenAI key in Settings. Photos then go to that company.
 
 ## Status
 
@@ -87,6 +89,6 @@ There's also a small [portion playground](https://armaanmalhotra.github.io/calor
 - Exercise: 2024 Adult [Compendium of Physical Activities](https://pacompendium.com)
 - Photo recognition: SigLIP 2 by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Barcode data: Open Food Facts (ODbL)
-- Example photos: Renee Comet, Ocdp and Andy Li, via Wikimedia Commons ([details](NOTICE))
+- Example photos: Renee Comet, Paulo O ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0)) and Andy Li, via Wikimedia Commons ([details](NOTICE))
 
 Numbers are estimates, not medical advice. Talk to a doctor or registered dietitian before making significant changes to how you eat. [MIT licence](LICENSE).

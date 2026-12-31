@@ -11,7 +11,7 @@ import type { Extras } from '@/lib/extras';
 function Switch({ label, hint, on, onPress }: { label: string; hint?: string; on: boolean; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={onPress} style={styles.row}>
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} onPress={onPress} style={styles.row}>
       <View style={{ flex: 1 }}>
         <ThemedText style={{ fontWeight: 600 }}>{label}</ThemedText>
         {hint ? (

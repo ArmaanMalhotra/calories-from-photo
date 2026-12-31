@@ -13,13 +13,19 @@ export interface RawScore {
  */
 export const SURE_MARGIN = 0.01;
 
+/** The foods we have nutrition for, in the same order. */
+export function toFoods(raw: RawScore[]): CommonFood[] {
+  const byName = new Map(commonFoods().map((c) => [c.name, c]));
+  return raw.flatMap((r) => byName.get(r.label) ?? []);
+}
+
 export function toGuesses(raw: RawScore[], limit = 8): Recognised {
   // Labels starting with "!" are things that aren't food (see scripts/recogniser/embed-foods.mjs).
   if (!raw.length || raw[0].label.startsWith('!')) return { guesses: [], sure: false };
-  const byName = new Map(commonFoods().map((c) => [c.name, c]));
-  const foods = raw.filter((r) => byName.has(r.label));
+  const known = new Set(commonFoods().map((c) => c.name));
+  const foods = raw.filter((r) => known.has(r.label));
   return {
-    guesses: foods.slice(0, limit).map((r) => byName.get(r.label) as CommonFood),
+    guesses: toFoods(foods.slice(0, limit)),
     sure: foods.length > 1 && foods[0].score - foods[1].score >= SURE_MARGIN,
   };
 }
