@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { LogButton } from '@/components/log-button';
+import { LogNotices } from '@/components/log-notices';
 import { DaySummary } from '@/components/progress';
 import { SamplePhotos } from '@/components/sample-photos';
 import { ThemedText } from '@/components/themed-text';
@@ -88,6 +89,7 @@ export default function TodayScreen() {
           )}
         </View>
 
+        <LogNotices show="trouble" after={meals} />
         <WeekStrip selected={day} logged={new Set(logged)} onSelect={(d) => setPicked(d === dayKey() ? null : d)} />
         {firstVisit && (
           <Card style={{ gap: Spacing.three, padding: Spacing.four - 4 }}>
@@ -100,6 +102,7 @@ export default function TodayScreen() {
           </Card>
         )}
         <DaySummary compact={firstVisit} totals={totals} range={range} targets={profile?.targets ?? null} />
+        <LogNotices show="reminder" after={meals} />
 
         {!profile && logged.length > 0 && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/onboarding')} style={({ pressed }) => pressed && { opacity: 0.6 }}>

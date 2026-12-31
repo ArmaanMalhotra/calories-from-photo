@@ -8,11 +8,13 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Search and typed descriptions work with no key ("2 eggs and toast")
 - [x] Opens on Today; the daily target is optional and comes after the first meal
 - [x] Example photos for a first try
+- [x] Plate, bowl and restaurant sizes ([where they come from](PORTIONS.md))
+- [x] Save and restore the whole log; spreadsheets of meals and weight
+- [x] Browser tests in Chromium and WebKit on every change
 - [ ] Try it on a physical phone
 
 ## Next
 - [ ] Several foods from one photo
-- [ ] Data export and backup, because browser storage can be cleared
 - [ ] Favourite meals and your own foods
 - [ ] Read nutrition labels on the device
 - [ ] Water and exercise

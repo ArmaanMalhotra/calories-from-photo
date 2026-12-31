@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
+import { BackupCard } from '@/components/backup-card';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Choice, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
@@ -96,7 +97,7 @@ export default function SettingsScreen() {
   };
 
   const confirmDeleteAll = () =>
-    Alert.alert('Delete all data?', 'This removes your profile and every logged meal from this device. It can’t be undone.', [
+    Alert.alert('Delete all data?', 'This removes your profile and every logged meal from this device. It can’t be undone, unless you’ve saved a copy of your log.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete everything',
@@ -206,11 +207,13 @@ export default function SettingsScreen() {
         </Card>
       )}
 
+      <BackupCard />
+
       <SectionTitle>Privacy & data</SectionTitle>
       <Card>
         <ThemedText type="small">
-          Your profile and food log are stored only on this device. There’s no account and no cloud. Meal photos are sent
-          only to the AI service you chose above, and only when you scan.
+          Your profile and food log are stored only on this device. There’s no account and no cloud. Meal photos stay
+          here too, unless you choose an online AI above: then each photo you scan is sent to that company.
         </ThemedText>
         {settings.consented && (
           <Button

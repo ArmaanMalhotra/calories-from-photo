@@ -12,10 +12,16 @@ const item = (name: string, grams: number, kcalPer100: number): MealItem => ({
 
 function freshDb() {
   const saves: web.WebState[] = [];
-  const db = new web.WebDb(web.emptyState(), (s) => {
-    saves.push(JSON.parse(JSON.stringify(s)));
+  const photos: Record<string, string> = {};
+  const db = new web.WebDb(web.emptyState(), {
+    save: (s, p) => {
+      saves.push(JSON.parse(JSON.stringify(s)));
+      Object.assign(photos, p.added);
+      p.removed.forEach((r) => delete photos[r]);
+    },
+    readPhoto: async (r) => photos[r] ?? null,
   });
-  return { db, saves };
+  return { db, saves, photos };
 }
 
 describe('web database', () => {
@@ -73,13 +79,18 @@ describe('web database', () => {
     expect((await web.getMealsForDay(db, '2026-12-19')).map((m) => m.name)).toEqual(['B']);
   });
 
-  it('only reports a photo for deletion when no other meal uses it', async () => {
-    const { db } = freshDb();
+  it('removes a photo only when no other meal uses it', async () => {
+    const { db, saves, photos } = freshDb();
     const photo = 'data:image/jpeg;base64,AAAA';
     const a = await web.saveMeal(db, { name: 'A', items: [item('x', 100, 100)], photoUri: photo });
     const b = await web.relogMeal(db, a, new Date());
-    expect(await web.deleteMeal(db, a)).toBeNull();
-    expect(await web.deleteMeal(db, b!)).toBe(photo);
+    expect(Object.values(photos)).toEqual([photo]); // one copy, kept apart from the log
+    expect(JSON.stringify(saves.at(-1))).not.toContain('base64');
+    expect((await web.getMeal(db, b!))!.photoUri).toBe(photo);
+    await web.deleteMeal(db, a);
+    expect(Object.values(photos)).toEqual([photo]);
+    await web.deleteMeal(db, b!);
+    expect(photos).toEqual({});
   });
 
   it('weights: one per day, sorted oldest first, deletable', async () => {

@@ -1,6 +1,6 @@
 /**
  * Web version of image.ts. Browsers have no app documents folder, so a meal photo is
- * kept as a small JPEG "data URL" stored with the meal in browser storage.
+ * made into a small JPEG "data URL"; db.web.ts files it next to the log in browser storage.
  */
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
@@ -26,7 +26,7 @@ export function persistPhoto(uri: string): string | null {
   return uri.startsWith('data:') ? uri : null;
 }
 
-/** Photos are stored inside the meal record, so deleting the meal deletes the photo. */
+/** The web database removes a photo itself once no meal shows it. */
 export function deletePhoto(_uri: string | null | undefined) {}
 
 export function deleteAllPhotos() {}

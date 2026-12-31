@@ -28,6 +28,49 @@ jobs:
       - name: Unit tests
         run: npm test -- --ci
 
+  # The built website in real browsers. WebKit is the engine behind Safari and every iPhone browser.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: webkit
+            projects: --project=phone-webkit
+          - engine: chromium
+            projects: --project=phone --project=small-phone --project=computer
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: app/public/recogniser/*.onnx
+          key: recogniser-${{ hashFiles('app/scripts/recogniser/get-recogniser.mjs') }}
+      - run: npm run recogniser
+      - name: Build website
+        run: npx expo export --platform web
+        env:
+          EXPO_BASE_URL: /calories-from-photo
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Browser tests
+        run: npm run test:browser -- ${{ matrix.projects }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: browser-${{ matrix.engine }}
+          path: |
+            app/browser-tests/pictures
+            app/browser-tests/results
+
   worker:
     runs-on: ubuntu-latest
     defaults:
