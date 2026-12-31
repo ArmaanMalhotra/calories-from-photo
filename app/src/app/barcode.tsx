@@ -1,42 +1,35 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
-import { MealEditor, MealTotals } from '@/components/meal-editor';
+import { MealReview } from '@/components/meal-review';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Choice, Field, Notice, Screen } from '@/components/ui';
+import { Button, Card, Field, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { Alert } from '@/lib/alert';
 import { eatenAtFor, saveMeal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import type { MealItem } from '@/lib/nutrition';
+import { packPortions } from '@/lib/pack-servings';
 import { BarcodeLookupError, lookupBarcode, type PackagedFood } from '@/lib/openfoodfacts';
 
 type Step = 'scanning' | 'looking' | 'notfound' | 'review' | 'error';
 
-function portionOptions(food: PackagedFood) {
-  const opts: { value: string; label: string; grams: number }[] = [];
-  if (food.servingGrams) {
-    opts.push({ value: 'serving', label: `1 serving (${Math.round(food.servingGrams)} g)`, grams: food.servingGrams });
-  }
-  opts.push({ value: '100', label: '100 g', grams: 100 });
-  if (food.packageGrams && food.packageGrams > 0 && food.packageGrams <= 2000 && food.packageGrams !== food.servingGrams) {
-    opts.push({ value: 'pack', label: `Whole pack (${Math.round(food.packageGrams)} g)`, grams: food.packageGrams });
-  }
-  return opts;
-}
-
-function toItem(food: PackagedFood, grams: number): MealItem {
+function toItem(food: PackagedFood): MealItem {
+  const { portions, start, source } = packPortions(food);
   return {
     name: food.name,
-    grams: Math.round(grams),
+    grams: start,
     per100: food.per100,
     source: 'barcode',
     sourceLabel: [food.name, food.brand && `(${food.brand})`].filter(Boolean).join(' '),
     confidence: 'high',
+    portions,
+    note: source,
+    more: food.more,
+    guess: true, // shows the sizes without opening the row
   };
 }
 
@@ -49,7 +42,7 @@ export default function BarcodeScreen() {
   const [code, setCode] = useState('');
   const [manualCode, setManualCode] = useState('');
   const [food, setFood] = useState<PackagedFood | null>(null);
-  const [portion, setPortion] = useState<string>('');
+  const [name, setName] = useState('');
   const [items, setItems] = useState<MealItem[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -66,10 +59,9 @@ export default function BarcodeScreen() {
         setStep('notfound');
         return;
       }
-      const opts = portionOptions(found);
       setFood(found);
-      setPortion(opts[0].value);
-      setItems([toItem(found, opts[0].grams)]);
+      setItems([toItem(found)]);
+      setName(found.brand ? `${found.name} (${found.brand})` : found.name);
       setStep('review');
     } catch (e: any) {
       setError(e instanceof BarcodeLookupError ? e.message : String(e?.message ?? e));
@@ -94,8 +86,8 @@ export default function BarcodeScreen() {
     setSaving(true);
     try {
       await saveMeal(db, {
-        name: food.brand ? `${food.name} (${food.brand})` : food.name,
-        items: items.filter((i) => i.grams > 0),
+        name: name.trim() || food.name,
+        items: items.filter((i) => i.grams > 0).map(({ guess: _guess, ...i }) => i),
         photoUri: food.imageUrl,
         eatenAt: eatenAtFor(day),
         provider: 'openfoodfacts',
@@ -109,37 +101,26 @@ export default function BarcodeScreen() {
   };
 
   if (step === 'review' && food) {
-    const opts = portionOptions(food);
     return (
-      <Screen edges={['bottom']}>
-        <View style={styles.productRow}>
-          {food.imageUrl ? <Image source={{ uri: food.imageUrl }} style={styles.productImage} contentFit="contain" /> : null}
-          <View style={{ flex: 1 }}>
-            <ThemedText style={{ fontWeight: 700, fontSize: 20 }}>{food.name}</ThemedText>
-            {food.brand ? <ThemedText themeColor="textSecondary">{food.brand}</ThemedText> : null}
-            <ThemedText type="small" themeColor="textSecondary">
-              {Math.round(food.per100.kcal)} kcal per 100 g
+      <MealReview
+        photoUri={food.imageUrl}
+        photoFit="contain"
+        name={name}
+        onName={setName}
+        items={items}
+        onItems={setItems}
+        saveTitle="Save"
+        onSave={save}
+        saving={saving}
+        below={
+          <>
+            <Button title="Scan another" variant="ghost" onPress={rescan} />
+            <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
+              {Math.round(food.per100.kcal)} kcal per 100 g. Product data from Open Food Facts (ODbL), a free community database. Check it against the pack.
             </ThemedText>
-          </View>
-        </View>
-        <ThemedText type="smallBold">How much did you have?</ThemedText>
-        <Choice
-          value={portion}
-          onChange={(v) => {
-            setPortion(v);
-            const g = opts.find((o) => o.value === v)?.grams ?? 100;
-            setItems((prev) => (prev.length ? [{ ...prev[0], grams: Math.round(g) }, ...prev.slice(1)] : [toItem(food, g)]));
-          }}
-          options={opts.map((o) => ({ value: o.value, label: o.label }))}
-        />
-        <MealTotals items={items} />
-        <MealEditor items={items} onChange={setItems} />
-        <Button title="Save" onPress={save} loading={saving} />
-        <Button title="Scan another" variant="ghost" onPress={rescan} />
-        <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
-          Product data from Open Food Facts (ODbL), a free community database. Check it against the pack.
-        </ThemedText>
-      </Screen>
+          </>
+        }
+      />
     );
   }
 
@@ -163,10 +144,11 @@ export default function BarcodeScreen() {
             : `Barcode ${code} isn’t in Open Food Facts yet (or has no nutrition info).`}
         </Notice>
         <Button
-          title="📋  Photograph the nutrition label instead"
-          onPress={() => router.replace({ pathname: '/label', params: day ? { day } : {} })}
+          title="Type in the numbers from the pack"
+          onPress={() => router.replace({ pathname: '/my-food', params: { kind: 'food', ...(day ? { day } : null) } })}
         />
-        <Button title="Scan again" variant="secondary" onPress={rescan} />
+        <Button title="Photograph the nutrition label" variant="secondary" onPress={() => router.replace({ pathname: '/label', params: day ? { day } : {} })} />
+        <Button title="Scan again" variant="ghost" onPress={rescan} />
       </Screen>
     );
   }
@@ -224,6 +206,4 @@ const styles = StyleSheet.create({
   frame: { width: '80%', height: 160, borderWidth: 3, borderRadius: 16 },
   hint: { color: '#fff', fontWeight: 600, textShadowColor: '#000', textShadowRadius: 6 },
   manual: { position: 'absolute', left: Spacing.three, right: Spacing.three, bottom: Spacing.five },
-  productRow: { flexDirection: 'row', gap: Spacing.three, alignItems: 'center' },
-  productImage: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#fff' },
 });

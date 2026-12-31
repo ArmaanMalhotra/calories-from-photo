@@ -7,10 +7,12 @@ import { FoodRow, SearchBox } from '@/components/food-search';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
 import { describeMeal } from '@/lib/describe';
 import { setDraft } from '@/lib/draft';
-import { commonFoods, commonHit, describeAmount, findFoods, foodById, type FoodHit } from '@/lib/foods';
+import { commonFoods, commonHit, findFoods, type FoodHit } from '@/lib/foods';
+import { findMine, itemAmount, myFoodHit, withUsualAmount } from '@/lib/my-foods';
 import { itemMacros, type MealItem } from '@/lib/nutrition';
 import { PROVIDERS } from '@/lib/ai/providers';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
@@ -28,19 +30,22 @@ export default function FoodScreen() {
   }, []);
 
   const text = q.trim();
-  const results = useMemo(() => (text ? findFoods(text, 25) : []), [text]);
-  const popular = useMemo(() => commonFoods().filter((c) => POPULAR.includes(c.name)).map(commonHit), []);
+  const { mine, last } = useMyFoods();
+  const own = useMemo(() => (text ? findMine(mine, text) : mine.slice(0, 5).map(myFoodHit)), [text, mine]);
+  const results = useMemo(() => (text ? findFoods(text, 25).map((h) => withUsualAmount(h, last)) : []), [text, last]);
+  const popular = useMemo(() => commonFoods().filter((c) => POPULAR.includes(c.name)).map((c) => withUsualAmount(commonHit(c), last)), [last]);
   const described = useMemo(() => describeMeal(text), [text]);
   // A plain food name is a search; amounts or several foods make it a description.
   const isDescription = described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four)\s/i.test(text) || !results.length);
 
+  const params = day ? { day } : {};
   const review = (items: MealItem[]) => {
     setDraft({ items });
-    router.push({ pathname: '/scan', params: day ? { day } : {} });
+    router.push({ pathname: '/scan', params });
   };
   const askAi = () => {
     setDraft({ note: text });
-    router.push({ pathname: '/scan', params: day ? { day } : {} });
+    router.push({ pathname: '/scan', params });
   };
   const kcal = Math.round(described.items.reduce((s, i) => s + itemMacros(i).kcal, 0));
   const list = (hits: FoodHit[]) => (
@@ -66,17 +71,30 @@ export default function FoodScreen() {
                 </Pressable>
               ))}
             </View>
+            <View style={styles.head}>
+              <ThemedText accessibilityRole="header" style={{ fontWeight: 700 }}>
+                My foods
+              </ThemedText>
+              <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/my-foods', params })} hitSlop={12}>
+                <ThemedText type="smallBold">{mine.length ? 'See all and add' : 'Add your own'}</ThemedText>
+              </Pressable>
+            </View>
+            {own.length > 0 && list(own)}
+            <ThemedText accessibilityRole="header" style={{ fontWeight: 700 }}>
+              Everyday foods
+            </ThemedText>
             {list(popular)}
           </>
         )}
 
+        {text && own.length > 0 ? list(own) : null}
         {isDescription && (
           <Card style={{ gap: Spacing.two + 2 }}>
             {described.items.map((it, i) => (
               <View key={i} style={styles.line}>
                 <ThemedText style={{ flex: 1, fontWeight: 600 }}>{it.name}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {describeAmount(foodById(it.usdaId), it.grams)} · {Math.round(itemMacros(it).kcal)} kcal
+                  {itemAmount(it)} · {Math.round(itemMacros(it).kcal)} kcal
                 </ThemedText>
               </View>
             ))}
@@ -92,10 +110,13 @@ export default function FoodScreen() {
         {text && settings?.online ? <Button title={`Ask ${PROVIDERS[settings.provider].shortName} instead`} variant="secondary" onPress={askAi} /> : null}
 
         {text && results.length > 0 ? list(results) : null}
-        {text && !results.length && !described.items.length ? (
-          <ThemedText themeColor="textSecondary" style={{ textAlign: 'center', marginTop: Spacing.four }}>
-            No matches for “{text}”. Try a simpler name, or scan the barcode if it’s packaged.
-          </ThemedText>
+        {text && !results.length && !described.items.length && !own.length ? (
+          <View style={{ gap: Spacing.three, marginTop: Spacing.four }}>
+            <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>
+              No matches for “{text}”. Try a simpler name, scan the barcode if it’s packaged, or add it yourself.
+            </ThemedText>
+            <Button title="Add it as my own food" variant="secondary" onPress={() => router.push({ pathname: '/my-food', params: { kind: 'food', name: text, ...params } })} />
+          </View>
         ) : null}
       </ScrollView>
     </View>
@@ -105,6 +126,7 @@ export default function FoodScreen() {
 const styles = StyleSheet.create({
   top: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.two },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, paddingTop: Spacing.two, gap: Spacing.three },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   examples: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   example: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   line: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },

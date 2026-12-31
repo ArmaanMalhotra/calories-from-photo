@@ -13,17 +13,19 @@ import { MealReview } from '@/components/meal-review';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
 import { Alert } from '@/lib/alert';
 import { analyzeMeal, applyFollowUps } from '@/lib/ai/pipeline';
 import { AiError, PROVIDERS } from '@/lib/ai/providers';
 import type { AiFollowUp } from '@/lib/ai/schema';
-import { eatenAtFor, saveMeal } from '@/lib/db';
+import { addDays, dayKey, eatenAtFor, getLastAmounts, saveMeal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { peekDraft, type Draft } from '@/lib/draft';
 import { commonItems, type CommonFood } from '@/lib/foods';
 import { persistPhoto } from '@/lib/image';
 import { mealNameFor } from '@/lib/meal-name';
+import { makeMeal, newId, withLastAmount, type LastAmounts } from '@/lib/my-foods';
 import type { MealItem } from '@/lib/nutrition';
 import { pickPhoto } from '@/lib/pick-photo';
 import { recognisePhoto } from '@/lib/recognise';
@@ -33,7 +35,7 @@ import { loadAiSettings, type AiSettings } from '@/lib/settings';
 type Step = 'loading' | 'pick' | 'recognising' | 'consent' | 'analyzing' | 'questions' | 'review' | 'error';
 
 const PHOTO_NOTE = 'Typical serving. The photo can’t show the weight, so check the amount.';
-const guessItems = (food: CommonFood): MealItem[] => commonItems(food, 1, 'low', PHOTO_NOTE).map((i) => ({ ...i, guess: true }));
+const guessItems = (food: CommonFood, last: LastAmounts): MealItem[] => withLastAmount(commonItems(food, 1, 'low', PHOTO_NOTE), last).map((i) => ({ ...i, guess: true }));
 
 export default function ScanScreen() {
   const db = useDb();
@@ -57,6 +59,8 @@ export default function ScanScreen() {
   const [items, setItems] = useState<MealItem[]>([]);
   const [source, setSource] = useState('search');
   const [saving, setSaving] = useState(false);
+  const [favourite, setFavourite] = useState(false);
+  const { keep, last, mine } = useMyFoods();
   const runId = useRef(0);
 
   const recognise = useCallback(async (p: NonNullable<Draft['photo']>) => {
@@ -68,14 +72,14 @@ export default function ScanScreen() {
       if (id !== runId.current) return;
       setGuesses(found.guesses);
       setSure(found.sure);
-      setItems(found.guesses.length ? guessItems(found.guesses[0]) : []);
+      setItems(found.guesses.length ? guessItems(found.guesses[0], await getLastAmounts(db, addDays(dayKey(), -90))) : []);
       setMessage(found.guesses.length ? null : 'We couldn’t spot any food in this photo. Search for it instead:');
     } catch {
       if (id !== runId.current) return;
       setMessage('Photo recognition didn’t load. Check your connection, or search for the food:');
     }
     setStep('review');
-  }, []);
+  }, [db]);
 
   const analyze = useCallback(async (s: AiSettings, p: Draft['photo'] | null, text: string) => {
     const id = ++runId.current;
@@ -146,13 +150,15 @@ export default function ScanScreen() {
     try {
       const kept = items.filter((i) => i.grams > 0).map(({ guess: _guess, ...i }) => i);
       if (!kept.length) return;
+      const name = (ownName ?? mealNameFor(kept)).trim() || 'Meal';
       await saveMeal(db, {
-        name: (ownName ?? mealNameFor(kept)).trim() || 'Meal',
+        name,
         items: kept,
         photoUri: photo ? persistPhoto(photo.uri) : null,
         eatenAt: eatenAtFor(day),
         provider: source,
       });
+      if (favourite) await keep(makeMeal(newId(), name, kept));
       router.dismissAll();
     } catch (e: any) {
       Alert.alert('Couldn’t save', String(e?.message ?? e));
@@ -296,7 +302,7 @@ export default function ScanScreen() {
     const at = items.findIndex((i) => i.guess);
     const rest = items.filter((i) => !i.guess);
     const pos = at < 0 ? 0 : at;
-    setItems([...rest.slice(0, pos), ...guessItems(food), ...rest.slice(pos)]);
+    setItems([...rest.slice(0, pos), ...guessItems(food, last), ...rest.slice(pos)]);
   };
   const isChosen = (g: CommonFood) =>
     !!chosen && items.filter((i) => i.guess).map((i) => i.usdaId).join() === g.parts.map((p) => p.food.fdcId).join() && (g.parts.length > 1 || chosen.name === g.name);
@@ -315,6 +321,8 @@ export default function ScanScreen() {
         saveTitle="Save"
         onSave={save}
         saving={saving}
+        favourite={favourite}
+        onFavourite={mine.some((f) => f.name === (ownName ?? mealNameFor(items)).trim()) ? undefined : () => setFavourite(!favourite)}
         below={
           settings?.online && source.includes(':') ? (
             <Card>

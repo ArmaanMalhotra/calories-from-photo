@@ -1,9 +1,10 @@
 /** The result screen: photo on top, totals, foods to adjust, and one Save button that's always in reach. */
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
 import { MealEditor, MealTotals } from '@/components/meal-editor';
 import { Button } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -24,6 +25,8 @@ export function MealReview({
   saveTitle,
   onSave,
   saving,
+  favourite,
+  onFavourite,
 }: {
   photoUri?: string | null;
   photoFit?: 'cover' | 'contain';
@@ -39,6 +42,9 @@ export function MealReview({
   saveTitle: string;
   onSave: () => void;
   saving?: boolean;
+  /** Whether the heart beside the name is on: the meal is kept in My foods. */
+  favourite?: boolean;
+  onFavourite?: () => void;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -48,6 +54,7 @@ export function MealReview({
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         {photoUri ? <Image source={{ uri: photoUri }} style={styles.photo} contentFit={photoFit} accessibilityLabel="Your meal photo" /> : null}
         <View style={[styles.sheet, { backgroundColor: theme.background }, photoUri ? styles.overPhoto : null]}>
+          <View style={styles.nameRow}>
           <TextInput
             value={name}
             onChangeText={onName}
@@ -56,6 +63,17 @@ export function MealReview({
             style={[styles.name, { color: theme.text }]}
             accessibilityLabel="Meal name"
           />
+            {onFavourite && items.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: !!favourite }}
+                accessibilityLabel={favourite ? 'Remove from My foods' : 'Keep in My foods'}
+                onPress={onFavourite}
+                hitSlop={10}>
+                <Icon name="heart" color={favourite ? theme.danger : theme.textSecondary} filled={favourite} size={26} />
+              </Pressable>
+            )}
+          </View>
           {children}
           <MealTotals items={items} />
           <MealEditor items={items} onChange={onItems} suggestions={suggestions} />
@@ -74,7 +92,8 @@ const styles = StyleSheet.create({
   photo: { width: '100%', height: 220 },
   sheet: { padding: Spacing.three, gap: Spacing.three },
   overPhoto: { marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: Spacing.four - 4 },
-  name: { fontSize: 24, fontWeight: 700, padding: 0, minWidth: 0 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  name: { flex: 1, fontSize: 24, fontWeight: 700, padding: 0, minWidth: 0 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two + 4, paddingHorizontal: Spacing.three },
   save: { width: '100%', maxWidth: MaxContentWidth - 32, alignSelf: 'center' },
 });

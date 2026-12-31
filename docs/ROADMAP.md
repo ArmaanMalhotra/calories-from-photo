@@ -10,12 +10,13 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Example photos for a first try
 - [x] Plate, bowl and restaurant sizes ([where they come from](PORTIONS.md))
 - [x] Save and restore the whole log; spreadsheets of meals and weight
+- [x] Saved meals, own foods, recipes, quick add on Today, and last time's amounts
+- [x] Packaged foods start from a real serving, not 100 g
 - [x] Browser tests in Chromium and WebKit on every change
 - [ ] Try it on a physical phone
 
 ## Next
 - [ ] Several foods from one photo
-- [ ] Favourite meals and your own foods
 - [ ] Read nutrition labels on the device
 - [ ] Water and exercise
 - [ ] Work offline after the first visit

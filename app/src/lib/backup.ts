@@ -6,7 +6,8 @@
  */
 import { emptyExtras, type Extras } from './extras';
 import { ACTIVITY_FACTORS, calculateTargets, GOAL_LABELS, MIN_KCAL, noDeficitReason, validateProfile, type Profile } from './goals';
-import { itemMacros, kcalRange, roundMacros, totalMacros, UNCERTAINTY, type MealItem } from './nutrition';
+import type { MyFood } from './my-foods';
+import { itemMacros, kcalRange, roundMacros, totalMacros, UNCERTAINTY, type MealItem, type MoreNutrients } from './nutrition';
 import type { Meal, StoredProfile, WeightEntry } from './db';
 
 export const BACKUP_FORMAT = 1;
@@ -71,7 +72,7 @@ export function readItem(v: unknown): MealItem | null {
     name,
     grams,
     per100: { kcal, protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 },
-    source: ['usda', 'ai', 'barcode', 'label'].includes(source) ? source : 'ai',
+    source: ['usda', 'ai', 'barcode', 'label', 'mine'].includes(source) ? source : 'ai',
     confidence: typeof confidence === 'string' && Object.hasOwn(UNCERTAINTY, confidence) ? confidence : 'low',
   };
   for (const k of ['sourceLabel', 'usdaName', 'usdaSearch', 'note', 'dish'] as const) {
@@ -80,7 +81,34 @@ export function readItem(v: unknown): MealItem | null {
   }
   if (typeof v.usdaId === 'number' && Number.isInteger(v.usdaId)) item.usdaId = v.usdaId;
   if (v.isHiddenFat === true) item.isHiddenFat = true;
+  if (v.noWeight === true) item.noWeight = true;
+  const portions = list(v.portions).flatMap((p) => {
+    const label = text(p.label, 60);
+    const g = num(p.grams, 20000);
+    return label && g ? [{ label, grams: g }] : [];
+  });
+  if (portions.length) item.portions = portions.slice(0, 8);
+  if (isObj(v.more)) {
+    const more: MoreNutrients = {};
+    for (const [k, max] of [['fiber', 100], ['sugar', 100], ['sodiumMg', 50000]] as const) {
+      const n = num(v.more[k], max);
+      if (n !== null) more[k] = n;
+    }
+    item.more = more;
+  }
   return item;
+}
+
+function readMyFood(v: Raw): MyFood | null {
+  const id = text(v.id, 40);
+  const name = text(v.name);
+  const items = list(v.items).map(readItem).filter((i) => i !== null);
+  const kind = (['food', 'recipe', 'meal'] as const).find((k) => k === v.kind);
+  if (!id || !name || !kind || !items.length) return null;
+  if (kind !== 'recipe') return { id, kind, name, items };
+  const from = isObj(v.recipe) ? list(v.recipe.items).map(readItem).filter((i) => i !== null) : [];
+  const servings = isObj(v.recipe) ? num(v.recipe.servings, 100) : null;
+  return from.length && servings ? { id, kind, name, items, recipe: { items: from, servings } } : null;
 }
 
 function readProfile(v: unknown): StoredProfile | null {
@@ -149,7 +177,7 @@ export function readBackup(json: string): ReadResult {
     profile: readProfile(raw.profile),
     meals,
     weights,
-    extras: emptyExtras(),
+    extras: { ...emptyExtras(), foods: isObj(raw.extras) ? list(raw.extras.foods).map(readMyFood).filter((f) => f !== null) : [] },
     photos,
     skipped: raw.meals.length - meals.length,
   };
@@ -166,7 +194,7 @@ function cell(v: string | number): string {
 /** The first character tells Excel the file is UTF-8, so "crème brûlée" survives. */
 const csv = (rows: (string | number)[][]) => '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const SOURCE: Record<MealItem['source'], string> = { usda: 'USDA', ai: 'AI estimate', barcode: 'Barcode', label: 'Nutrition label' };
+const SOURCE: Record<MealItem['source'], string> = { usda: 'USDA', ai: 'AI estimate', barcode: 'Barcode', label: 'Nutrition label', mine: 'My foods' };
 
 /** One row per food, oldest first. */
 export function mealsCsv(meals: Pick<BackupMeal, 'day' | 'eatenAt' | 'name' | 'items'>[]): string {
@@ -181,7 +209,7 @@ export function mealsCsv(meals: Pick<BackupMeal, 'day' | 'eatenAt' | 'name' | 'i
       .flatMap((m) =>
         m.items.map((i) => {
           const x = itemMacros(i);
-          return [m.day, time(m.eatenAt), m.name, i.name, Math.round(i.grams), Math.round(x.kcal), round1(x.protein), round1(x.carbs), round1(x.fat), SOURCE[i.source]];
+          return [m.day, time(m.eatenAt), m.name, i.name, i.noWeight ? '' : Math.round(i.grams), Math.round(x.kcal), round1(x.protein), round1(x.carbs), round1(x.fat), SOURCE[i.source]];
         })
       ),
   ]);

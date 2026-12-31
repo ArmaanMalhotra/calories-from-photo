@@ -1,3 +1,5 @@
+import type { MyFood } from './my-foods';
+
 /** Everything someone keeps besides meals, weights and their target. Stored as one small record. */
 export interface Extras {
   backup: {
@@ -6,9 +8,11 @@ export interface Extras {
     /** "Not now": don't ask again before this. */
     askAfter?: string;
   };
+  /** Newest first. */
+  foods: MyFood[];
 }
 
-export const emptyExtras = (): Extras => ({ backup: {} });
+export const emptyExtras = (): Extras => ({ backup: {}, foods: [] });
 
 /** Fills in parts added since the record was saved. */
 export const withDefaults = (saved: Partial<Extras> | null | undefined): Extras => ({ ...emptyExtras(), ...saved });

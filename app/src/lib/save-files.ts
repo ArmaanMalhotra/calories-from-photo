@@ -11,6 +11,7 @@ export interface FoundInBackup {
   meals: number;
   weights: number;
   profile: boolean;
+  foods: number;
   /** Already here, so left alone. */
   same: number;
   skipped: number;

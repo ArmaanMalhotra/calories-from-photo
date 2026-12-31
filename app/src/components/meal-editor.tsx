@@ -11,7 +11,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { describeAmount, foodById, measurePortion, portionChoices, sizesFor, sizeSource, unitPortion, type CommonFood } from '@/lib/foods';
+import { foodById, measurePortion, portionChoices, sizesFor, sizeSource, unitPortion, type CommonFood } from '@/lib/foods';
+import { itemAmount, LAST_TIME } from '@/lib/my-foods';
 import { itemMacros, kcalRange, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
 
 /** Calories large, macros beside them, and the honest range underneath. */
@@ -74,6 +75,8 @@ function sourceText(item: MealItem): string {
       return `Nutrition: Open Food Facts${item.sourceLabel ? ` “${item.sourceLabel}”` : ''}`;
     case 'label':
       return 'Nutrition: from the label you photographed';
+    case 'mine':
+      return `Nutrition: ${item.sourceLabel ?? 'your own food'}`;
     default:
       return 'Nutrition: AI estimate (no close USDA match)';
   }
@@ -105,19 +108,27 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   const [typing, setTyping] = useState<string | null>(null);
   const food = foodById(item.usdaId);
   const plate = food?.sizes ? { grams: food.sizes.typical / 2 } : null; // quarter plates
-  const unit = food ? (plate ?? unitPortion(food) ?? measurePortion(food, 'cup')) : null;
+  const own = item.portions?.length ? item.portions : null;
+  const unit = own ? (own.find((p) => /^1 /.test(p.label)) ?? null) : food ? (plate ?? unitPortion(food) ?? measurePortion(food, 'cup')) : null;
   // Half a unit at a time for anything you'd halve; whole units for small things like wings.
-  const step = unit && unit.grams >= 5 ? (unit.grams >= 60 ? unit.grams / 2 : unit.grams) : item.grams < 40 ? 5 : 10;
+  const step = unit && unit.grams >= 5 ? (own || unit.grams >= 60 ? unit.grams / 2 : unit.grams) : item.grams < 40 ? 5 : 10;
   const kcal = Math.round(itemMacros(item).kcal);
   const m = roundMacros(itemMacros(item));
-  const amount = describeAmount(food, item.grams);
+  const amount = itemAmount(item);
   // Beside the name "Cheeseburger", "1" says as much as "1 cheeseburger" and always fits.
   const [count, ...words] = amount.split(' ');
   const sameWord = words.join(' ').replace(/s$/, '').toLowerCase() === item.name.replace(/s$/, '').toLowerCase();
-  const source = food ? sizeSource(food, item.grams) : '';
-  const unsure = !!item.guess && !item.dish && !!food;
+  const source = item.note === LAST_TIME ? '' : food && !own ? sizeSource(food, item.grams) : '';
+  const unsure = !!item.guess && !item.dish && (!!food || !!own);
+  const why = source || (own || item.note === LAST_TIME ? (item.note ?? '') : '');
+  const sizes = own ?? (food ? (open ? portionChoices(food) : sizesFor(food)) : []);
 
-  const setGrams = (g: number, confidence = item.confidence) => onChange([{ ...item, grams: Math.max(0, Math.round(g)), confidence }]);
+  // A new amount is no longer last time's, or the pack's.
+  const setGrams = (g: number, confidence = item.confidence) => {
+    const grams = Math.max(0, Math.round(g * 10) / 10);
+    const note = item.note === LAST_TIME && grams !== item.grams ? undefined : item.note;
+    onChange([{ ...item, grams: own ? grams : Math.round(grams), confidence, note }]);
+  };
   // Snap to whole steps so "1 medium" stays "1 medium" after going up and down.
   const bump = (dir: 1 | -1) => {
     const n = item.grams / step;
@@ -156,7 +167,7 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
             {item.name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {kcal} kcal{food?.sizes && !amount.endsWith(' g') ? ` · ${Math.round(item.grams)} g` : ''}
+            {kcal} kcal{(food?.sizes || own) && !item.noWeight && !/\d g\)?$/.test(amount) ? ` · ${Math.round(item.grams)} g` : ''}
           </ThemedText>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Less ${item.name}`} onPress={() => bump(-1)} style={[styles.stepper, { backgroundColor: theme.background }]}>
@@ -170,16 +181,16 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
         </Pressable>
       </View>
 
-      {unsure && food && !open && (
+      {unsure && !open && (
         <View style={{ gap: Spacing.two }}>
           <View style={styles.chips}>
-            {sizesFor(food).map((s) => (
+            {sizes.map((s) => (
               <Chip key={s.label} label={s.label} selected={Math.abs(s.grams - item.grams) < 1} onPress={() => setGrams(s.grams)} />
             ))}
           </View>
-          {source ? (
+          {why ? (
             <ThemedText type="small" themeColor="textSecondary">
-              {source}
+              {why}
             </ThemedText>
           ) : null}
         </View>
@@ -187,29 +198,29 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
 
       {open && (
         <View style={{ gap: Spacing.two + 2 }}>
-          {food && (
+          {sizes.length > 0 && (
             <View style={styles.chips}>
-              {portionChoices(food).map((p) => (
+              {sizes.map((p) => (
                 <Chip key={p.label} label={p.label} selected={Math.abs(p.grams - item.grams) < 1} onPress={() => setGrams(p.grams, 'medium')} />
               ))}
             </View>
           )}
           <View style={styles.gramsRow}>
-            <TextInput
+            {!item.noWeight && <TextInput
               value={typing ?? String(item.grams)}
               onFocus={() => setTyping(String(item.grams))}
               onBlur={() => setTyping(null)}
               onChangeText={(t) => {
                 setTyping(t);
                 const n = parseFloat(t.replace(',', '.'));
-                if (Number.isFinite(n)) onChange([{ ...item, grams: Math.max(0, n), confidence: 'high' }]);
+                if (Number.isFinite(n)) onChange([{ ...item, grams: Math.max(0, n), confidence: 'high', note: item.note === LAST_TIME ? undefined : item.note }]);
               }}
               keyboardType="number-pad"
               style={[styles.gramsInput, { color: theme.text, borderColor: theme.border }]}
               accessibilityLabel={`${item.name} in grams`}
-            />
+            />}
             <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>
-              grams · P {m.protein} · C {m.carbs} · F {m.fat}
+              {item.noWeight ? '' : 'grams · '}P {m.protein} · C {m.carbs} · F {m.fat}
             </ThemedText>
           </View>
           {item.note ? (

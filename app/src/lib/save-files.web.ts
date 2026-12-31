@@ -82,6 +82,7 @@ export async function chooseBackup(db: WebDb): Promise<FoundInBackup | null> {
     meals: fresh.meals.length,
     weights: fresh.weights.length,
     profile: !!fresh.profile,
+    foods: fresh.foods.length,
     same: backup.meals.length - fresh.meals.length,
     skipped: backup.skipped,
     add: async () => {

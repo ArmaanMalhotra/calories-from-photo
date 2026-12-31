@@ -56,7 +56,7 @@ export function BackupCard() {
     const found = await chooseBackup(db);
     if (!found) return;
     const unread = found.skipped ? ` ${count(found.skipped, 'meal')} couldn’t be read.` : '';
-    const news = [found.meals && count(found.meals, 'meal'), found.weights && count(found.weights, 'weigh-in'), found.profile && 'your daily target'].filter(Boolean).join(', ');
+    const news = [found.meals && count(found.meals, 'meal'), found.weights && count(found.weights, 'weigh-in'), found.foods && `${count(found.foods, 'food')} of your own`, found.profile && 'your daily target'].filter(Boolean).join(', ');
     if (!news) return `Everything in that copy is already here.${unread}`;
     const yes = await new Promise<boolean>((resolve) =>
       Alert.alert('Load this copy?', `New in it: ${news}. Nothing you have now is changed or removed.${unread}`, [

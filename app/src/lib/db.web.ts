@@ -11,6 +11,7 @@ import { dayKey } from './dates';
 import type { BackupMeal, ReadResult } from './backup';
 import type { DayTotal, Meal, MealSummary, StoredProfile, WeightEntry } from './db';
 import { emptyExtras, withDefaults, type Extras } from './extras';
+import type { LastAmounts, PastMeal } from './my-foods';
 import { kcalRange, roundMacros, totalMacros, type MealItem } from './nutrition';
 
 export { addDays, computeStreak, dayKey, eatenAtFor } from './dates';
@@ -283,6 +284,19 @@ export async function getLogSize(db: WebDb): Promise<{ meals: number; firstDay?:
 
 export const getStorageProblem = (db: WebDb): StorageProblem => db.problem;
 
+/** Names and times of meals since a day, for "log again" suggestions. */
+export async function getPastMeals(db: WebDb, from: string): Promise<PastMeal[]> {
+  return db.state.meals.filter((m) => m.day >= from).map(({ id, name, day, eatenAt, kcal }) => ({ id, name, day, eatenAt, kcal }));
+}
+
+/** The latest amount of each USDA food, over the last few months. */
+export async function getLastAmounts(db: WebDb, from: string): Promise<LastAmounts> {
+  const out: LastAmounts = {};
+  const meals = db.state.meals.filter((m) => m.day >= from).sort((a, b) => a.eatenAt.localeCompare(b.eatenAt));
+  for (const m of meals) for (const i of m.items) if (i.usdaId !== undefined && !i.dish && i.grams > 0) out[i.usdaId] = i.grams;
+  return out;
+}
+
 // ---------- Backup ----------
 
 /** One meal is the same meal in two copies of a log if it was created at the same moment for the same time. */
@@ -301,6 +315,7 @@ export function compareBackup(db: WebDb, b: ReadResult) {
     meals: b.meals.filter((m) => !have.has(mealKey(m))),
     weights: b.weights.filter((w) => !db.state.weights[w.day]),
     profile: db.state.profile ? null : b.profile,
+    foods: b.extras.foods.filter((f) => !db.state.extras.foods.some((x) => x.id === f.id)),
   };
 }
 
@@ -317,6 +332,7 @@ export async function addBackup(db: WebDb, b: ReadResult) {
   }
   for (const w of add.weights) db.state.weights[w.day] = { kg: w.kg, loggedAt: new Date().toISOString() };
   if (add.profile) db.state.profile = clone(add.profile);
+  db.state.extras.foods.push(...clone(add.foods));
   await db.commit();
   return add;
 }

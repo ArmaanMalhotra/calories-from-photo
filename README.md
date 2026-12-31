@@ -14,7 +14,9 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 
 - **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away.
 - **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust.
-- **Search, barcode, or log again:** 5,241 foods with household portions, packaged products from Open Food Facts, and one-tap repeats.
+- **Search or scan a barcode:** 5,241 foods with household portions, and packaged products from Open Food Facts with sensible amounts.
+- **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
+- **Quick add:** what you usually have around this time, one tap away on Today. Foods start from the amount you had last time.
 - **Your day:** calories and macros left, a week strip, streaks, weight and calorie charts.
 - **A copy of your log whenever you want:** one file with everything, photos included, that any browser can load back. Or a spreadsheet.
 - **A daily target, if you want one:** five short questions, then a number you can change.
@@ -64,6 +66,7 @@ The app is React Native with Expo. Web-only versions of a file end in `.web.ts` 
 | `app/src/lib/recognise.web.ts`, `app/public/recogniser/` | On-device photo recognition |
 | `app/src/lib/describe.ts` | Turns typed meals into foods |
 | `app/src/lib/foods.ts` | Food search and portions |
+| `app/src/lib/my-foods.ts` | Saved meals, own foods, recipes and quick add |
 | `app/src/lib/goals.ts` | Daily target (Mifflin-St Jeor) |
 | `app/src/lib/web-store.ts`, `backup.ts` | How the log is stored, copied and restored |
 | `app/src/lib/ai/` | Optional Gemini, Claude and OpenAI scanning |

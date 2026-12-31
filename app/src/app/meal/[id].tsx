@@ -5,10 +5,12 @@ import { ActivityIndicator } from 'react-native';
 import { MealReview } from '@/components/meal-review';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Screen } from '@/components/ui';
+import { useMyFoods } from '@/hooks/use-my-foods';
 import { Alert } from '@/lib/alert';
 import { deleteMeal, getMeal, saveMeal, type Meal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { deletePhoto } from '@/lib/image';
+import { makeMeal, newId } from '@/lib/my-foods';
 import type { MealItem } from '@/lib/nutrition';
 
 export default function MealScreen() {
@@ -18,6 +20,7 @@ export default function MealScreen() {
   const [name, setName] = useState('');
   const [items, setItems] = useState<MealItem[]>([]);
   const [saving, setSaving] = useState(false);
+  const { mine, keep, forget } = useMyFoods();
 
   useEffect(() => {
     getMeal(db, Number(id)).then((m) => {
@@ -48,6 +51,9 @@ export default function MealScreen() {
     }
   };
 
+  const kept = mine.find((f) => f.name === name.trim());
+  const favourite = () => (kept ? forget(kept.id) : keep(makeMeal(newId(), name.trim() || 'Meal', items.filter((i) => i.grams > 0))));
+
   const onDelete = () =>
     Alert.alert('Delete this meal?', 'This can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
@@ -73,6 +79,9 @@ export default function MealScreen() {
         saveTitle="Save changes"
         onSave={onSave}
         saving={saving}
+        // Foods and recipes made by hand are deleted from My foods, not by a stray tap here.
+        favourite={!!kept}
+        onFavourite={kept && kept.kind !== 'meal' ? undefined : favourite}
         below={<Button title="Delete meal" variant="ghost" onPress={onDelete} />}
       />
     </>
