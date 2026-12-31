@@ -7,8 +7,10 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { Colors } from '@/constants/theme';
 import { ProfileProvider, useProfile } from '@/hooks/use-profile';
 import { DbProvider } from '@/lib/db-provider';
+import { startOffline } from '@/lib/install';
 
 SplashScreen.preventAutoHideAsync();
+startOffline();
 
 /** Someone who reloads or opens a link to an inner screen still gets a way back to Today. */
 export const unstable_settings = { anchor: '(tabs)' };

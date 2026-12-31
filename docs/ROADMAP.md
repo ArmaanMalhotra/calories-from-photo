@@ -12,6 +12,8 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Save and restore the whole log; spreadsheets of meals and weight
 - [x] Saved meals, own foods, recipes, quick add on Today, and last time's amounts
 - [x] Packaged foods start from a real serving, not 100 g
+- [x] Works offline and installs like an app; phones are asked before the recogniser downloads
+- [x] Our own icon
 - [x] Browser tests in Chromium and WebKit on every change
 - [ ] Try it on a physical phone
 
@@ -19,7 +21,6 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [ ] Several foods from one photo
 - [ ] Read nutrition labels on the device
 - [ ] Water and exercise
-- [ ] Work offline after the first visit
 - [ ] Built-in recognition in the iPhone app
 
 ## Foundation
@@ -67,7 +68,8 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Progress tab: weight log (kg or lb) with a trend chart and change since your first weigh-in
 - [x] Streaks and days logged this week
 - [x] Last 7 days of calories against your target (bar chart; tap a bar for the exact number)
-- [ ] **Original name**, app icon, splash and colours
+- [x] Our own app icon, splash and colours
+- [ ] An original name
 
 ## Web version ✅ (free way to share, no Apple account)
 - [x] Same code runs in the browser, published to GitHub Pages: https://armaanmalhotra.github.io/calories-from-photo/

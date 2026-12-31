@@ -2,53 +2,92 @@
 // Files next to this one: the model and ONNX Runtime (see scripts/recogniser/), and foods.json (one vector per food).
 import * as ort from './ort.wasm.min.mjs';
 
-const MODEL = 'model-dc9431e8.onnx';
-const MODEL_BYTES = 57554105;
+/** Kept between visits. The name changes with the model. */
 const CACHE = 'recogniser-dc9431e8';
 
 ort.env.wasm.wasmPaths = new URL('./', import.meta.url).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 
-/** Downloads the model once, reporting progress, and keeps it for next time. */
+const here = (file) => new URL(file, import.meta.url).href;
+const digest = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+/** One part of the model: from this site, or from the model's original host if this site can't serve it. */
+async function fetchPart(part, source, onBytes) {
+  let problem;
+  for (const from of ['site', 'site', 'source']) {
+    let got = 0;
+    try {
+      const res =
+        from === 'site' ? await fetch(here(part.file)) : await fetch(source, { headers: { Range: `bytes=${part.at}-${part.at + part.bytes - 1}` } });
+      if (!res.ok || !res.body || (from === 'source' && res.status !== 206)) throw new Error(`download ${res.status}`);
+      const bytes = new Uint8Array(part.bytes);
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (got + value.length > part.bytes) throw new Error('unexpected size');
+        bytes.set(value, got);
+        got += value.length;
+        onBytes(value.length);
+      }
+      if (got !== part.bytes || (await digest(bytes)) !== part.sha256) throw new Error('the download was damaged');
+      return bytes;
+    } catch (e) {
+      onBytes(-got);
+      problem = e;
+    }
+  }
+  throw problem;
+}
+
+/** Downloads the model once, reporting progress, and keeps each part for next time, so a dropped connection carries on where it stopped. */
 async function getModel() {
-  const url = new URL(MODEL, import.meta.url).href;
   let cache = null;
   try {
     for (const name of await caches.keys()) if (name.startsWith('recogniser-') && name !== CACHE) await caches.delete(name);
     cache = await caches.open(CACHE);
-    const hit = await cache.match(url);
-    if (hit) {
-      const saved = new Uint8Array(await hit.arrayBuffer());
-      if (saved.length === MODEL_BYTES) return saved;
-      await cache.delete(url);
-    }
   } catch {
     // Private browsing can block the cache; the model is then downloaded each visit.
   }
-  const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`download ${res.status}`);
-  const bytes = new Uint8Array(MODEL_BYTES);
-  const reader = res.body.getReader();
+  // Earlier versions of this site kept the model in one piece.
+  const whole = await cache?.match(here('model-dc9431e8.onnx'));
+  if (whole) return new Uint8Array(await whole.arrayBuffer());
+
+  const listed = (await cache?.match(here('model-parts.json')))?.clone() ?? (await fetch(here('model-parts.json')));
+  if (!listed.ok) throw new Error(`download ${listed.status}`);
+  const keepList = listed.clone();
+  const { bytes: size, url, parts } = await listed.json();
+  await cache?.put(here('model-parts.json'), keepList).catch(() => {});
+
+  const model = new Uint8Array(size);
   let got = 0;
-  let shown = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (got + value.length > MODEL_BYTES) throw new Error('unexpected model size');
-    bytes.set(value, got);
-    got += value.length;
-    if (got - shown > 500000 || got === MODEL_BYTES) {
+  let shown = -1;
+  const onBytes = (n) => {
+    got += n;
+    if (Math.abs(got - shown) > 500000 || got === size) {
       shown = got;
-      postMessage({ type: 'progress', loaded: got, total: MODEL_BYTES });
+      postMessage({ type: 'progress', loaded: Math.max(0, got), total: size });
     }
+  };
+  const missing = [];
+  for (const part of parts) {
+    const hit = await cache?.match(here(part.file));
+    const saved = hit && new Uint8Array(await hit.arrayBuffer());
+    if (saved?.length === part.bytes) {
+      model.set(saved, part.at);
+      got += part.bytes;
+    } else missing.push(part);
   }
-  if (got !== MODEL_BYTES) throw new Error('download incomplete');
-  try {
-    await cache?.put(url, new Response(bytes, { headers: { 'content-type': 'application/octet-stream' } }));
-  } catch {
-    // No room to keep it.
-  }
-  return bytes;
+  if (missing.length) onBytes(0);
+  const next = async () => {
+    for (let part = missing.shift(); part; part = missing.shift()) {
+      const bytes = await fetchPart(part, url, onBytes);
+      model.set(bytes, part.at);
+      await cache?.put(here(part.file), new Response(bytes, { headers: { 'content-type': 'application/octet-stream' } })).catch(() => {}); // no room to keep it
+    }
+  };
+  await Promise.all([next(), next(), next()]);
+  return model;
 }
 
 async function getFoods() {

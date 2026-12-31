@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Our own mark: a plate that is also the day's progress ring, with the app's flame. -->
+  <rect width="512" height="512" fill="#161713"/>
+  <circle cx="256" cy="256" r="142" fill="none" stroke="#3A3C35" stroke-width="34"/>
+  <circle cx="256" cy="256" r="142" fill="none" stroke="#22C55E" stroke-width="34" stroke-linecap="round" stroke-dasharray="624 892.2" transform="rotate(-90 256 256)"/>
+  <g transform="translate(256 256) scale(6.6) translate(-12 -12)">
+    <path fill="#FFFFFF" d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3 1.9-4.7 3.4-6.6C10 6.9 10.6 5.3 10.5 3c3.2 1.5 4.7 3.9 4.6 6.6.9-.4 1.4-1.2 1.6-2.2 1.2 1.6 1.8 3.7 1.8 5.9 0 4.6-2.7 7.7-6.5 7.7z"/>
+  </g>
+</svg>

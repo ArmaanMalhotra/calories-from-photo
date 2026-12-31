@@ -34,7 +34,7 @@ export function LogSheet({ visible, day, onClose, onLogged }: { visible: boolean
 
   const photo = async (source: 'camera' | 'library') => {
     // Start fetching the recogniser while the person is taking the picture.
-    loadAiSettings().then((s) => s.provider === 'device' && prepareRecogniser());
+    loadAiSettings().then((s) => (s.provider === 'device' ? prepareRecogniser() : undefined));
     const picked = await pickPhoto(source);
     if (!picked) return;
     setDraft({ photo: picked });
