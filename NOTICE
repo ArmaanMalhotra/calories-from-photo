@@ -17,10 +17,16 @@ Photo recognition on the website uses:
 Example photos on the Today screen (app/public/samples), from Wikimedia Commons, resized:
 - cheeseburger.jpg: "Cheeseburger.jpg" by Renee Comet, public domain.
   https://commons.wikimedia.org/wiki/File:Cheeseburger.jpg
-- french-toast.jpg: "French toast 001.jpg" by Ocdp, CC0.
-  https://commons.wikimedia.org/wiki/File:French_toast_001.jpg
+- thanksgiving.jpg: "Thanksgiving dinner plate.jpg" by Paulo O, CC BY 2.0
+  (https://creativecommons.org/licenses/by/2.0), resized.
+  https://commons.wikimedia.org/wiki/File:Thanksgiving_dinner_plate.jpg
+  It also appears in docs/images/screens.png, with "French toast 001.jpg" by Ocdp, CC0.
 - pad-thai.jpg: "Pad Thai Noodles - Little Thai, Brighton 2024-03-21.jpg" by Andy Li, CC0.
   https://commons.wikimedia.org/wiki/File:Pad_Thai_Noodles_-_Little_Thai,_Brighton_2024-03-21.jpg
+
+Mixed plates used to measure recognition (docs/accuracy-plates.csv; the photos are not included here):
+- Nutrition5k (Google Research, Thames et al. 2021), CC BY 4.0, https://github.com/google-research-datasets/Nutrition5k
+- Wikimedia Commons; each file's title and licence are listed in the CSV.
 
 Exercise energy values (METs) in app/src/lib/activity.ts are taken from the 2024 Adult Compendium of
 Physical Activities, https://pacompendium.com. Activity codes are noted beside each value.

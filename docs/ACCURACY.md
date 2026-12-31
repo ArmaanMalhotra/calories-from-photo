@@ -19,10 +19,32 @@ Every photo, the accepted answers and what the app said first are in [accuracy-p
 ## What this does not show
 
 - **It says nothing about calories or portion size.** A photo can't show weight, so the app starts from [a typical amount](PORTIONS.md) and asks you to check it. Nothing here has been compared with weighed meals.
-- **It finds one main food, not everything on the plate.** On a mixed plate, naming any main item counted as right. You add the rest with "Add another food".
+- **It is about one main food.** On a mixed plate, naming any main item counted as right. The other foods are measured [below](#mixed-plates).
 - **The photos are kinder than real life.** They come from Wikimedia Commons and are mostly well lit and close up. Expect worse results in dim restaurants.
 - **Only common foods are covered.** The app knows 347 foods by sight. Searches used to find the photos were for foods on that list; anything else will be matched to the nearest name.
 - **One reviewer set the answers.** An AI assistant labelled the photos by eye, before running the recogniser on them. Similar dishes were accepted together where a person could reasonably pick either, such as hamburger and cheeseburger.
+
+## Mixed plates
+
+After naming the main food, the app looks again at five parts of the photo (the corners and the middle) and offers the other foods it sees there, to add with a tap. Nothing is added for you. On 97 plates that were never used while building it:
+
+| | Main food right | Foods named or offered | Offers shown per plate |
+|---|---|---|---|
+| Whole photo only (before) | 53 of 97 (55%) | 162 of 311 (52%) | 6.0 |
+| **Looking closer (now)** | **69 of 97 (71%)** | **206 of 311 (66%)** | 4.5 |
+
+| Held-out plates | Before | Now |
+|---|---|---|
+| Nutrition5k, 64 weighed cafeteria plates seen from above | 102 of 180 foods (57%) | 119 (66%) |
+| Wikimedia Commons, 33 plates | 60 of 131 foods (46%) | 87 (66%) |
+
+- **A third of foods are still missed**, so "Add another food" stays under the list. Small items, sauces and drinks are the usual ones.
+- **The gain is in naming foods, not calories.** On the Nutrition5k plates, the foods named or offered held 62% of the calories, against 61% before: what it newly finds there is mostly light, such as vegetables.
+- **Foods aren't added automatically.** When we tried it on the tuning plates, 15% to 41% of the added foods were wrong, depending on how cautious it was. A wrong food in your log is worse than one more tap.
+- **Single dishes are no worse:** on the 115 photos above, the first suggestion was right on 104 with and without looking closer (measured outside the browser, where the original score is one lower).
+- **It takes longer.** About 0.9 seconds for the main food and 4.6 more for the rest, with two running at once on an Apple-silicon Mac. You can carry on, or save, meanwhile. If the first look was a toss-up, the main food can change when the second look finishes, unless you have already changed something.
+
+How it was done: the number and size of the parts, how they are combined and the cut-off were chosen on 80 other Nutrition5k plates (56% to 72% of foods), then fixed. The held-out plates were first scored outside the browser with up to six offers; the table comes from the shipped worker in Chromium, where weak offers are hidden. Nutrition5k lists its foods and weights; we matched those names to ours. The Commons plates were labelled by eye by an AI assistant before the recogniser saw them. Gravy, on two of those plates, isn't a food the app knows and counts as missed. Every plate is in [accuracy-plates.csv](accuracy-plates.csv).
 
 ## Method
 

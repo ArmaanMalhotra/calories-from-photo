@@ -10,6 +10,9 @@ export interface Recognised {
   guesses: CommonFood[];
   /** False when the top guess is little better than the next ones. */
   sure: boolean;
+  /** Looks at parts of the photo for everything on the plate, main food first. Null if it was stopped. */
+  lookCloser?: () => Promise<CommonFood[] | null>;
+  stop?: () => void;
 }
 
 /** What the recogniser takes to download (model, engine and food list, compressed), for telling people before it starts. */

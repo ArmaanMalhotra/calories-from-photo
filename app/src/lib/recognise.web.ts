@@ -4,7 +4,8 @@
  */
 import Constants from 'expo-constants';
 
-import { toGuesses, type RawScore } from './guesses';
+import { WINDOWS } from '../../public/recogniser/plate.js';
+import { toFoods, toGuesses, type RawScore } from './guesses';
 import type { Recognised, RecogniserProgress } from './recognise-types';
 
 export const canRecognise = typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined';
@@ -16,14 +17,14 @@ type Reply =
   | { type: 'progress'; loaded: number; total: number }
   | { type: 'starting' }
   | { type: 'ready' }
-  | { type: 'result'; id: number; results: RawScore[]; ms: number }
+  | { type: 'result'; id: number; results: RawScore[] | null; ms: number }
   | { type: 'error'; id?: number; message: string };
 
 let worker: Worker | null = null;
 let nextId = 1;
 let latest: RecogniserProgress | null = null;
 const listeners = new Set<(p: RecogniserProgress) => void>();
-const waiting = new Map<number, { resolve: (r: RawScore[]) => void; reject: (e: Error) => void }>();
+const waiting = new Map<number, { resolve: (r: RawScore[] | null) => void; reject: (e: Error) => void }>();
 
 const tell = (p: RecogniserProgress) => {
   latest = p;
@@ -105,21 +106,26 @@ export async function askBeforeDownload(): Promise<boolean> {
   return !!mayCost && !(await recogniserSaved());
 }
 
-async function readPixels(uri: string): Promise<Uint8ClampedArray> {
+/** The whole photo at twice the size the recogniser needs, so half-size windows of it are sharp too. */
+async function readPhoto(uri: string): Promise<HTMLCanvasElement> {
   const img = new window.Image();
   img.src = uri;
   await img.decode();
-  let source: HTMLImageElement | HTMLCanvasElement = img;
-  let w = img.naturalWidth;
-  let h = img.naturalHeight;
+  return shrink(img, img.naturalWidth, img.naturalHeight, SIDE * 2);
+}
+
+function shrink(from: CanvasImageSource, w: number, h: number, side: number): HTMLCanvasElement {
+  let source = from;
   // Halve repeatedly: one big shrink skips pixels in some browsers.
-  while (w > SIDE * 2 && h > SIDE * 2) {
+  while (w > side * 2 && h > side * 2) {
     w = Math.round(w / 2);
     h = Math.round(h / 2);
     source = draw(source, w, h);
   }
-  return draw(source, SIDE, SIDE).getContext('2d')!.getImageData(0, 0, SIDE, SIDE).data;
+  return draw(source, side, side);
 }
+
+const pixelsAt = (canvas: HTMLCanvasElement, x = 0, y = 0) => canvas.getContext('2d')!.getImageData(x, y, SIDE, SIDE).data;
 
 function draw(source: CanvasImageSource, w: number, h: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -133,19 +139,34 @@ function draw(source: CanvasImageSource, w: number, h: number): HTMLCanvasElemen
   return canvas;
 }
 
+const ask = (id: number, message: object) =>
+  new Promise<RawScore[] | null>((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    getWorker().postMessage({ ...message, id });
+  });
+
+/**
+ * Names the main food, then (with `lookCloser`) looks at parts of the photo for the others.
+ * The second step takes several times longer, so show the first answer meanwhile.
+ */
 export async function recognisePhoto(uri: string, onProgress?: (p: RecogniserProgress) => void): Promise<Recognised> {
   if (onProgress) listeners.add(onProgress);
   try {
     if (latest) onProgress?.(latest);
-    const pixels = await readPixels(uri);
+    const photo = await readPhoto(uri);
     const id = nextId++;
-    const raw = await new Promise<RawScore[]>((resolve, reject) => {
-      waiting.set(id, { resolve, reject });
-      const w = getWorker();
-      w.postMessage({ type: 'load' });
-      w.postMessage({ type: 'recognise', id, pixels });
-    });
-    return toGuesses(raw);
+    getWorker().postMessage({ type: 'load' });
+    const found = toGuesses((await ask(id, { type: 'recognise', pixels: pixelsAt(shrink(photo, SIDE * 2, SIDE * 2, SIDE)) })) ?? []);
+    if (!found.guesses.length) return found;
+    return {
+      ...found,
+      lookCloser: async () => {
+        const windows = WINDOWS.map(([x, y]) => pixelsAt(photo, x * SIDE * 2, y * SIDE * 2));
+        const foods = await ask(nextId++, { type: 'closer', of: id, main: found.sure ? found.guesses[0].name : null, windows });
+        return foods && toFoods(foods);
+      },
+      stop: () => worker?.postMessage({ type: 'stop', of: id }),
+    };
   } finally {
     if (onProgress) listeners.delete(onProgress);
   }

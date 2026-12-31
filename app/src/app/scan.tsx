@@ -29,7 +29,7 @@ import { makeMeal, newId, withLastAmount, type LastAmounts } from '@/lib/my-food
 import type { MealItem } from '@/lib/nutrition';
 import { pickPhoto } from '@/lib/pick-photo';
 import { askBeforeDownload, recognisePhoto } from '@/lib/recognise';
-import { RECOGNISER_MB, type RecogniserProgress } from '@/lib/recognise-types';
+import { RECOGNISER_MB, type Recognised, type RecogniserProgress } from '@/lib/recognise-types';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
 
 type Step = 'loading' | 'pick' | 'download' | 'recognising' | 'consent' | 'analyzing' | 'questions' | 'review' | 'error';
@@ -62,13 +62,21 @@ export default function ScanScreen() {
   const [favourite, setFavourite] = useState(false);
   const { keep, last, mine } = useMyFoods();
   const runId = useRef(0);
+  /** Other foods the photo seems to show; 'looking' while that's being worked out. */
+  const [plate, setPlate] = useState<CommonFood[] | 'looking'>([]);
+  /** Once someone changes anything, the main food is theirs and stays put. */
+  const touched = useRef(false);
+  const stopLooking = useRef<(() => void) | undefined>(undefined);
 
   const recognise = useCallback(async (p: NonNullable<Draft['photo']>) => {
     const id = ++runId.current;
     setStep('recognising');
     setSource('device');
+    setPlate([]);
+    touched.current = false;
+    let found: Recognised | null = null;
     try {
-      const found = await recognisePhoto(p.uri, (x) => id === runId.current && setProgress(x));
+      found = await recognisePhoto(p.uri, (x) => id === runId.current && setProgress(x));
       if (id !== runId.current) return;
       setGuesses(found.guesses);
       setSure(found.sure);
@@ -79,6 +87,19 @@ export default function ScanScreen() {
       setMessage('Photo recognition didn’t load. Check your connection, or search for the food:');
     }
     setStep('review');
+    if (!found?.lookCloser) return;
+    stopLooking.current = found.stop;
+    setPlate('looking');
+    const foods = await found.lookCloser().catch(() => null);
+    if (id !== runId.current) return;
+    setPlate(foods ?? []);
+    const main = foods?.[0];
+    if (!main || found.sure || touched.current) return;
+    // The whole photo alone was a toss-up, and its parts settle it better.
+    const next = guessItems(main, await getLastAmounts(db, addDays(dayKey(), -90)));
+    if (id !== runId.current || touched.current) return;
+    setGuesses((all) => [main, ...all.filter((g) => g.id !== main.id)]);
+    setItems(next);
   }, [db]);
 
   const analyze = useCallback(async (s: AiSettings, p: Draft['photo'] | null, text: string) => {
@@ -132,9 +153,11 @@ export default function ScanScreen() {
       } else setStep('pick');
     });
     const runs = runId;
+    const stop = stopLooking;
     return () => {
       active = false;
       runs.current++; // ignore results that arrive after leaving
+      stop.current?.();
     };
   }, [begin]);
 
@@ -146,6 +169,7 @@ export default function ScanScreen() {
   };
 
   const save = async () => {
+    touched.current = true;
     setSaving(true);
     try {
       const kept = items.filter((i) => i.grams > 0).map(({ guess: _guess, ...i }) => i);
@@ -322,14 +346,23 @@ export default function ScanScreen() {
 
   // Review
   const chosen = items.find((i) => i.guess);
+  const change = (next: MealItem[]) => {
+    touched.current = true;
+    setItems(next);
+  };
   const pick = (food: CommonFood) => {
     const at = items.findIndex((i) => i.guess);
     const rest = items.filter((i) => !i.guess);
     const pos = at < 0 ? 0 : at;
-    setItems([...rest.slice(0, pos), ...guessItems(food, last), ...rest.slice(pos)]);
+    change([...rest.slice(0, pos), ...guessItems(food, last), ...rest.slice(pos)]);
   };
   const isChosen = (g: CommonFood) =>
     !!chosen && items.filter((i) => i.guess).map((i) => i.usdaId).join() === g.parts.map((p) => p.food.fdcId).join() && (g.parts.length > 1 || chosen.name === g.name);
+
+  const listed = (g: CommonFood) => isChosen(g) || items.some((i) => i.name === g.name || (g.parts.length === 1 && i.usdaId === g.parts[0].food.fdcId));
+  const others = plate === 'looking' ? [] : plate.filter((g) => !listed(g));
+  const also = others.map((g) => ({ name: g.name, items: () => withLastAmount(commonItems(g, 1, 'low', PHOTO_NOTE), last) }));
+  const suggestions = [...others, ...guesses.filter((g) => !isChosen(g) && !others.some((o) => o.id === g.id))];
 
   return (
     <>
@@ -340,8 +373,9 @@ export default function ScanScreen() {
         name={ownName ?? (items.length ? mealNameFor(items) : '')}
         onName={setOwnName}
         items={items}
-        onItems={setItems}
-        suggestions={guesses.filter((g) => !isChosen(g))}
+        onItems={change}
+        suggestions={suggestions}
+        also={plate === 'looking' ? plate : also}
         saveTitle="Save"
         onSave={save}
         saving={saving}
@@ -375,7 +409,7 @@ export default function ScanScreen() {
         {guesses.length > 0 && (
           <View style={{ gap: Spacing.two }}>
             <ThemedText type="small" themeColor="textSecondary">
-              {sure ? 'Not right? Tap the closest match:' : 'We’re not certain. Tap the closest match:'}
+              {sure ? 'Not right? Tap the closest match:' : plate === 'looking' ? 'Looking closer. Or tap the closest match:' : 'We’re not certain. Tap the closest match:'}
             </ThemedText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={styles.strip} contentContainerStyle={styles.stripContent}>
               {guesses.map((g) => (
@@ -394,7 +428,7 @@ function GuessChip({ label, selected, onPress }: { label: string; selected: bool
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      aria-checked={selected}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
