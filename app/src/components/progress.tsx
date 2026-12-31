@@ -1,77 +1,111 @@
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { Card } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { Macros } from '@/lib/nutrition';
+import type { Targets } from '@/lib/goals';
 
-/** Big ring showing calories eaten vs. the daily target. */
-export function CalorieRing({ eaten, target, size = 200 }: { eaten: number; target: number; size?: number }) {
+/** A ring that fills clockwise. Decorative: the numbers beside it carry the meaning. */
+export function Ring({ value, target, color, size, stroke, children }: { value: number; target: number; color: string; size: number; stroke: number; children?: ReactNode }) {
   const theme = useTheme();
-  const stroke = 16;
   const r = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * r;
-  const fraction = target > 0 ? Math.min(eaten / target, 1) : 0;
-  const over = eaten > target;
-  const remaining = Math.round(target - eaten);
-
+  const around = 2 * Math.PI * r;
+  const fraction = target > 0 ? Math.max(0, Math.min(value / target, 1)) : 0;
   return (
-    <View
-      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
-      accessible
-      accessibilityLabel={`${Math.round(eaten)} of ${Math.round(target)} calories eaten. ${
-        over ? `${-remaining} over` : `${remaining} left`
-      }.`}>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} aria-hidden>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.backgroundSelected} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={over ? theme.danger : theme.accent}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={circumference * (1 - fraction)}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
+        {fraction > 0 && (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={stroke}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${around} ${around}`}
+            strokeDashoffset={around * (1 - fraction)}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        )}
       </Svg>
-      <ThemedText style={{ fontSize: 40, lineHeight: 46, fontWeight: 700 }}>{Math.abs(remaining)}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {over ? 'kcal over' : 'kcal left'}
-      </ThemedText>
+      {children}
     </View>
   );
 }
 
-export function MacroBar({
-  label,
-  value,
-  target,
-  color,
-}: {
-  label: string;
-  value: number;
-  target: number;
-  color: string;
-}) {
+/** The day at a glance. Without goals it counts up; with goals it counts down. */
+export function DaySummary({ totals, range, targets, compact }: { compact?: boolean; totals: Macros; range: { low: number; high: number } | null; targets: Targets | null }) {
   const theme = useTheme();
-  const fraction = target > 0 ? Math.min(value / target, 1) : 0;
+  const left = targets ? Math.round(targets.kcal - totals.kcal) : 0;
+  const over = left < 0;
+  const macros = [
+    { key: 'protein', label: 'Protein', color: theme.protein },
+    { key: 'carbs', label: 'Carbs', color: theme.carbs },
+    { key: 'fat', label: 'Fat', color: theme.fat },
+  ] as const;
+
   return (
-    <View style={{ flex: 1, gap: Spacing.one }} accessible accessibilityLabel={`${label}: ${Math.round(value)} of ${Math.round(target)} grams`}>
-      <ThemedText type="smallBold">{label}</ThemedText>
-      <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
-        <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: color }]} />
-      </View>
-      <ThemedText type="small" themeColor="textSecondary">
-        {Math.round(value)} / {Math.round(target)} g
-      </ThemedText>
+    <View style={{ gap: Spacing.two + 2 }}>
+      <Card style={styles.hero}>
+        <View style={{ flex: 1 }}>
+          <ThemedText style={styles.big}>{Math.abs(targets ? left : Math.round(totals.kcal))}</ThemedText>
+          <ThemedText style={{ fontWeight: 600 }}>{targets ? (over ? 'calories over' : 'calories left') : 'calories today'}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {targets ? `${Math.round(totals.kcal)} of ${targets.kcal} eaten${range ? `\nLikely ${range.low}–${range.high}` : ''}` : range ? `Likely ${range.low}–${range.high}` : 'Nothing logged yet'}
+          </ThemedText>
+        </View>
+        {targets ? (
+          <Ring value={totals.kcal} target={targets.kcal} color={over ? theme.danger : theme.accent} size={112} stroke={11}>
+            <Icon name="flame" color={theme.text} size={30} />
+          </Ring>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Set a daily target" onPress={() => router.push('/onboarding')} style={({ pressed }) => [styles.setGoal, { borderColor: theme.textSecondary }, pressed && { opacity: 0.6 }]}>
+            <ThemedText style={{ fontWeight: 700, textAlign: 'center' }}>Set a{'\n'}target</ThemedText>
+          </Pressable>
+        )}
+      </Card>
+      {!compact && <View style={{ flexDirection: 'row', gap: Spacing.two + 2 }}>
+        {macros.map((m) => {
+          const eaten = Math.round(totals[m.key]);
+          // Without a target, the ring shows each macro's share of the calories.
+          const share = m.key === 'fat' ? eaten * 9 : eaten * 4;
+          const rest = targets ? targets[m.key] - eaten : 0;
+          return (
+            <Card key={m.key} style={styles.macro}>
+              <ThemedText style={styles.grams}>
+                {targets ? Math.abs(rest) : eaten}
+                <ThemedText style={{ fontSize: 15, fontWeight: 600 }}> g</ThemedText>
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {m.label}
+                {targets ? (rest < 0 ? ' over' : ' left') : ''}
+              </ThemedText>
+              <View style={{ alignItems: 'center', marginTop: Spacing.two }}>
+                <Ring value={targets ? eaten : share} target={targets?.[m.key] ?? totals.kcal} color={m.color} size={56} stroke={6}>
+                  <View style={[styles.dot, { backgroundColor: m.color }]} />
+                </Ring>
+              </View>
+            </Card>
+          );
+        })}
+      </View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.four - 4 },
+  big: { fontSize: 52, lineHeight: 58, fontWeight: 800, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  setGoal: { width: 104, height: 104, borderRadius: 52, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  macro: { flex: 1, padding: Spacing.two + 4, gap: 0 },
+  grams: { fontSize: 22, lineHeight: 28, fontWeight: 700, fontVariant: ['tabular-nums'] },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });

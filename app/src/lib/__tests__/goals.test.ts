@@ -1,4 +1,4 @@
-import { bmr, calculateTargets, cmToFtIn, ftInToCm, lbToKg, validateProfile, type Profile } from '../goals';
+import { bmr, calculateTargets, cmToFtIn, defaultUnits, ftInToCm, lbToKg, noDeficitReason, splitCalories, validateProfile, type Profile } from '../goals';
 
 const base: Profile = { sex: 'male', age: 30, heightCm: 180, weightKg: 80, activity: 'moderate', goal: 'maintain' };
 
@@ -43,4 +43,32 @@ describe('validation and units', () => {
     expect(cmToFtIn(177.8)).toEqual({ ft: 5, inches: 10 });
     expect(lbToKg(220)).toBeCloseTo(99.79, 1);
   });
+});
+
+describe('who gets a calorie cut', () => {
+  const lose: Profile = { ...base, goal: 'lose' };
+  it('keeps under-18s and people already underweight at maintenance, and says why', () => {
+    expect(calculateTargets({ ...lose, age: 16 }).kcal).toBe(calculateTargets({ ...base, age: 16 }).kcal);
+    expect(noDeficitReason({ ...lose, age: 16 })).toMatch(/doctor/);
+    expect(calculateTargets({ ...lose, weightKg: 55 }).kcal).toBe(calculateTargets({ ...base, weightKg: 55 }).kcal);
+    expect(noDeficitReason({ ...lose, weightKg: 55 })).toMatch(/already low/);
+  });
+  it('leaves everyone else alone', () => {
+    expect(noDeficitReason(lose)).toBeNull();
+    expect(noDeficitReason({ ...base, age: 16 })).toBeNull();
+  });
+});
+
+describe('a hand-picked calorie target', () => {
+  it('keeps protein and shares the rest so the macros add up', () => {
+    const t = splitCalories(2000, base);
+    expect(t.protein).toBe(calculateTargets(base).protein);
+    expect(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - 2000)).toBeLessThan(5);
+  });
+});
+
+it('starts in the units people in that place use', () => {
+  expect(defaultUnits('en-US')).toBe('imperial');
+  expect(defaultUnits('en-GB')).toBe('metric');
+  expect(defaultUnits('de')).toBe('metric');
 });

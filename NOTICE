@@ -3,9 +3,17 @@
 Portions of app/ were generated from the Expo project template, which is
 MIT-licensed by 650 Industries, Inc. (see app/LICENSE).
 
-Nutrition data in app/src/data/usda-foods.json comes from USDA FoodData Central
-(SR Legacy) and is in the public domain (CC0).
+Nutrition data in app/src/data comes from USDA FoodData Central (SR Legacy in
+usda-foods.json, FNDDS 2021-2023 in foods.json) and is in the public domain (CC0).
 
 Photo recognition on the website uses:
 - SigLIP 2 base patch16 224 (Google), Apache License 2.0; 4-bit ONNX conversion by onnx-community.
 - ONNX Runtime Web (Microsoft), MIT License.
+
+Example photos on the Today screen (app/public/samples), from Wikimedia Commons, resized:
+- cheeseburger.jpg: "Cheeseburger.jpg" by Renee Comet, public domain.
+  https://commons.wikimedia.org/wiki/File:Cheeseburger.jpg
+- french-toast.jpg: "French toast 001.jpg" by Ocdp, CC0.
+  https://commons.wikimedia.org/wiki/File:French_toast_001.jpg
+- pad-thai.jpg: "Pad Thai Noodles - Little Thai, Brighton 2024-03-21.jpg" by Andy Li, CC0.
+  https://commons.wikimedia.org/wiki/File:Pad_Thai_Noodles_-_Little_Thai,_Brighton_2024-03-21.jpg

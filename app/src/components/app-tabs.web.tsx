@@ -6,17 +6,18 @@ import { TabList, TabSlot, Tabs, TabTrigger, type TabTriggerSlotProps } from 'ex
 import { Pressable, StyleSheet, type PressableProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
 const TABS = [
-  { name: 'index', href: '/', label: 'Today', icon: '🔥' },
-  { name: 'progress', href: '/progress', label: 'Progress', icon: '📈' },
-  { name: 'settings', href: '/settings', label: 'Settings', icon: '⚙️' },
+  { name: 'index', href: '/', label: 'Today', icon: 'today' },
+  { name: 'progress', href: '/progress', label: 'Progress', icon: 'chart' },
+  { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
 ] as const;
 
 // React 19 passes `ref` as a normal prop, so no forwardRef is needed.
-function TabButton({ isFocused, label, icon, ...props }: TabTriggerSlotProps & { label: string; icon: string }) {
+function TabButton({ isFocused, label, icon, ...props }: TabTriggerSlotProps & { label: string; icon: IconName }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -24,7 +25,7 @@ function TabButton({ isFocused, label, icon, ...props }: TabTriggerSlotProps & {
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
       style={styles.tab}>
-      <ThemedText style={[styles.icon, { opacity: isFocused ? 1 : 0.55 }]}>{icon}</ThemedText>
+      <Icon name={icon} color={isFocused ? theme.text : theme.textSecondary} strokeWidth={isFocused ? 2.4 : 2} size={24} />
       <ThemedText
         type="small"
         style={{ color: isFocused ? theme.text : theme.textSecondary, fontWeight: isFocused ? 700 : 500 }}>
@@ -56,7 +57,6 @@ export default function AppTabs() {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
-  tab: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
-  icon: { fontSize: 20, lineHeight: 24 },
+  bar: { flexDirection: 'row', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
+  tab: { flex: 1, maxWidth: 180, alignItems: 'center', gap: 2, paddingVertical: 4 },
 });

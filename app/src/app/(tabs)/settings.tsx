@@ -96,7 +96,7 @@ export default function SettingsScreen() {
   };
 
   const confirmDeleteAll = () =>
-    Alert.alert('Delete all data?', 'This removes your profile and every logged meal from this phone. It can’t be undone.', [
+    Alert.alert('Delete all data?', 'This removes your profile and every logged meal from this device. It can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete everything',
@@ -104,16 +104,35 @@ export default function SettingsScreen() {
         onPress: async () => {
           await deleteAllData(db);
           deleteAllPhotos();
-          await refresh(); // no profile → app returns to onboarding
+          await refresh();
+          router.navigate('/');
         },
       },
     ]);
 
   return (
     <Screen edges={['top']} contentStyle={{ paddingBottom: BottomTabInset + Spacing.five }}>
-      <ThemedText type="subtitle" style={{ marginTop: Spacing.two }}>
+      <ThemedText accessibilityRole="header" style={{ fontSize: 30, lineHeight: 38, fontWeight: 800, letterSpacing: -0.5 }}>
         Settings
       </ThemedText>
+
+      <SectionTitle>Daily target</SectionTitle>
+      {profile ? (
+        <Card>
+          <ThemedText style={{ fontWeight: 700, fontSize: 20 }}>{profile.targets.kcal} kcal</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Protein {profile.targets.protein} g · Carbs {profile.targets.carbs} g · Fat {profile.targets.fat} g
+          </ThemedText>
+          <Button title="Change my target" variant="secondary" onPress={() => router.push('/onboarding')} />
+        </Card>
+      ) : (
+        <Card>
+          <ThemedText type="small" themeColor="textSecondary">
+            You’re logging without a target. Five quick questions work out a daily one for you.
+          </ThemedText>
+          <Button title="Set a daily target" variant="secondary" onPress={() => router.push('/onboarding')} />
+        </Card>
+      )}
 
       <SectionTitle>Photo recognition</SectionTitle>
       <Choice
@@ -187,17 +206,6 @@ export default function SettingsScreen() {
         </Card>
       )}
 
-      <SectionTitle>Daily goals</SectionTitle>
-      {profile && (
-        <Card>
-          <ThemedText style={{ fontWeight: 700, fontSize: 20 }}>{profile.targets.kcal} kcal</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Protein {profile.targets.protein} g · Carbs {profile.targets.carbs} g · Fat {profile.targets.fat} g
-          </ThemedText>
-          <Button title="Edit profile & goals" variant="secondary" onPress={() => router.push('/onboarding')} />
-        </Card>
-      )}
-
       <SectionTitle>Privacy & data</SectionTitle>
       <Card>
         <ThemedText type="small">
@@ -224,7 +232,7 @@ export default function SettingsScreen() {
           not give medical advice.
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Nutrition data: USDA FoodData Central (SR Legacy), public domain. Open-source under the MIT licence.
+          Nutrition data: USDA FoodData Central (FNDDS 2021–2023 and SR Legacy), public domain. Open-source under the MIT licence.
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           Version {Constants.expoConfig?.version ?? '—'}
