@@ -11,7 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { describeAmount, foodById, measurePortion, portionChoices, unitPortion, type CommonFood, type Food } from '@/lib/foods';
+import { describeAmount, foodById, measurePortion, portionChoices, sizesFor, sizeSource, unitPortion, type CommonFood } from '@/lib/foods';
 import { itemMacros, kcalRange, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
 
 /** Calories large, macros beside them, and the honest range underneath. */
@@ -79,22 +79,6 @@ function sourceText(item: MealItem): string {
   }
 }
 
-const SIZES = [
-  { label: 'Small', wanted: /small|thin/i, factor: 0.6 },
-  { label: 'Typical', wanted: null, factor: 1 },
-  { label: 'Large', wanted: /large|thick/i, factor: 1.5 },
-] as const;
-
-/** Small / typical / large in grams, using USDA's own sizes for a food when it has them. */
-function sizesFor(food: Food): { label: string; grams: number }[] {
-  const typical = food.typicalGrams || unitPortion(food)?.grams || 100;
-  return SIZES.map(({ label, wanted, factor }) => {
-    const usda = wanted && food.portions.find((p) => wanted.test(p.label) && !/extra/i.test(p.label));
-    const fits = usda && (factor < 1 ? usda.grams < typical && usda.grams > typical * 0.4 : usda.grams > typical && usda.grams < typical * 2.5);
-    return { label, grams: Math.round(fits ? usda.grams : typical * factor) };
-  });
-}
-
 function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -120,7 +104,8 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   // While typing we show the raw text; otherwise the current grams, so other controls stay in step.
   const [typing, setTyping] = useState<string | null>(null);
   const food = foodById(item.usdaId);
-  const unit = food ? (unitPortion(food) ?? measurePortion(food, 'cup')) : null;
+  const plate = food?.sizes ? { grams: food.sizes.typical / 2 } : null; // quarter plates
+  const unit = food ? (plate ?? unitPortion(food) ?? measurePortion(food, 'cup')) : null;
   // Half a unit at a time for anything you'd halve; whole units for small things like wings.
   const step = unit && unit.grams >= 5 ? (unit.grams >= 60 ? unit.grams / 2 : unit.grams) : item.grams < 40 ? 5 : 10;
   const kcal = Math.round(itemMacros(item).kcal);
@@ -129,6 +114,7 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   // Beside the name "Cheeseburger", "1" says as much as "1 cheeseburger" and always fits.
   const [count, ...words] = amount.split(' ');
   const sameWord = words.join(' ').replace(/s$/, '').toLowerCase() === item.name.replace(/s$/, '').toLowerCase();
+  const source = food ? sizeSource(food, item.grams) : '';
   const unsure = !!item.guess && !item.dish && !!food;
 
   const setGrams = (g: number, confidence = item.confidence) => onChange([{ ...item, grams: Math.max(0, Math.round(g)), confidence }]);
@@ -170,7 +156,7 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
             {item.name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {kcal} kcal
+            {kcal} kcal{food?.sizes && !amount.endsWith(' g') ? ` · ${Math.round(item.grams)} g` : ''}
           </ThemedText>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Less ${item.name}`} onPress={() => bump(-1)} style={[styles.stepper, { backgroundColor: theme.background }]}>
@@ -185,10 +171,17 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
       </View>
 
       {unsure && food && !open && (
-        <View style={styles.chips}>
-          {sizesFor(food).map((s) => (
-            <Chip key={s.label} label={s.label} selected={Math.abs(s.grams - item.grams) < 1} onPress={() => setGrams(s.grams)} />
-          ))}
+        <View style={{ gap: Spacing.two }}>
+          <View style={styles.chips}>
+            {sizesFor(food).map((s) => (
+              <Chip key={s.label} label={s.label} selected={Math.abs(s.grams - item.grams) < 1} onPress={() => setGrams(s.grams)} />
+            ))}
+          </View>
+          {source ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {source}
+            </ThemedText>
+          ) : null}
         </View>
       )}
 
@@ -225,6 +218,7 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
             </ThemedText>
           ) : null}
           <ThemedText type="small" themeColor="textSecondary">
+            {source ? `Amount: ${source} ` : ''}
             {sourceText(item)}
           </ThemedText>
           <View style={styles.links}>

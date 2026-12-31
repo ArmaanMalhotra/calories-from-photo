@@ -6,6 +6,10 @@ MIT-licensed by 650 Industries, Inc. (see app/LICENSE).
 Nutrition data in app/src/data comes from USDA FoodData Central (SR Legacy in
 usda-foods.json, FNDDS 2021-2023 in foods.json) and is in the public domain (CC0).
 
+Plate and bowl sizes come from What We Eat in America, NHANES August 2021-August
+2023 (CDC/NCHS and USDA), and restaurant servings from USDA SR Legacy. Both are in
+the public domain. See docs/PORTIONS.md.
+
 Photo recognition on the website uses:
 - SigLIP 2 base patch16 224 (Google), Apache License 2.0; 4-bit ONNX conversion by onnx-community.
 - ONNX Runtime Web (Microsoft), MIT License.

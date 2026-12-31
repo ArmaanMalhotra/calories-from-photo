@@ -1,5 +1,5 @@
 import { describeMeal } from '../describe';
-import { commonFoods, describeAmount, findFoods, foodById, portionChoices } from '../foods';
+import { commonFoods, commonItems, describeAmount, findFoods, foodById, portionChoices, sizesFor, sizeSource } from '../foods';
 import { totalMacros } from '../nutrition';
 
 describe('everyday foods', () => {
@@ -86,4 +86,44 @@ describe('portions', () => {
   it('still resolves foods saved from the older database', () => {
     expect(foodById(173944)?.name).toMatch(/^Bananas/);
   });
+});
+
+describe('plates and bowls', () => {
+  const dish = (name: string) => commonFoods().find((c) => c.name === name)!;
+  const food = (name: string) => dish(name).parts[0].food;
+
+  it('starts a photographed dish at a plate, not USDA’s single cup', () => {
+    const padThai = commonItems(dish('Pad Thai'))[0];
+    expect(padThai.grams).toBe(297);
+    expect(describeAmount(food('Pad Thai'), 297)).toBe('1 plate');
+    expect(describeAmount(food('Pad Thai'), 393)).toBe('Big plate');
+    expect(sizesFor(food('Pad Thai')).map((s) => `${s.label} ${s.grams}`)).toEqual(['Small 210', 'Plate 297', 'Big 393', 'Restaurant 604']);
+    expect(portionChoices(food('Pad Thai'))[0]).toEqual({ label: '1 cup', grams: 200 });
+  });
+  it('says where each size comes from', () => {
+    expect(sizeSource(food('Pad Thai'), 297)).toMatch(/national survey/);
+    expect(sizeSource(food('Pad Thai'), 604)).toMatch(/37 restaurant servings of a similar dish/);
+    expect(sizeSource(food('Lasagna'), 457)).toMatch(/24 restaurant servings weighed/);
+    expect(sizeSource(food('Banana'), 126)).toMatch(/USDA/);
+    expect(sizeSource(food('Pad Thai'), 333)).toBe('');
+  });
+  it('keeps sizes in order for every food', () => {
+    for (const c of commonFoods()) {
+      const s = c.parts[0].food.sizes;
+      if (s) expect([c.name, s.small < s.typical && s.typical < s.large]).toEqual([c.name, true]);
+    }
+  });
+  it('leaves sides and foods counted in pieces alone', () => {
+    expect(food('Pasta salad').sizes).toBeUndefined();
+    expect(food('Meatballs').sizes).toBeUndefined();
+    expect(food('White rice').sizes?.word).toBe('serving');
+  });
+  it.each([
+    ['a cup of pad thai', 200],
+    ['a plate of pad thai', 297],
+    ['2 plates of pad thai', 594],
+    ['large pad thai', 393],
+    ['a small bowl of ramen', 322],
+    ['pad thai 250g', 250],
+  ])('“%s” → %i g', (text, grams) => expect(describeMeal(text).items.map((i) => i.grams)).toEqual([grams]));
 });

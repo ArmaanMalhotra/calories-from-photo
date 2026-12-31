@@ -50,6 +50,7 @@ export function LogSheet({ visible, day, onClose, onLogged }: { visible: boolean
       await relogMeal(db, m.id, eatenAtFor(day));
       onClose();
       onLogged();
+      router.navigate('/'); // show it, wherever + was pressed
     } catch (e: any) {
       Alert.alert('Couldn’t save', String(e?.message ?? e));
     }

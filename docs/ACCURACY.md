@@ -18,7 +18,7 @@ Every photo, the accepted answers and what the app said first are in [accuracy-p
 
 ## What this does not show
 
-- **It says nothing about calories or portion size.** A photo can't show weight, so the app starts from the USDA's typical serving and asks you to check the amount. Nothing here has been compared with weighed meals.
+- **It says nothing about calories or portion size.** A photo can't show weight, so the app starts from [a typical amount](PORTIONS.md) and asks you to check it. Nothing here has been compared with weighed meals.
 - **It finds one main food, not everything on the plate.** On a mixed plate, naming any main item counted as right. You add the rest with "Add another food".
 - **The photos are kinder than real life.** They come from Wikimedia Commons and are mostly well lit and close up. Expect worse results in dim restaurants.
 - **Only common foods are covered.** The app knows 347 foods by sight. Searches used to find the photos were for foods on that list; anything else will be matched to the nearest name.
