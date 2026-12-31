@@ -1,4 +1,4 @@
-import { FREE_AI_URL } from '../ai/hosted';
+import { configuredUrl, FREE_AI_URL } from '../ai/hosted';
 import { readLabel } from '../ai/label';
 import { analyzeMeal } from '../ai/pipeline';
 import { AiError } from '../ai/providers';
@@ -11,6 +11,9 @@ jest.mock('../secure-storage', () => ({
   setItem: async (k: string, v: string) => void mockStore.set(k, v),
   deleteItem: async (k: string) => void mockStore.delete(k),
 }));
+
+// Pretend the server has been deployed.
+jest.mock('../ai/hosted', () => ({ ...jest.requireActual('../ai/hosted'), FREE_AI_URL: 'https://free-ai.example.workers.dev' }));
 
 const MEAL_JSON = JSON.stringify({
   isFood: true,
@@ -101,4 +104,12 @@ describe('free built-in AI', () => {
     expect(err.kind).toBe('rate_limit');
     expect(err.message).toBe('You’ve used today’s free scans.');
   });
+});
+
+it('only accepts a real server address', () => {
+  expect(configuredUrl('https://calories-from-photo-ai.REPLACE-ME.workers.dev')).toBe('');
+  expect(configuredUrl(undefined)).toBe('');
+  expect(configuredUrl('not a url')).toBe('');
+  expect(configuredUrl('https://x.workers.dev/')).toBe('https://x.workers.dev');
+  expect(configuredUrl('http://localhost:8787')).toBe('http://localhost:8787');
 });

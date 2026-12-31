@@ -14,7 +14,10 @@ App / website  →  this server (adds the key)  →  Groq (qwen/qwen3.8-27b)
 3. Double-click **`Set Up Free AI.command`** in the project folder. It signs you in to Cloudflare,
    publishes this server, and asks you to paste the Groq key (hidden as you type).
 
-Run it again any time to change the key.
+Then put the address it prints into `DEPLOYED_URL` in `app/src/lib/ai/hosted.ts`. The app hides the free AI until
+that address is real.
+
+Run the script again any time to change the key.
 
 ## What it allows
 - `POST /v1/analyze` with `{ task: "meal_analysis" | "nutrition_label", imageBase64?, note? }`.

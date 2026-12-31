@@ -1,46 +1,28 @@
-# Setup: what you need to do
+# Run Calories from Photo
 
-You don't need to write code. Here are the few things Claude can't do for you. It takes about 5 minutes.
+[Try the sample](https://armaanmalhotra.github.io/calories-from-photo/sample.html) to explore the portion editor. For the full app, use the [hosted web version](https://armaanmalhotra.github.io/calories-from-photo/) or start a local build.
 
-## 1. Install Expo Go on your iPhone (free)
-App Store → search **"Expo Go"** → install. This app runs our app on your phone while we build it, with no Apple developer account and no Xcode.
+## Local development
 
-## 2. Start the app on your Mac
-In Finder, open the project folder (`Cal AI` on your Mac, or `calories-from-photo` if you downloaded it from GitHub) and **double-click `Start App.command`**.
-- A Terminal window opens and, after a few seconds, shows a **QR code**.
-- The first time, macOS may ask whether to open it. Click **Open**. If it's blocked, right-click the file and choose **Open**.
+Install Node.js and npm. From the repository root run
 
-## 3. Open it on your iPhone
-- Make sure your iPhone and Mac are on the **same Wi-Fi**.
-- Open the iPhone **Camera** app, point it at the QR code, and tap the **"Open in Expo Go"** banner.
-- If it can't connect (common on school or office Wi-Fi), close the Terminal window, then ask Claude to start it in **tunnel mode**.
+```sh
+cd app
+npm ci
+npx expo start
+```
 
-## 4. Get a free Gemini API key
-1. Go to **https://aistudio.google.com/apikey** and sign in with a Google account.
-2. Click **"Create API key"** and copy it.
-3. In the app: **Settings** tab → paste the key → **Save key** → **Test**. You should see "It works!".
+On macOS, `Start App.command` is a shortcut for starting the development server. To use the web build instead, run `npx expo start --web`.
 
-**Keep the key private.** Don't post it anywhere or put it in code files. The app stores it in your iPhone's Keychain.
+## On iPhone
 
-> On Google's free tier, Google may use what you send to improve its products. That's fine for testing with your own meals. For real users later, a paid key costs about $1 per 1,000 scans.
+1. Install a version of Expo Go compatible with SDK 58.
+2. Connect the computer and phone to the same Wi-Fi network.
+3. Scan the terminal QR code with the iPhone camera and open it in Expo Go.
+4. If the network isolates devices, stop the server and use `npx expo start --tunnel` from `app/` on a trusted development machine.
 
-## 5. Try it
-Tap **＋ Log a meal** → take a photo of some food → **Estimate calories** → answer any quick questions → check the grams → **Save meal**.
+## Optional model connection
 
-When you're done, close the Terminal window to stop the server.
+Choose a provider in **Settings**, enter its API key and use **Test**. A photo or text estimate sends input to that provider. Check its data policy and usage limits first. Keep the key out of source control and screenshots.
 
----
-
-## Later
-- **GitHub account** (free, https://github.com): needed when we publish the open-source code.
-- **Apple Developer Program** ($99/year): needed for Apple Health, home-screen widgets, TestFlight and the App Store.
-- **Xcode** (optional): needs macOS Tahoe 26.6+ and about 40 GB free disk. Not required — everything above works without it.
-
-## Troubleshooting
-| Problem | Fix |
-|---|---|
-| "Node.js isn't installed" | Ask Claude to reinstall it (we used nvm; nothing needs your password). |
-| QR code opens but loads forever | Different Wi-Fi networks, or a VPN is on. Use tunnel mode. |
-| "Project is incompatible with this version of Expo Go" | Update Expo Go from the App Store; we use the latest Expo SDK (58). |
-| "Your API key was rejected" | Re-copy the key from AI Studio and paste it again in Settings. |
-| "Too many requests / free quota used up" | Free tier limits; wait a minute, or switch model in Settings. |
+If a barcode scan fails, check camera permission or enter the barcode manually. For a rejected key, check the selected provider and remove any surrounding whitespace. Quota errors require an available model or more quota.

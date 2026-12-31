@@ -10,7 +10,7 @@ import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { Alert } from '@/lib/alert';
 import { analyzeMeal } from '@/lib/ai/pipeline';
-import { AiError, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
+import { AiError, availableProviders, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import { deleteAllData } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { deleteAllPhotos } from '@/lib/image';
@@ -117,7 +117,7 @@ export default function SettingsScreen() {
       <Choice
         value={settings.provider}
         onChange={chooseProvider}
-        options={(Object.keys(PROVIDERS) as ProviderId[]).map((id) => ({ value: id, label: PROVIDERS[id].shortName }))}
+        options={availableProviders().map((id) => ({ value: id, label: PROVIDERS[id].shortName }))}
       />
       {p.needsKey ? (
         <>

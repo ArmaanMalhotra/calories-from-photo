@@ -53,8 +53,7 @@ export function NeedsKeyScreen() {
       <Card>
         <ThemedText type="smallBold">One-time setup</ThemedText>
         <ThemedText>
-          The AI service you picked in Settings needs your own API key. Add it there, or switch back to the free
-          built-in AI (no key needed).
+          The AI service you picked in Settings needs your own API key. Add it there.
         </ThemedText>
       </Card>
       <Button

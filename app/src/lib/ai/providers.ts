@@ -92,6 +92,11 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
 };
 
+/** The services to offer. The free AI is left out until its server has a real address. */
+export function availableProviders(): ProviderId[] {
+  return (Object.keys(PROVIDERS) as ProviderId[]).filter((id) => id !== 'free' || !!FREE_AI_URL);
+}
+
 export interface AnalyzeInput {
   imageBase64?: string; // JPEG
   userText: string;
@@ -271,6 +276,7 @@ async function callOpenAI(model: string, key: string, input: AnalyzeInput, task:
 
 /** The free built-in AI: our server adds the shared key and picks the model. */
 async function callFree(input: AnalyzeInput, task: TaskSpec): Promise<string> {
+  if (!FREE_AI_URL) throw new AiError('The free AI isn’t available yet. Choose another service in Settings.', 'auth');
   const { res, json } = await send(
     `${FREE_AI_URL}/v1/analyze`,
     { 'x-device-id': await getDeviceId() },

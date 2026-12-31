@@ -15,7 +15,7 @@ There are **no accounts, no cloud database, no analytics, no advertising and no 
 ## What leaves your phone
 When you scan or describe a meal, or photograph a nutrition label, the app sends **only that photo and any note you type** to the AI service you picked in Settings:
 
-- **Free AI (the default):** the photo and note go to this project's small server (a Cloudflare Worker), which adds the project's shared key and passes them straight on to [Groq](https://groq.com/privacy-policy/). The server doesn't store or log photos or notes. To share out the free scans fairly, it counts scans per day using a random ID the app makes up and your internet address, both scrambled (hashed) before they're counted; the counts are deleted the next day.
+- **Free AI (not switched on yet, and hidden in the app until it is):** the photo and note go to this project's small server (a Cloudflare Worker), which adds the project's shared key and passes them straight on to [Groq](https://groq.com/privacy-policy/). The server doesn't store or log photos or notes. To share out the free scans fairly, it counts scans per day using a random ID the app makes up and your internet address, both scrambled (hashed) before they're counted; the counts are deleted the next day.
 - **Your own key** (Gemini, Claude or OpenAI): sent directly to that company using your key. Our server isn't involved.
 - Google (Gemini): [privacy policy](https://policies.google.com/privacy). On Google's free tier, Google may use what you send to improve its products.
 - Anthropic (Claude): [privacy policy](https://www.anthropic.com/legal/privacy)

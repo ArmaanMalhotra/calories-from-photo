@@ -5,7 +5,16 @@
  */
 import { getItem, setItem } from '../secure-storage';
 
-export const FREE_AI_URL = process.env.EXPO_PUBLIC_FREE_AI_URL || 'https://calories-from-photo-ai.REPLACE-ME.workers.dev';
+/** Paste the address the setup script prints here. Until then the free AI stays hidden and is never chosen. */
+const DEPLOYED_URL = 'https://calories-from-photo-ai.REPLACE-ME.workers.dev';
+
+/** Returns a usable server address, or '' for a placeholder or anything that isn't a web address. */
+export function configuredUrl(url: string | undefined): string {
+  const u = (url ?? '').trim().replace(/\/+$/, '');
+  return /^https?:\/\/[^\s/]+/.test(u) && !/replace-me/i.test(u) ? u : '';
+}
+
+export const FREE_AI_URL = configuredUrl(process.env.EXPO_PUBLIC_FREE_AI_URL) || configuredUrl(DEPLOYED_URL);
 
 const DEVICE_ID_KEY = 'ai.device-id';
 

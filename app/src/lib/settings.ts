@@ -2,7 +2,7 @@
  * AI settings. API keys live only in private on-device storage (the iPhone Keychain, or this
  * browser's storage on the web version), never in the database, code, or logs.
  */
-import { PROVIDERS, type ProviderId } from './ai/providers';
+import { availableProviders, PROVIDERS, type ProviderId } from './ai/providers';
 import { deleteItem, getItem, setItem } from './secure-storage';
 
 const PROVIDER_KEY = 'ai.provider';
@@ -20,13 +20,14 @@ export interface AiSettings {
   ready: boolean;
 }
 
+/** Someone's saved choice, unless that service isn't available in this build. */
 function isProvider(v: string | null): v is ProviderId {
-  return v != null && Object.hasOwn(PROVIDERS, v);
+  return v != null && (availableProviders() as string[]).includes(v);
 }
 
 export async function loadAiSettings(): Promise<AiSettings> {
   const stored = await getItem(PROVIDER_KEY);
-  const provider: ProviderId = isProvider(stored) ? stored : 'free';
+  const provider: ProviderId = isProvider(stored) ? stored : availableProviders()[0];
   const model = await getModel(provider);
   const apiKey = await getApiKey(provider);
   const consented = (await getItem(CONSENT_KEY(provider))) === 'yes';

@@ -294,7 +294,7 @@ export default function ScanScreen() {
             }}>
             Add it in Settings
           </ThemedText>
-          , or switch back to the free built-in AI there. Barcode scanning and “log again” work without one.
+          . Barcode scanning and “log again” work without one.
         </Notice>
       )}
       {photo ? (
