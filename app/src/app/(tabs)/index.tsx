@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CalorieRing, MacroBar } from '@/components/progress';
 import { ThemedText } from '@/components/themed-text';
+import { LogSheet } from '@/components/log-sheet';
 import { Card, Screen } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
@@ -36,6 +37,8 @@ export default function TodayScreen() {
   const [meals, setMeals] = useState<MealSummary[]>([]);
   const key = dayKey(date);
   const isToday = key === dayKey();
+  const [logging, setLogging] = useState(false);
+  const reload = useCallback(() => getMealsForDay(db, key).then(setMeals), [db, key]);
 
   useFocusEffect(
     useCallback(() => {
@@ -145,13 +148,14 @@ export default function TodayScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Log a meal"
-        onPress={() => router.push({ pathname: '/scan', params: isToday ? {} : { day: key } })}
+        onPress={() => setLogging(true)}
         style={({ pressed }) => [
           styles.fab,
           { backgroundColor: theme.text, bottom: insets.bottom + BottomTabInset + Spacing.three, opacity: pressed ? 0.8 : 1 },
         ]}>
         <ThemedText style={{ color: theme.background, fontWeight: 700, fontSize: 17 }}>＋  Log a meal</ThemedText>
       </Pressable>
+      <LogSheet visible={logging} day={isToday ? undefined : key} onClose={() => setLogging(false)} onLogged={reload} />
     </View>
   );
 }

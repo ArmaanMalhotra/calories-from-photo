@@ -1,0 +1,418 @@
+# Everyday foods: used for photo recognition, food search and typed descriptions.
+# name | other names (comma separated) | exact USDA survey (FNDDS) description, or a recipe "food:grams + food:grams" | ~ if it can't be recognised in a photo
+# Lines starting with # are ignored. Rebuild with scripts/foods/build-foods.py
+
+# Fruit
+Banana | bananas | Banana, raw
+Apple | apples | Apple, raw
+Orange | oranges, navel orange | Orange, raw
+Mandarin orange | clementine, tangerine, satsuma, mandarin | Tangerine, raw
+Strawberries | strawberry | Strawberries, raw
+Blueberries | blueberry | Blueberries, raw
+Raspberries | raspberry | Raspberries, raw
+Blackberries | blackberry | Blackberries, raw
+Grapes | grape | Grapes, raw
+Watermelon | watermelon slice | Watermelon, raw
+Cantaloupe melon | melon, cantaloupe, honeydew | Cantaloupe, raw
+Pineapple | pineapple chunks | Pineapple, raw
+Mango | mangoes | Mango, raw
+Papaya | papaya slices | Papaya, raw
+Peach | peaches, nectarine | Peach, raw
+Pear | pears | Pear, raw
+Plum | plums | Plum, raw
+Cherries | cherry | Cherries, raw
+Kiwi | kiwi fruit, kiwifruit | Kiwi fruit, raw
+Grapefruit | grapefruit half | Grapefruit, raw
+Pomegranate | pomegranate seeds | Pomegranate, raw
+Fig | figs, fresh figs | Fig, raw
+Lemon | lemons, lime | Lemon, raw
+Dates | date, medjool dates | Date
+Raisins | raisin | Raisins
+Dried fruit | dried apricots, prunes | Dried, fruit, NFS
+Fruit salad | mixed fruit, fruit bowl | Fruit salad, fresh or raw, excluding citrus fruits, no dressing
+Avocado | avocados, sliced avocado | Avocado, raw
+Coconut | coconut flesh | Coconut, fresh
+Applesauce | apple sauce | Applesauce, regular | ~
+
+# Eggs and breakfast
+Scrambled eggs | scrambled egg | Egg omelet or scrambled egg, NS as to fat
+Fried egg | fried eggs, sunny side up egg | Egg, whole, fried, NS as to fat
+Boiled egg | boiled eggs, hard boiled egg, hard-boiled eggs, soft boiled egg | Egg, whole, boiled or poached
+Poached egg | poached eggs | Egg, whole, boiled or poached
+Egg | eggs | Egg, whole, cooked, NS as to cooking method | ~
+Omelette | omelet, cheese omelette | Egg omelet or scrambled egg, NS as to fat:120 + Cheese, NFS:28
+Eggs Benedict | egg benedict | Egg, Benedict
+Bacon | bacon strips, bacon rashers | Bacon, NS as to type of meat, cooked
+Sausage | sausages, breakfast sausage, bratwurst | Sausage, NFS
+Hash browns | hash brown | Potato, hash brown, NFS
+Pancakes | pancake, pancake stack | Pancakes, NFS
+Waffle | waffles | Waffle, NFS
+French toast |  | French toast, NFS
+Crepe | crepes, crêpe | Crepe, NFS
+Oatmeal | porridge, oats, bowl of oatmeal | Oatmeal, NFS
+Cereal with milk | cereal, breakfast cereal, corn flakes, cornflakes | Cereal, ready-to-eat, NFS:35 + Milk, NFS:180
+Granola | muesli | Cereal, granola
+Yogurt | yoghurt, plain yogurt | Yogurt, NS as to type of milk or flavor
+Greek yogurt | greek yoghurt, skyr | Yogurt, Greek, NS as to type of milk or flavor
+Yogurt parfait | yogurt with granola and berries, yogurt with fruit | Yogurt parfait, with fruit
+Breakfast burrito |  | Tortilla, NFS:50 + Egg omelet or scrambled egg, NS as to fat:90 + Cheese, NFS:28
+Breakfast sandwich | egg sandwich, egg mcmuffin, bacon egg and cheese | Egg sandwich on biscuit, with bacon and cheese
+Full English breakfast | cooked breakfast with eggs, sausage, bacon and beans | Egg, whole, fried, NS as to fat:50 + Bacon, NS as to type of meat, cooked:24 + Sausage, NFS:55 + Baked beans:125 + Bread, NS as to major flour, toasted:28
+Grits |  | Grits, NFS
+Congee | rice porridge, jook | Congee
+
+# Bread and pastries
+Bread | slice of bread, white bread, bread slices, sliced bread | Bread, NS as to major flour
+Whole wheat bread | wholemeal bread, brown bread, whole grain bread | Bread, whole wheat
+Sourdough bread | sourdough | Bread, sour dough
+Toast | slice of toast, buttered toast | Bread, NS as to major flour, toasted
+Avocado toast |  | Bread, NS as to major flour, toasted:30 + Avocado, raw:50
+Bagel | bagels, sesame bagel | Bagel
+Bagel with cream cheese |  | Bagel:105 + Cream cheese, regular, plain:30
+English muffin |  | Muffin, English
+Croissant | croissants | Croissant
+Baguette | french bread | Bread, French or Vienna
+Dinner roll | bread roll, bun, bread rolls | Roll, white, soft
+Biscuit | buttermilk biscuit, scone, scones | Biscuit, NFS
+Cornbread | corn bread | Cornbread, prepared from mix
+Garlic bread |  | Garlic bread, NFS
+Pita bread | pita, flatbread | Bread, pita
+Naan | naan bread, garlic naan | Bread, naan
+Chapati | roti, paratha, chapatti | Bread, chappatti or roti
+Tortilla | flour tortilla, tortillas | Tortilla, NFS
+Focaccia |  | Focaccia, Italian, plain
+Muffin | muffins, blueberry muffin | Muffin, NFS
+Cinnamon roll | cinnamon bun | Roll, sweet, cinnamon bun, frosted
+Danish pastry | pastry, fruit danish | Danish pastry, with fruit
+Banana bread |  | Cake or cupcake, banana
+Doughnut | donut, donuts, doughnuts, glazed donut | Doughnut, NFS
+Pretzel, soft | soft pretzel | Pretzels, soft, NFS
+Pretzels | pretzel, hard pretzels, small crunchy pretzels | Pretzels, hard, NFS
+Crackers | cracker | Crackers, NFS
+
+# Rice, grains, noodles, pasta
+White rice | rice, steamed rice, boiled rice, bowl of white rice | Rice, white, cooked, NS as to fat
+Brown rice |  | Rice, brown, cooked, NS as to fat
+Fried rice | egg fried rice | Rice, fried, NFS
+Spanish rice | mexican rice, tomato rice, jollof rice | Spanish rice, NS as to fat
+Risotto | mushroom risotto | Rice, white, with cheese and/or cream based sauce, fat added
+Paella | seafood paella | Paella, NFS
+Biryani | chicken biryani, pilau | Biryani with chicken
+Quinoa | quinoa salad | Quinoa, NS as to fat
+Couscous |  | Couscous, plain, cooked
+Pasta with tomato sauce | pasta, spaghetti with tomato sauce, penne with tomato sauce, spaghetti marinara | Pasta with tomato-based sauce, home recipe
+Spaghetti bolognese | spaghetti with meat sauce, pasta bolognese, bolognese | Pasta with tomato-based sauce and meat, home recipe
+Spaghetti and meatballs | spaghetti with meatballs | Pasta with tomato-based sauce and meat, home recipe
+Spaghetti carbonara | carbonara, pasta carbonara | Pasta with cream sauce and meat, home recipe
+Pasta Alfredo | fettuccine alfredo, creamy pasta | Pasta with cream sauce, home recipe
+Pasta with pesto | pesto pasta | Pasta, cooked:200 + Pesto sauce:45
+Plain pasta | plain spaghetti, cooked pasta, noodles | Pasta, cooked
+Lasagna | lasagne | Lasagna with meat
+Macaroni and cheese | mac and cheese, mac n cheese | Macaroni or noodles with cheese
+Ravioli | tortellini | Ravioli, NS as to filling, with tomato sauce
+Gnocchi |  | Gnocchi, potato
+Pasta salad | macaroni salad | Macaroni or pasta salad, made with mayonnaise
+Ramen | ramen noodle soup, instant noodles | Ramen bowl, NFS
+Pho | vietnamese noodle soup | Soup, pho, with meat
+Pad Thai |  | Pad Thai, NFS
+Lo mein | chow mein, stir-fried noodles, yakisoba | Lo mein, NFS
+Udon | udon noodle soup, soba | Soup, noodle, NFS
+
+# Chicken and turkey
+Grilled chicken breast | chicken breast, chicken, grilled chicken | Chicken breast, grilled without sauce, skin not eaten
+Roast chicken | rotisserie chicken, whole roast chicken | Chicken, NS as to part, rotisserie, skin eaten
+Fried chicken |  | Chicken drumstick, fried, coated, skin / coating eaten, from pre-cooked
+Chicken wings | buffalo wings, hot wings, chicken wing | Chicken wing, NS as to cooking method
+Chicken nuggets | nuggets | Chicken nuggets, NFS
+Chicken tenders | chicken strips, breaded chicken | Chicken tenders or strips, NFS
+Chicken drumstick | chicken leg, chicken thigh, drumsticks | Chicken drumstick, baked, broiled, or roasted, skin eaten, from raw
+Chicken curry |  | Chicken curry
+Butter chicken | chicken tikka masala, tikka masala | Chicken curry
+Tandoori chicken | chicken tikka | Chicken breast, grilled with sauce, skin not eaten
+Chicken stir fry | chicken and vegetables stir fry, kung pao chicken | Kung pao chicken
+Orange chicken | sweet and sour chicken, general tso chicken, sesame chicken | Orange chicken
+Teriyaki chicken | chicken teriyaki | Chicken or turkey with teriyaki
+Chicken schnitzel | chicken katsu, schnitzel, chicken parmesan | Chicken or turkey parmigiana
+Chicken satay | chicken skewers, yakitori | Chicken breast, grilled with sauce, skin not eaten
+Roast turkey | turkey, turkey slices | Turkey, NFS
+Roast duck | peking duck, duck | Duck, cooked, skin eaten
+
+# Beef, pork, lamb
+Steak | beef steak, grilled steak, ribeye, sirloin steak | Beef, steak, NFS
+Roast beef | sliced roast beef | Beef, roast
+Ground beef | minced beef, beef mince | Beef, ground
+Meatballs | meatball | Meatballs, NS as to type of meat, with sauce
+Meatloaf | meat loaf | Meat loaf, NS as to type of meat
+Beef stew | stew, goulash, beef bourguignon | Stew, NFS
+Beef stir fry | beef and broccoli, mongolian beef | Beef and broccoli
+Beef stroganoff |  | Beef stroganoff
+Pot roast | braised beef, brisket | Beef, pot roast
+Ribs | barbecue ribs, bbq ribs, spare ribs | Ribs, NFS
+Pork chop | pork chops | Pork, chop, NS as to fat eaten
+Pulled pork |  | Barbecue meat, NFS
+Roast pork | pork belly, pork roast | Pork, roast
+Ham | sliced ham, gammon | Ham
+Lamb chop | lamb, roast lamb, lamb chops | Lamb, NS as to cut
+Kebab | shish kebab, meat skewers, souvlaki, kofta | Beef shish kabob with vegetables, excluding potatoes
+Shawarma | doner kebab, gyros, gyro | Gyro sandwich
+Salami | cured meat, charcuterie, prosciutto | Salami, NFS
+Pepperoni |  | Pepperoni, NFS | ~
+
+# Fish and seafood
+Grilled salmon | salmon, baked salmon, salmon fillet | Fish, salmon, NFS
+Smoked salmon | lox | Fish, salmon, smoked
+Tuna | canned tuna, tuna in water | Fish, tuna, canned
+Tuna steak | seared tuna, poke | Fish, tuna, NFS
+Tuna salad |  | Tuna salad, made with mayonnaise
+Fish and chips | battered fish and fries | Fish, NS as to type, fried:150 + Potato, french fries, NFS:150
+Fried fish | fish sticks, fish fingers, breaded fish | Fish, NS as to type, fried
+Baked white fish | cod, tilapia, white fish fillet, grilled fish | Fish, NS as to type, baked or broiled
+Shrimp | prawns, prawn, cooked shrimp | Shrimp, NFS
+Fried shrimp | tempura shrimp, shrimp tempura, tempura | Shrimp, fried
+Shrimp cocktail |  | Shrimp cocktail
+Lobster | lobster tail | Lobster
+Crab | crab legs, crab cakes | Crab
+Mussels | clams, moules | Mussels
+Oysters | oyster | Oysters, raw
+Scallops | seared scallops | Scallops, steamed or boiled
+Calamari | fried squid, squid | Calamari, fried
+Sushi | sushi rolls, maki, california roll, nigiri | Sushi, NFS
+Sashimi | raw fish slices | Fish, raw
+Ceviche |  | Ceviche
+
+# Asian dishes
+Dumplings | gyoza, potstickers, jiaozi, dim sum, momo, wontons | Wonton, dumpling or pot sticker, steamed
+Steamed bun | bao, baozi, pork bun | Wonton, dumpling or pot sticker, steamed
+Spring rolls | egg roll, egg rolls, spring roll, lumpia | Egg roll, with beef and/or pork
+Bibimbap | korean rice bowl | Bibimbap, Korean
+Kimchi |  | Kimchi
+Bulgogi | korean barbecue | Beef with soy-based sauce
+Samosa | samosas | Samosa
+Dosa | masala dosa | Dosa, with filling
+Dal | daal, dhal, lentil curry, lentils | Lentil curry
+Chana masala | chickpea curry | Chickpeas, NFS
+Palak paneer | saag paneer, paneer, paneer curry | Palak Paneer
+Vegetable curry | thai green curry, thai curry, curry | Vegetable curry
+Tofu | fried tofu, mapo tofu | Soybean curd
+Edamame |  | Edamame, cooked
+Mixed vegetable stir fry | stir-fried vegetables, stir fry | Classic mixed vegetables, NS as to form, cooked:180 + Vegetable oil, NFS:9 + Soy sauce:8
+
+# Middle Eastern, Greek
+Hummus | houmous | Hummus, plain
+Falafel | falafels | Falafel
+Tabbouleh | tabouli | Tabbouleh
+Stuffed grape leaves | dolma, dolmades | Grape leaves stuffed with rice
+Moussaka |  | Eggplant and meat casserole
+Baklava |  | Baklava
+
+# Mexican and Tex-Mex
+Tacos | taco, tacos al pastor | Taco, NFS
+Burrito | burritos | Burrito, NFS
+Burrito bowl | taco bowl, chicken rice bowl | Burrito bowl, NFS
+Quesadilla | quesadillas | Quesadilla, NFS
+Nachos | loaded nachos | Nachos, NFS
+Enchiladas | enchilada | Enchilada, NFS
+Fajitas | fajita | Fajita, NFS
+Tamales | tamale | Tamale, NFS
+Empanada | empanadas | Empanada, NFS
+Guacamole | guac | Guacamole, NFS
+Salsa | pico de gallo | Salsa, NFS
+Tortilla chips | corn chips, doritos | Tortilla chips, plain
+Refried beans |  | Refried beans
+
+# Pizza, burgers, sandwiches
+Cheese pizza | pizza, margherita pizza, slice of pizza | Pizza, cheese, from restaurant or fast food, medium crust
+Pepperoni pizza |  | Pizza with pepperoni, from restaurant or fast food,  medium crust
+Vegetable pizza | veggie pizza, pizza with vegetables | Pizza, cheese, with vegetables, from restaurant or fast food, medium crust
+Meat pizza | pizza with ham, hawaiian pizza, supreme pizza | Pizza with meat other than pepperoni, from restaurant or fast food, medium crust
+Calzone | stromboli | Calzone, with meat and cheese
+Hamburger | burger, beef burger | Hamburger, NFS
+Cheeseburger | cheese burger, big mac | Cheeseburger, NFS
+Veggie burger | bean burger, vegetarian burger | Veggie burger, on bun
+Chicken sandwich | chicken burger, fried chicken sandwich | Chicken fillet sandwich, NFS
+Fish sandwich | fish burger | Fish sandwich, NFS
+Hot dog | hot dogs, hotdog, frankfurter in a bun | Hot dog sandwich, NFS, on white bun
+Sandwich | club sandwich, sandwiches, deli sandwich, turkey sandwich | Sandwich, NFS
+Submarine sandwich | sub, sub sandwich, hoagie, banh mi | Ham sandwich or sub, with cheese, restaurant
+Grilled cheese sandwich | grilled cheese, toastie, panini, cheese toastie | Grilled cheese sandwich, NFS
+Ham and cheese sandwich | ham sandwich, croque monsieur | Ham sandwich on white, with cheese
+BLT sandwich | blt | Bacon, lettuce, tomato sandwich on white
+Tuna sandwich | tuna melt | Tuna salad sandwich on white
+Peanut butter and jelly sandwich | pb&j, pbj, pb and j | Peanut butter and jelly sandwich, NFS
+Philly cheesesteak | cheesesteak, steak sandwich | Cheese steak sandwich or sub on white
+Pulled pork sandwich | bbq sandwich | Barbecue sandwich, NFS
+Wrap | chicken wrap, sandwich wrap | Sandwich wrap, NFS
+
+# Potatoes and sides
+French fries | fries, chips and fries, fried potatoes, potato wedges | Potato, french fries, NFS
+Sweet potato fries |  | Sweet potato fries, NFS
+Mashed potatoes | mashed potato, mash | Potato, mashed, NFS
+Baked potato | jacket potato, potato | Potato, baked, NFS
+Roast potatoes | roasted potatoes, roast potato | Potato, roasted, NFS
+Boiled potatoes | new potatoes | Potato, boiled, NFS
+Potato salad |  | Potato salad with egg, made with mayonnaise
+Tater tots | croquettes | Potato tots, NFS
+Sweet potato | baked sweet potato, yam, roasted sweet potato | Sweet potato, NFS
+Poutine |  | Potato, french fries, with cheese:200 + Gravy, NFS:60
+Onion rings |  | Fried onion rings
+Coleslaw | cole slaw, slaw | Cabbage salad, NFS
+Baked beans | beans | Baked beans
+Black beans |  | Black beans, NFS
+Chickpeas | garbanzo beans | Chickpeas, NFS
+Stuffing |  | Bread stuffing
+Gravy |  | Gravy, NFS | ~
+Yorkshire pudding | popover | Popover
+
+# Vegetables and salads
+Broccoli | steamed broccoli | Broccoli, NS as to form, cooked
+Cauliflower | roasted cauliflower | Cauliflower, NS as to form, cooked
+Carrots | carrot, carrot sticks, raw carrots | Carrots, raw
+Cooked carrots | roasted carrots, glazed carrots | Carrots, NS as to form, cooked
+Corn on the cob | corn, sweetcorn, sweet corn | Corn, NS as to form, cooked
+Green beans | string beans | Green beans, NS as to form, cooked
+Peas | green peas, garden peas | Green peas, NS as to form, cooked
+Asparagus | grilled asparagus | Asparagus, NS as to form, cooked
+Brussels sprouts |  | Brussels sprouts, NS as to form, cooked
+Spinach | sauteed spinach, cooked greens, kale | Spinach, NS as to form, cooked
+Bok choy | chinese greens | Cabbage, Chinese, cooked, fat added
+Mushrooms | sauteed mushrooms, mushroom | Mushrooms, NS as to form, cooked
+Bell peppers | peppers, bell pepper, capsicum | Peppers, raw, NFS
+Tomatoes | tomato, cherry tomatoes, sliced tomato | Tomatoes, raw
+Cucumber | cucumber slices, cucumbers | Cucumber, raw
+Lettuce |  | Lettuce, raw
+Onion | onions | Onions, raw | ~
+Celery | celery sticks | Celery, raw
+Zucchini | courgette, grilled zucchini | Summer squash, yellow or green, NS as to form, cooked
+Eggplant | aubergine, grilled eggplant, baba ganoush | Eggplant, cooked, fat added
+Butternut squash | pumpkin, roasted squash | Winter squash, cooked, fat added
+Beets | beetroot, beet | Beets, NS as to form, cooked
+Cabbage | cooked cabbage, sauerkraut | Cabbage, green, cooked, no added fat
+Artichoke |  | Artichoke
+Roasted vegetables | grilled vegetables, mixed vegetables, ratatouille | Classic mixed vegetables, NS as to form, cooked
+Olives | olive | Olives, NFS
+Pickles | pickle, gherkin | Pickles, NFS
+Seaweed | seaweed salad | Seaweed, raw
+Green salad | salad, garden salad, side salad, mixed salad | Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing
+Caesar salad | chicken caesar salad | Caesar salad, with romaine, no dressing:150 + Caesar dressing:30
+Greek salad | salad with feta and olives | Greek Salad, no dressing:200 + Italian dressing, made with vinegar and oil:30
+Caprese salad | tomato and mozzarella salad | Tomatoes, raw:120 + Cheese, Mozzarella, NFS:85 + Olive oil:9
+Chicken salad | grilled chicken salad | Chicken or turkey garden salad, chicken and/or turkey, tomato and/or carrots, other vegetables, no dressing
+Cobb salad | chef salad | Cobb salad, no dressing
+Egg salad |  | Egg salad, made with mayonnaise
+
+# Soups
+Tomato soup |  | Soup, tomato
+Chicken noodle soup | chicken soup | Soup, chicken noodle
+Vegetable soup | minestrone | Soup, vegetable
+Lentil soup |  | Soup, lentil
+Miso soup |  | Soup, miso or tofu
+Clam chowder | chowder, corn chowder | Soup, New England clam chowder
+Creamy soup | pumpkin soup, butternut squash soup, cream of mushroom soup, mushroom soup | Soup, cream of mushroom
+French onion soup | onion soup | Soup, French onion
+Hot and sour soup | tom yum, egg drop soup | Soup, hot and sour
+Chili | chili con carne, chilli, bean chili | Chili, NFS
+Gumbo | jambalaya | Gumbo with rice
+
+# Dairy and cheese
+Cheese | cheddar, cheddar cheese, cheese slices, cheese board | Cheese, NFS
+Mozzarella | fresh mozzarella, mozzarella sticks | Cheese, Mozzarella, NFS
+Feta cheese | feta, goat cheese | Cheese, Feta
+Parmesan |  | Cheese, Parmesan, hard | ~
+Cottage cheese |  | Cheese, cottage, NFS
+Cream cheese |  | Cream cheese, regular, plain | ~
+Milk | glass of milk, whole milk, skim milk | Milk, NFS
+Almond milk |  | Almond milk, NFS | ~
+Oat milk | soy milk | Oat milk | ~
+Butter |  | Butter, NFS | ~
+
+# Nuts, spreads, snacks
+Almonds | almond | Almonds, NFS
+Cashews | cashew | Cashews, NFS
+Walnuts | walnut, pecans | Walnuts, excluding honey roasted
+Peanuts | peanut | Peanuts, NFS
+Pistachios | pistachio | Pistachio nuts, NFS
+Mixed nuts | nuts, trail mix | Mixed nuts, NFS
+Peanut butter | pb, almond butter, nut butter | Peanut butter
+Chia seeds | flax seeds | Chia seeds | ~
+Sunflower seeds | pumpkin seeds | Sunflower seeds, NFS
+Potato chips | crisps, chips, potato crisps | Potato chips, NFS
+Popcorn |  | Popcorn, NFS
+Rice cakes | rice cake | Rice cake
+Granola bar | cereal bar, energy bar | Cereal or Granola bar, NFS
+Protein bar |  | Nutrition bar or meal replacement bar, NFS
+Beef jerky | jerky | Beef jerky
+
+# Desserts and sweets
+Chocolate chip cookies | cookies, cookie, biscuits, chocolate chip cookie | Cookie, chocolate chip
+Oatmeal cookies | oatmeal cookie | Cookie, oatmeal
+Macarons | macaron, macaroon | Cookie, macaroon
+Brownie | brownies, chocolate brownie | Cookie, brownie, NS as to icing
+Chocolate cake | chocolate fudge cake | Cake or cupcake, chocolate with chocolate icing, bakery
+Cake | sponge cake, birthday cake, slice of cake, vanilla cake, red velvet cake | Cake or cupcake, NFS
+Carrot cake |  | Cake or cupcake, carrot
+Cupcake | cupcakes | Cake or cupcake, NFS
+Cheesecake |  | Cheesecake, plain
+Tiramisu |  | Tiramisu
+Apple pie | apple crumble, apple tart | Pie, apple
+Pumpkin pie |  | Pie, pumpkin
+Fruit tart | cherry pie, berry pie, fruit pie | Pie, NFS
+Pecan pie |  | Pie, pecan
+Quiche | egg tart | Quiche with meat, poultry or fish
+Meat pie | shepherd's pie, pot pie, cottage pie, chicken pot pie | Pot pie, chicken
+Ice cream | ice-cream, scoop of ice cream, gelato | Ice cream, NFS
+Ice cream cone |  | Ice cream cone, NFS
+Ice cream sundae | banana split | Ice cream sundae, NFS
+Frozen yogurt | froyo | Frozen yogurt, NFS
+Sorbet |  | Sorbet
+Popsicle | ice lolly | Popsicle, NFS
+Pudding | chocolate pudding, chocolate mousse, mousse | Pudding, chocolate, NFS
+Creme brulee | crème brûlée, custard, flan, panna cotta | Custard
+Rice pudding |  | Pudding, rice
+Churros | churro | Churros
+Dark chocolate | chocolate, chocolate bar | Dark chocolate candy, other, NFS
+Milk chocolate |  | Chocolate candy
+Candy | gummy bears, sweets, gummies | Candy, NFS
+Marshmallows | s'mores | Candy, marshmallow
+Whipped cream |  | Cream, whipped | ~
+Jam | jelly, marmalade | Jam or jelly, NFS | ~
+Honey |  | Honey | ~
+Sugar |  | Sugar, NFS | ~
+Maple syrup | syrup | Syrup, NFS | ~
+
+# Drinks
+Black coffee | coffee, espresso, americano, cup of coffee | Coffee, NS as to brewed or instant
+Latte | cappuccino, flat white, coffee with milk, caffe latte | Coffee, Latte
+Iced coffee | cold brew, iced latte | Coffee, Iced Latte
+Tea | cup of tea, black tea, green tea, iced tea | Tea, hot, leaf, black
+Matcha latte | matcha | Tea, hot, with milk
+Bubble tea | boba, boba tea, milk tea | Tea, bubble
+Hot chocolate | cocoa | Hot chocolate / cocoa, NFS
+Orange juice | oj, glass of orange juice | Orange juice, 100%, NFS
+Apple juice |  | Apple juice, 100%
+Lemonade |  | Lemonade, fruit juice drink
+Fruit smoothie | smoothie, berry smoothie, mango lassi | Fruit smoothie, NFS
+Green smoothie | green juice | Fruit and vegetable smoothie, no dairy
+Milkshake | milk shake | Milk shake, home recipe, chocolate
+Protein shake |  | Nutritional drink or shake, ready-to-drink, NFS | ~
+Cola | coke, soda, pepsi, soft drink | Soft drink, cola
+Diet soda | diet coke, coke zero, diet cola | Soft drink, cola, diet | ~
+Energy drink | red bull | Energy Drink | ~
+Sports drink | gatorade | Sports drink, NFS | ~
+Beer | pint of beer, lager | Beer
+Red wine | wine, glass of red wine | Wine, red
+White wine | glass of white wine, champagne, prosecco | Wine, white
+Cocktail | margarita, mojito | Cocktail, NFS
+Water | glass of water, sparkling water | Water, NFS
+
+# Oils, sauces, condiments
+Olive oil | oil, cooking oil, vegetable oil | Olive oil | ~
+Ketchup | tomato ketchup | Ketchup
+Mayonnaise | mayo | Mayonnaise, regular | ~
+Mustard |  | Mustard | ~
+Ranch dressing | salad dressing, dressing | Ranch dressing | ~
+Vinaigrette | balsamic dressing, italian dressing | Italian dressing, made with vinegar and oil | ~
+Soy sauce |  | Soy sauce | ~
+Barbecue sauce | bbq sauce | Barbecue sauce | ~
+Hot sauce | sriracha | Hot pepper sauce | ~
+Pesto |  | Pesto sauce | ~
+Protein powder | whey protein, scoop of protein | Nutritional powder mix, whey based, NFS | ~

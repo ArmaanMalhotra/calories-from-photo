@@ -45,7 +45,7 @@ export default function LabelScreen() {
   );
 
   const run = async (img: { uri: string; base64: string }) => {
-    if (!settings?.ready) return;
+    if (!settings?.online) return;
     const id = ++runId.current;
     setStep('reading');
     try {
@@ -119,7 +119,7 @@ export default function LabelScreen() {
     }
   };
 
-  if (settings && !settings.ready) return <NeedsKeyScreen />;
+  if (settings && !settings.online) return <NeedsKeyScreen />;
 
   if (step === 'consent' && settings) {
     return (

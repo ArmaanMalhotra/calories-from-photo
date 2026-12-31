@@ -10,8 +10,9 @@ Double the almonds in the sample bowl from 25 g to 50 g. Reset, then double the 
 
 ## Log your own meals
 
-- Use a barcode to look up a packaged food, or repeat an earlier meal. These features work without a model key.
-- For photo and text estimates, configure Gemini, Claude or OpenAI in **Settings**. The chosen provider receives the input for processing. Review portion sizes, hidden fats and database matches before saving.
+- **No key needed:** photograph a meal, search foods, type “2 eggs and toast”, scan a barcode, or repeat an earlier meal.
+- On the website, photos are recognised inside your browser and never uploaded. The app suggests the main food; you confirm it and set the amount, because a photo can’t show weight.
+- For a full ingredient breakdown, you can add your own Gemini, Claude or OpenAI key in **Settings**. Photos then go to that provider.
 - The browser keeps the log and saved keys in local storage. On iPhone the native app uses SQLite for meals and the Keychain for keys. Clearing site data erases the log.
 
 This is an early release. The web version runs on GitHub Pages. Physical-device testing is still pending. The project is independent of other calorie-tracking products.
@@ -29,6 +30,7 @@ For developers:
 ```bash
 cd app
 npm install
+npm run recogniser  # download the photo recogniser for the website (58 MB, once)
 npx expo start      # dev server (scan the QR code with Expo Go)
 npm test            # unit tests
 npm run typecheck   # TypeScript
@@ -63,5 +65,6 @@ Run `node scripts/build-sample.mjs` from `app/` after changing the nutrition fun
 Calorie and nutrient figures are AI estimates, not medical advice. Check with a doctor or registered dietitian before making significant dietary changes.
 
 ## Data credits
-- Nutrition data: USDA FoodData Central, SR Legacy (public domain)
+- Nutrition data and household portions: USDA FoodData Central, FNDDS 2021–2023 and SR Legacy (public domain)
+- Photo recognition: [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Barcode data: Open Food Facts (ODbL)

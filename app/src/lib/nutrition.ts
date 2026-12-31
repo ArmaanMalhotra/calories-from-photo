@@ -34,6 +34,10 @@ export interface MealItem {
   isHiddenFat?: boolean;
   /** The AI's own per-100 g estimate, kept so the user can switch back from a USDA match (not stored). */
   aiPer100?: Macros;
+  /** Set while reviewing a photo: this item came from the chosen guess, so another guess replaces it (not stored). */
+  guess?: boolean;
+  /** The dish this is part of, e.g. "Avocado toast" for its bread and avocado. */
+  dish?: string;
 }
 
 export const ZERO: Macros = { kcal: 0, protein: 0, carbs: 0, fat: 0 };

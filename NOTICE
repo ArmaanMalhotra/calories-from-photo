@@ -5,3 +5,7 @@ MIT-licensed by 650 Industries, Inc. (see app/LICENSE).
 
 Nutrition data in app/src/data/usda-foods.json comes from USDA FoodData Central
 (SR Legacy) and is in the public domain (CC0).
+
+Photo recognition on the website uses:
+- SigLIP 2 base patch16 224 (Google), Apache License 2.0; 4-bit ONNX conversion by onnx-community.
+- ONNX Runtime Web (Microsoft), MIT License.

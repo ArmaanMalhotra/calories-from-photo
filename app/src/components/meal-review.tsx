@@ -1,0 +1,80 @@
+/** The result screen: photo on top, totals, foods to adjust, and one Save button that's always in reach. */
+import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { MealEditor, MealTotals } from '@/components/meal-editor';
+import { Button } from '@/components/ui';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import type { CommonFood } from '@/lib/foods';
+import { roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
+
+export function MealReview({
+  photoUri,
+  photoFit = 'cover',
+  name,
+  onName,
+  items,
+  onItems,
+  suggestions,
+  children,
+  below,
+  saveTitle,
+  onSave,
+  saving,
+}: {
+  photoUri?: string | null;
+  photoFit?: 'cover' | 'contain';
+  name: string;
+  onName: (name: string) => void;
+  items: MealItem[];
+  onItems: (items: MealItem[]) => void;
+  suggestions?: CommonFood[];
+  /** Shown between the name and the totals, e.g. "Is this it?" */
+  children?: ReactNode;
+  /** Shown under the foods. */
+  below?: ReactNode;
+  saveTitle: string;
+  onSave: () => void;
+  saving?: boolean;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const kcal = roundMacros(totalMacros(items)).kcal;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+        {photoUri ? <Image source={{ uri: photoUri }} style={styles.photo} contentFit={photoFit} accessibilityLabel="Your meal photo" /> : null}
+        <View style={[styles.sheet, { backgroundColor: theme.background }, photoUri ? styles.overPhoto : null]}>
+          <TextInput
+            value={name}
+            onChangeText={onName}
+            placeholder="Meal name"
+            placeholderTextColor={theme.textSecondary}
+            style={[styles.name, { color: theme.text }]}
+            accessibilityLabel="Meal name"
+          />
+          {children}
+          <MealTotals items={items} />
+          <MealEditor items={items} onChange={onItems} suggestions={suggestions} />
+          {below}
+        </View>
+      </ScrollView>
+      <View style={[styles.footer, { backgroundColor: theme.background, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
+        <Button title={items.length ? `${saveTitle} · ${kcal} kcal` : saveTitle} onPress={onSave} loading={saving} disabled={!items.length} style={styles.save} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingBottom: Spacing.four },
+  photo: { width: '100%', height: 220 },
+  sheet: { padding: Spacing.three, gap: Spacing.three },
+  overPhoto: { marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: Spacing.four - 4 },
+  name: { fontSize: 24, fontWeight: 700, padding: 0, minWidth: 0 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two + 4, paddingHorizontal: Spacing.three },
+  save: { width: '100%', maxWidth: MaxContentWidth - 32, alignSelf: 'center' },
+});

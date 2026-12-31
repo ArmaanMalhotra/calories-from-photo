@@ -14,6 +14,7 @@ import { AiError, availableProviders, PROVIDERS, type ProviderId } from '@/lib/a
 import { deleteAllData } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { deleteAllPhotos } from '@/lib/image';
+import { RECOGNISER_MB } from '@/lib/recognise-types';
 import { roundMacros, totalMacros } from '@/lib/nutrition';
 import {
   getApiKey,
@@ -21,6 +22,7 @@ import {
   getModel,
   loadAiSettings,
   maskKey,
+  readiness,
   setApiKey,
   setModel,
   setProvider,
@@ -56,7 +58,7 @@ export default function SettingsScreen() {
       model: await getModel(id),
       apiKey,
       consented: await getConsent(id),
-      ready: !PROVIDERS[id].needsKey || !!apiKey,
+      ...readiness(id, apiKey),
     });
   };
 
@@ -113,13 +115,24 @@ export default function SettingsScreen() {
         Settings
       </ThemedText>
 
-      <SectionTitle>AI service</SectionTitle>
+      <SectionTitle>Photo recognition</SectionTitle>
       <Choice
         value={settings.provider}
         onChange={chooseProvider}
         options={availableProviders().map((id) => ({ value: id, label: PROVIDERS[id].shortName }))}
       />
-      {p.needsKey ? (
+      {settings.provider === 'device' ? (
+        <Card>
+          <ThemedText type="smallBold">Built in: private, free, no key</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Your photo is recognised on this device and never uploaded. It suggests the main food; you confirm it and set the
+            amount. The first photo downloads about {RECOGNISER_MB} MB.
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            An online AI above can list every food on the plate and estimate amounts, using your own key.
+          </ThemedText>
+        </Card>
+      ) : p.needsKey ? (
         <>
           <Card>
             <ThemedText type="smallBold">{p.name} API key</ThemedText>
