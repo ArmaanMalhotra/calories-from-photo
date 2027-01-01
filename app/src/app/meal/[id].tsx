@@ -46,6 +46,8 @@ export default function MealScreen() {
     try {
       await saveMeal(db, { id: meal.id, name: name.trim() || 'Meal', items: items.filter((i) => i.grams > 0) });
       router.back();
+    } catch (e: any) {
+      Alert.alert('Couldn’t save', String(e?.message ?? e));
     } finally {
       setSaving(false);
     }

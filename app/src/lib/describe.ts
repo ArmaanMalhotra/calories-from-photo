@@ -11,12 +11,15 @@ import {
   measurePortion,
   normalise,
   toItem,
+  typicalGrams,
   unitPortion,
   fraction,
   type CommonFood,
   type Portion,
 } from './foods';
-import type { MealItem } from './nutrition';
+import { justCalories } from './my-foods';
+import { itemMacros, type MealItem } from './nutrition';
+import { findSugarFree, noSugar, notSweet, plainWords } from './plain-words';
 import { correct } from './spelling';
 import { wholeOf } from './wholes';
 
@@ -26,6 +29,10 @@ export interface Described {
   unknown: string[];
   /** Something the words leave open that changes the calories a lot, e.g. how big the pizza was. */
   question?: Question;
+  /** Where what was counted isn't quite what was typed: say so beside the numbers. */
+  notes?: string[];
+  /** Nothing should be logged until this is put right. */
+  problem?: string;
 }
 
 export interface Question {
@@ -37,7 +44,7 @@ export interface Question {
 
 const NUMBERS: Record<string, number> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12, dozen: 12, couple: 2, cpl: 2, few: 3,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, dozen: 12, couple: 2, cpl: 2, few: 3,
 };
 const PARTS: Record<string, number> = { half: 0.5, halve: 0.5, third: 1 / 3, quarter: 0.25, fourth: 0.25, eighth: 0.125 };
 const WEIGHTS: Record<string, number> = {
@@ -84,9 +91,7 @@ function getLexicon() {
 const FRACTIONS: Record<string, string> = { '½': ' 0.5 ', '¼': ' 0.25 ', '¾': ' 0.75 ', '⅓': ' 0.33 ', '⅔': ' 0.67 ' };
 
 function split(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[½¼¾⅓⅔]/g, (c) => FRACTIONS[c])
+  return plainWords(text.toLowerCase().replace(/[½¼¾⅓⅔]/g, (c) => FRACTIONS[c]))
     .replace(/(\d+)\s*\/\s*(\d+)/g, (_, a, b) => String(Number(a) / Number(b || 1)))
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/(\d)([a-z])/g, '$1 $2')
@@ -115,8 +120,18 @@ interface Amount {
   /** "a whole", "half of a": part of one entire thing, not of a serving. */
   whole: boolean;
   inches?: number;
+  /** "300 kcal sandwich": the calories are given, the amount follows from them. */
+  kcal?: number;
 }
 const none = (): Amount => ({ count: null, weight: null, measure: null, extra: [], whole: false });
+
+/** From here on a bare number is a weight unless that many would be a normal thing to eat: "chicken breast 200", "20 grapes". */
+const MANY = 20;
+function asWeight(food: CommonFood, a: Amount, plural: boolean): Amount {
+  if (a.count == null || a.count < MANY || a.weight || a.measure || a.size || a.inches || a.whole) return a;
+  const unit = food.parts.length === 1 ? unitPortion(food.parts[0].food) : null;
+  return unit && a.count * unit.grams <= (plural ? 3000 : 1000) ? a : { ...a, weight: 1 };
+}
 
 function gramsFor(food: CommonFood['parts'][number], a: Amount): number {
   const n = a.count ?? 1;
@@ -228,40 +243,80 @@ export function describeMeal(text: string): Described {
   });
   const items: MealItem[] = [];
   const unknown: string[] = [];
+  const notes: string[] = [];
+  let sugarFree = false;
   let question: Question | undefined;
   let amount = none();
   let leaveOut = false;
   /** The last food, while an amount may still follow it ("sushi, 8 pieces"). */
   let last: { food: CommonFood; at: number; counted: boolean } | null = null;
 
+  let lastAmount = none();
+
   const nameAt = (i: number) => getLexicon().get(stems[i])?.find((e) => e.tokens.every((t, k) => stems[i + k] === t));
+  /** Scales what's there from `at` on to the calories someone gave. */
+  const setCalories = (at: number, kcal: number, name: string) => {
+    const now = items.slice(at).reduce((sum, i) => sum + itemMacros(i).kcal, 0);
+    const times = kcal / now;
+    // "300 kcal coffee" isn't three litres of black coffee.
+    if (!(times > 0.25 && times < 4)) return void items.splice(at, items.length, justCalories(name, kcal));
+    for (const i of items.slice(at)) Object.assign(i, { grams: Math.round(i.grams * times * 10) / 10, confidence: 'high', note: `Set to the ${Math.round(kcal)} kcal you typed` });
+  };
+  /** Where the food now being read ends, to tell "25 eggs" from "200 chicken breast". */
+  let wordAt = 0;
+  const weigh = (food: CommonFood, a: Amount, plural: boolean) => {
+    const w = asWeight(food, a, plural);
+    if (w !== a) notes.push(`Read as ${a.count!.toLocaleString()} grams of ${food.name.toLowerCase()}.`);
+    return w;
+  };
   const put = (at: number, food: CommonFood, a: Amount, extra?: Partial<MealItem>, typed?: string) => {
+    a = weigh(food, a, /[^s]s$/.test(raw[wordAt] ?? ''));
+    if (sugarFree) {
+      sugarFree = false;
+      const swap = noSugar(food, typed ?? food.name);
+      if (swap.note) notes.push(swap.note);
+      food = swap.food;
+      typed = swap.name ?? typed;
+      if (swap.name) extra = undefined;
+    }
     const before = items[at - 1];
     const splash = before && SPLASH.test(food.name) && /coffee|tea$/i.test(before.name) && a.count == null && !a.measure && !a.weight;
     const whole = wholeAmount(food, a);
     if (whole?.ask && !question) question = { ...whole.ask, item: at };
     const made = splash ? [toItem(food.parts[0].food, 30, { name: food.name, confidence: 'low', note: 'A splash' })] : (whole?.items ?? build(food, a));
     items.splice(at, items.length, ...made.map((x) => ({ ...x, ...(made.length === 1 && typed ? { name: typed } : null), ...extra })));
+    if (a.kcal) setCalories(at, a.kcal * (a.count ?? 1), made.length === 1 ? items[at].name : food.name);
   };
 
   /** Words with no everyday name: try the full USDA database before giving up. */
   const flush = () => {
+    if (amount.kcal && !amount.extra.length) {
+      if (last) setCalories(last.at, amount.kcal, items[last.at].name);
+      else items.push(justCalories('Quick add', amount.kcal));
+      amount = none();
+    }
     const alone = !amount.extra.length && (amount.count != null || amount.measure || amount.whole);
-    if (last && alone && (!last.counted || amount.weight)) put(last.at, last.food, amount);
+    if (last && alone && (!last.counted || amount.weight)) put(last.at, last.food, amount.weight ? amount : weigh(last.food, amount, false));
     // "pad thai, had half"
     else if (!last && alone && items.length && !amount.measure && !amount.weight && amount.count != null && amount.count < 1) items[items.length - 1].grams = Math.round(items[items.length - 1].grams * amount.count);
     last = null;
     const phrase = amount.extra.join(' ');
     if (phrase.length > 2 && !leaveOut) {
-      const hit = exactFood(phrase);
+      const free = sugarFree ? foodById(findSugarFree(phrase)) : null;
+      const hit = free ? { name: free.name, items: () => [toItem(free, typicalGrams(free))] } : exactFood(phrase);
+      if (sugarFree && !free && hit && !notSweet(hit.name, foodById(hit.items()[0].usdaId)?.sugar ?? 0)) notes.push(ordinary(phrase));
+      sugarFree = false;
       const item = hit?.items()[0];
-      if (hit && item) {
+      if (amount.kcal) {
+        items.push(justCalories(sentence(phrase), amount.kcal * (amount.count ?? 1)));
+      } else if (hit && item) {
         const food = foodById(item.usdaId);
         const grams = food && amount.measure ? gramsFor({ food, grams: item.grams }, amount) : item.grams * (amount.weight ? ((amount.count ?? 1) * amount.weight) / item.grams : (amount.count ?? 1));
         items.push({ ...item, name: hit.name, grams: Math.round(grams), confidence: 'low' });
       } else unknown.push(phrase);
     }
     if (phrase) leaveOut = false;
+    sugarFree = false;
     amount = none();
   };
 
@@ -307,6 +362,7 @@ export function describeMeal(text: string): Described {
       const joined = !reordered && hit.food.name !== nameAt(from)!.food.name;
       if (leaveOut) {
         leaveOut = false;
+        takeOut(items, raw.slice(i, end).join(' '), notes);
         amount = none();
         i = end;
         continue;
@@ -325,17 +381,33 @@ export function describeMeal(text: string): Described {
       const words = raw.slice(i, end).join(' ');
       const exact = amount.extra.length && !joined ? exactFood(`${amount.extra.join(' ')} ${words}`)?.items()[0] : undefined;
       const at = items.length;
+      wordAt = end - 1;
       if (exact) {
         const own = build({ ...hit.food, parts: [{ food: foodById(exact.usdaId)!, grams: exact.grams }] }, amount);
         items.push({ ...own[0], name: exact.usdaName ?? own[0].name });
       } else if (amount.extra.length) put(at, DISH.test(hit.food.name) ? { ...hit.food, name: sentence(`${amount.extra.join(' ')} ${words}`) } : hit.food, amount, { note: `Counted as ${hit.food.name.toLowerCase()}`, confidence: 'low' });
       else put(at, hit.food, amount, joined ? { confidence: 'low' } : undefined, joined ? undefined : ownWords(hit));
+      lastAmount = amount;
       last = { food: hit.food, at, counted: amount.count != null || !!amount.measure || !!amount.weight || amount.whole };
       amount = none();
       i = end;
       continue;
     }
     i++;
+    if (word === 'nosugar') {
+      // "coke no sugar" is about the coke; "no sugar coke" about what comes next.
+      const next = raw[i];
+      if (last && !amount.extra.length && (!next || next === '|' || BREAKS.has(next))) {
+        sugarFree = true;
+        put(last.at, last.food, lastAmount, undefined, items[last.at].name);
+      } else sugarFree = true;
+      continue;
+    }
+    if (word.startsWith('kcal') && /\d$/.test(word)) {
+      amount.kcal = Number(word.slice(4));
+      if (last && !nameAt(i)) flush();
+      continue;
+    }
     if (word === 'no' || word === 'without') {
       if (amount.extra.length || last) flush();
       leaveOut = true;
@@ -376,7 +448,29 @@ export function describeMeal(text: string): Described {
     else amount.extra.push(word);
   }
   flush();
-  return question ? { items, unknown, question } : { items, unknown };
+  return {
+    items,
+    unknown,
+    ...(question ? { question } : null),
+    ...(notes.length ? { notes: [...new Set(notes)] } : null),
+    ...(/(^|[\s,;+])[-−–]\s?\d/.test(text) ? { problem: 'An amount can’t be less than zero. Check the numbers.' } : null),
+  };
+}
+
+const ordinary = (name: string) => `There’s no sugar-free ${name.toLowerCase()} in the list, so this is ordinary ${name.toLowerCase()}. Use the numbers on the pack if you have it.`;
+
+/** Dishes that usually hold something people leave out. */
+const HOLDS = /burger|sandwich|\bsub\b|wrap|taco|burrito|quesadilla|pizza|hot dog|kebab|gyro|bowl|curry|soup|pasta|spaghetti|lasagna|nachos|salad|omelette|toastie|bagel/i;
+const TAKEN = /\b(bun|bread|rice|cheese|mayo|mayonnaise|sauce|bacon|bean|beans|sour cream|tortilla|cream|egg|eggs|meat|chicken|beef|fries|chips|noodles|pasta|potato|potatoes|avocado|guacamole|nuts|croutons)\b/i;
+
+/** "burrito without rice": takes the rice out if it's counted on its own, and otherwise says it's still in there. */
+function takeOut(items: MealItem[], what: string, notes: string[]) {
+  const before = items.at(-1);
+  if (!before || !HOLDS.test(before.dish ?? before.name) || !TAKEN.test(what)) return;
+  if (/cheese/.test(what) && /burger|hot dog/i.test(before.name) && !/cheese/i.test(`${before.name} ${before.usdaName}`)) return;
+  const own = items.findIndex((i) => i.dish && i.dish === before.dish && normalise(i.name).join(' ').includes(normalise(what).join(' ')));
+  if (own >= 0) items.splice(own, 1);
+  else if (!/\bno\b|without/i.test(before.usdaName ?? '')) notes.push(`The usual ${before.name.toLowerCase()} is counted, ${what} included. Lower the amount if that’s too much.`);
 }
 
 /** "flat white" is counted as a latte, but should still say flat white. */

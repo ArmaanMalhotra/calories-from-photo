@@ -1,4 +1,5 @@
 /** What Today has to say about the log itself: it isn't being saved, or it's time to keep a copy. Usually nothing. */
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -6,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Notice } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { Alert } from '@/lib/alert';
-import { getExtras, getLogSize, getStorageProblem, updateExtras } from '@/lib/db';
+import { getExtras, getImpossibleMeal, getLogSize, getStorageProblem, updateExtras } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { askLater, shouldSuggestBackup } from '@/lib/extras';
 import { canSaveFiles, saveBackup } from '@/lib/save-files';
@@ -14,13 +15,13 @@ import { canSaveFiles, saveBackup } from '@/lib/save-files';
 /** Trouble goes at the top of the page, the reminder further down. `after` changes whenever the log has been read again. */
 export function LogNotices({ show, after }: { show: 'trouble' | 'reminder'; after: unknown }) {
   const db = useDb();
-  const [state, setState] = useState<{ problem: ReturnType<typeof getStorageProblem>; meals: number; suggest: boolean } | null>(null);
+  const [state, setState] = useState<{ problem: ReturnType<typeof getStorageProblem>; meals: number; suggest: boolean; wrong: Awaited<ReturnType<typeof getImpossibleMeal>> } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getExtras(db), getLogSize(db)]).then(([extras, size]) => {
-      if (active) setState({ problem: getStorageProblem(db), meals: size.meals, suggest: canSaveFiles && shouldSuggestBackup(extras, size) });
+    Promise.all([getExtras(db), getLogSize(db), getImpossibleMeal(db)]).then(([extras, size, wrong]) => {
+      if (active) setState({ wrong, problem: getStorageProblem(db), meals: size.meals, suggest: canSaveFiles && shouldSuggestBackup(extras, size) });
     });
     return () => {
       active = false;
@@ -42,7 +43,18 @@ export function LogNotices({ show, after }: { show: 'trouble' | 'reminder'; afte
     await updateExtras(db, (e) => ({ ...e, backup: { ...e.backup, askAfter: askLater() } }));
   };
 
-  if (!state || !!state.problem !== (show === 'trouble')) return null;
+  if (!state || !!(state.problem || state.wrong) !== (show === 'trouble')) return null;
+  if (!state.problem && state.wrong) {
+    const { id, name, kcal } = state.wrong;
+    return (
+      <View style={{ gap: Spacing.two }}>
+        <Notice tone="warning">
+          “{name}” is saved as {Math.round(kcal).toLocaleString()} calories, which can’t be right. Correct the amount, or delete it.
+        </Notice>
+        <Button title="Check it" variant="secondary" onPress={() => router.push({ pathname: '/meal/[id]', params: { id: String(id) } })} />
+      </View>
+    );
+  }
   if (state.problem === 'blocked')
     return (
       <Notice tone="warning">

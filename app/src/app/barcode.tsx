@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { MealReview } from '@/components/meal-review';
@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { getUnsaved, useUnsaved } from '@/hooks/use-unsaved';
 import { Alert } from '@/lib/alert';
 import { eatenAtFor, saveMeal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
@@ -38,15 +39,18 @@ export default function BarcodeScreen() {
   const theme = useTheme();
   const { day } = useLocalSearchParams<{ day?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
-  const [step, setStep] = useState<Step>('scanning');
+  const [kept] = useState(() => getUnsaved<{ food: PackagedFood; name: string; items: MealItem[] }>('barcode'));
+  const [step, setStep] = useState<Step>(kept ? 'review' : 'scanning');
   const [code, setCode] = useState('');
   const [manualCode, setManualCode] = useState('');
-  const [food, setFood] = useState<PackagedFood | null>(null);
-  const [name, setName] = useState('');
-  const [items, setItems] = useState<MealItem[]>([]);
+  const [food, setFood] = useState<PackagedFood | null>(kept?.food ?? null);
+  const [name, setName] = useState(kept?.name ?? '');
+  const [items, setItems] = useState<MealItem[]>(kept?.items ?? []);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
+
+  useUnsaved('barcode', useMemo(() => (step === 'review' && food && items.length ? { food, name, items } : null), [step, food, name, items]));
 
   const lookup = async (raw: string) => {
     if (busy.current) return;

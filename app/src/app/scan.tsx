@@ -4,7 +4,7 @@
  */
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConsentScreen } from '@/components/consent';
@@ -15,6 +15,7 @@ import { Button, Card, Field, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
+import { getUnsaved, useUnsaved } from '@/hooks/use-unsaved';
 import { Alert } from '@/lib/alert';
 import { analyzeMeal, applyFollowUps } from '@/lib/ai/pipeline';
 import { AiError, PROVIDERS } from '@/lib/ai/providers';
@@ -22,10 +23,10 @@ import type { AiFollowUp } from '@/lib/ai/schema';
 import { addDays, dayKey, eatenAtFor, getLastAmounts, saveMeal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { peekDraft, type Draft } from '@/lib/draft';
-import { commonItems, type CommonFood } from '@/lib/foods';
+import { commonFoods, commonItems, type CommonFood } from '@/lib/foods';
 import { persistPhoto } from '@/lib/image';
 import { mealNameFor } from '@/lib/meal-name';
-import { makeMeal, newId, withLastAmount, type LastAmounts } from '@/lib/my-foods';
+import { makeMeal, newId, PHOTO_NOTE, withLastAmount, type LastAmounts } from '@/lib/my-foods';
 import type { MealItem } from '@/lib/nutrition';
 import { pickPhoto } from '@/lib/pick-photo';
 import { askBeforeDownload, recognisePhoto } from '@/lib/recognise';
@@ -34,7 +35,19 @@ import { loadAiSettings, type AiSettings } from '@/lib/settings';
 
 type Step = 'loading' | 'pick' | 'download' | 'recognising' | 'consent' | 'analyzing' | 'questions' | 'review' | 'error';
 
-const PHOTO_NOTE = 'Typical serving. The photo can’t show the weight, so check the amount.';
+/** What's kept of an unsaved meal if the page is reloaded. Foods from the list are kept by name. */
+interface Unsaved {
+  photo?: { uri: string };
+  items: MealItem[];
+  name: string | null;
+  source: string;
+  message: string | null;
+  sure: boolean;
+  guesses: string[];
+  plate: string[];
+}
+const named = (names: string[]) => names.flatMap((n) => commonFoods().find((c) => c.name === n) ?? []);
+
 const guessItems = (food: CommonFood, last: LastAmounts): MealItem[] => withLastAmount(commonItems(food, 1, 'low', PHOTO_NOTE), last).map((i) => ({ ...i, guess: true }));
 
 export default function ScanScreen() {
@@ -65,7 +78,12 @@ export default function ScanScreen() {
   /** Other foods the photo seems to show; 'looking' while that's being worked out. */
   const [plate, setPlate] = useState<CommonFood[] | 'looking'>([]);
   /** Once someone changes anything, the main food is theirs and stays put. */
-  const touched = useRef(false);
+  const [touched, setTouched] = useState(false);
+  const isTouched = useRef(false);
+  const touch = (on: boolean) => {
+    isTouched.current = on;
+    setTouched(on);
+  };
   const stopLooking = useRef<(() => void) | undefined>(undefined);
 
   const recognise = useCallback(async (p: NonNullable<Draft['photo']>) => {
@@ -73,7 +91,8 @@ export default function ScanScreen() {
     setStep('recognising');
     setSource('device');
     setPlate([]);
-    touched.current = false;
+    isTouched.current = false;
+    setTouched(false);
     let found: Recognised | null = null;
     try {
       found = await recognisePhoto(p.uri, (x) => id === runId.current && setProgress(x));
@@ -94,10 +113,10 @@ export default function ScanScreen() {
     if (id !== runId.current) return;
     setPlate(foods ?? []);
     const main = foods?.[0];
-    if (!main || found.sure || touched.current) return;
+    if (!main || found.sure || isTouched.current) return;
     // The whole photo alone was a toss-up, and its parts settle it better.
     const next = guessItems(main, await getLastAmounts(db, addDays(dayKey(), -90)));
-    if (id !== runId.current || touched.current) return;
+    if (id !== runId.current || isTouched.current) return;
     setGuesses((all) => [main, ...all.filter((g) => g.id !== main.id)]);
     setItems(next);
   }, [db]);
@@ -143,7 +162,24 @@ export default function ScanScreen() {
     loadAiSettings().then((s) => {
       if (!active) return;
       setSettings(s);
-      if (draft?.items) {
+      const kept = draft ? null : getUnsaved<Unsaved>('scan');
+      if (kept?.items.length) {
+        setItems(kept.items);
+        setPhoto(kept.photo ? { uri: kept.photo.uri, base64: kept.photo.uri.split(',')[1] ?? '' } : null);
+        setOwnName(kept.name);
+        setSource(kept.source);
+        setMessage(kept.message);
+        setSure(kept.sure);
+        setGuesses(named(kept.guesses));
+        setPlate(named(kept.plate));
+        isTouched.current = true;
+        setTouched(true);
+        setStep('review');
+      } else if (kept?.photo) {
+        const p = { uri: kept.photo.uri, base64: kept.photo.uri.split(',')[1] ?? '' };
+        setPhoto(p);
+        begin(s, p, '');
+      } else if (draft?.items) {
         setItems(draft.items);
         setPhoto(draft.photo ?? null);
         setStep('review');
@@ -169,8 +205,26 @@ export default function ScanScreen() {
     begin(settings, p, '');
   };
 
+  const unsaved = useMemo<Unsaved | null>(
+    () =>
+      (step === 'review' && items.length) || photo
+        ? {
+            photo: photo ? { uri: photo.uri } : undefined,
+            items,
+            name: ownName,
+            source,
+            message,
+            sure,
+            guesses: guesses.map((g) => g.name),
+            plate: plate === 'looking' ? [] : plate.map((g) => g.name),
+          }
+        : null,
+    [step, items, photo, ownName, source, message, sure, guesses, plate]
+  );
+  useUnsaved('scan', unsaved);
+
   const save = async () => {
-    touched.current = true;
+    touch(true);
     setSaving(true);
     try {
       const kept = items.filter((i) => i.grams > 0).map(({ guess: _guess, ...i }) => i);
@@ -348,7 +402,7 @@ export default function ScanScreen() {
   // Review
   const chosen = items.find((i) => i.guess);
   const change = (next: MealItem[]) => {
-    touched.current = true;
+    touch(true);
     setItems(next);
   };
   const pick = (food: CommonFood) => {
@@ -369,7 +423,6 @@ export default function ScanScreen() {
     <>
       {title}
       <MealReview
-        // The list keeps row state by position, so start fresh when the main guess changes.
         photoUri={photo?.uri}
         name={ownName ?? (items.length ? mealNameFor(items) : '')}
         onName={setOwnName}
@@ -377,6 +430,9 @@ export default function ScanScreen() {
         onItems={change}
         suggestions={suggestions}
         also={plate === 'looking' ? plate : also}
+        onNothingElse={() => setPlate([])}
+        // The answer may still change by itself, so don't let it be saved until it's settled or someone has chosen.
+        wait={plate === 'looking' && !sure && !touched ? 'Looking closer…' : undefined}
         saveTitle="Save"
         onSave={save}
         saving={saving}
@@ -410,7 +466,7 @@ export default function ScanScreen() {
         {guesses.length > 0 && (
           <View style={{ gap: Spacing.two }}>
             <ThemedText type="small" themeColor="textSecondary">
-              {sure ? 'Not right? Tap the closest match:' : plate === 'looking' ? 'Looking closer. Or tap the closest match:' : 'We’re not certain. Tap the closest match:'}
+              {!sure && plate === 'looking' ? 'Looking closer. Or tap the closest match:' : `${sure ? 'Not right?' : 'We’re not certain.'} Tap the closest match to change it:`}
             </ThemedText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={styles.strip} contentContainerStyle={styles.stripContent}>
               {guesses.map((g) => (

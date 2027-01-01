@@ -56,10 +56,16 @@ export interface MealItem {
 export const ZERO: Macros = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
 /**
- * Typical error for each confidence level, as a fraction of the item's calories.
- * Based on published error rates for AI photo estimates (25–40% typical).
+ * How far the truth can be below and above what's counted, as a fraction of the item's calories.
+ * From 80 weighed plates with every food named, as what held for four plates in five: with "low", a usual serving
+ * nobody has checked, the real calories were 27–165% of what was counted, and with the exact weights 73–147%. "medium", a count
+ * or a chosen size, hasn't been measured and is given the same as a weight. "high" here is for numbers from a pack.
  */
-export const UNCERTAINTY: Record<Confidence, number> = { high: 0.15, medium: 0.3, low: 0.45 };
+export const UNCERTAINTY: Record<Confidence, { below: number; above: number }> = {
+  high: { below: 0.15, above: 0.15 },
+  medium: { below: 0.3, above: 0.45 },
+  low: { below: 0.7, above: 0.65 },
+};
 
 export function itemMacros(item: Pick<MealItem, 'grams' | 'per100'>): Macros {
   const f = Math.max(0, item.grams) / 100;
@@ -80,14 +86,16 @@ export function totalMacros(items: Pick<MealItem, 'grams' | 'per100'>[]): Macros
 }
 
 /** Low/high calorie bounds for a meal. Errors tend to point the same way, so they add up. */
-export function kcalRange(items: Pick<MealItem, 'grams' | 'per100' | 'confidence'>[]): { low: number; high: number } {
+export function kcalRange(items: Pick<MealItem, 'grams' | 'per100' | 'confidence' | 'source'>[]): { low: number; high: number } {
   let low = 0;
   let high = 0;
   for (const it of items) {
     const kcal = itemMacros(it).kcal;
-    const u = UNCERTAINTY[it.confidence] ?? UNCERTAINTY.medium;
-    low += kcal * (1 - u);
-    high += kcal * (1 + u);
+    // A typed weight is exact, but the food and how it was cooked still vary.
+    const level = it.confidence === 'high' && (it.source === 'usda' || it.source === 'ai') ? 'medium' : it.confidence;
+    const u = UNCERTAINTY[level] ?? UNCERTAINTY.medium;
+    low += kcal * (1 - u.below);
+    high += kcal * (1 + u.above);
   }
   return { low, high };
 }
@@ -99,6 +107,23 @@ export function roundMacros(m: Macros): Macros {
     carbs: Math.round(m.carbs),
     fat: Math.round(m.fat),
   };
+}
+
+/** More than this in one meal is worth a second look; more than the second is a slip, and isn't saved. */
+const ASK_KCAL = 4000;
+export const MAX_KCAL = 10000;
+const MAX_GRAMS = 10000;
+
+/** What's wrong with a meal's amounts, if anything. `stop`: it can't be saved like this, wherever it came from. */
+export function mealProblem(items: Pick<MealItem, 'name' | 'grams' | 'per100' | 'noWeight'>[]): { stop: boolean; text: string } | null {
+  const { kcal } = totalMacros(items);
+  const said = (n: number) => Math.round(n).toLocaleString();
+  if (!Number.isFinite(kcal) || items.some((i) => !Number.isFinite(i.grams) || i.grams < 0)) return { stop: true, text: 'One of the amounts isn’t a number. Please check them.' };
+  if (kcal > MAX_KCAL) return { stop: true, text: `That comes to ${said(kcal)} kcal, more than anyone eats in a day. Check the amounts.` };
+  const heavy = items.find((i) => i.grams > MAX_GRAMS && !i.noWeight);
+  if (heavy) return { stop: true, text: `${said(heavy.grams / 1000)} kg of ${heavy.name.toLowerCase()} is more than anyone eats in a day. Check the amount.` };
+  if (kcal > ASK_KCAL) return { stop: false, text: `That comes to ${said(kcal)} kcal, about two days’ food. Is that right?` };
+  return null;
 }
 
 /** Sanity check: calories implied by macros (4/4/9 kcal per gram). */

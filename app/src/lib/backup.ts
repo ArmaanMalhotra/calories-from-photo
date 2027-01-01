@@ -60,11 +60,17 @@ const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 /** Product pictures come from Open Food Facts; no other address is loaded because a file said so. */
 const PRODUCT_PICTURE = /^https:\/\/images\.openfoodfacts\.(org|net)\/[\w\-./]+$/;
 
+/**
+ * Wide on purpose. A meal this app once saved must come back exactly, even one with an amount it would
+ * refuse today: Today points those out (see mealProblem), and the person decides.
+ */
+const MOST = 1e12;
+
 export function readItem(v: unknown): MealItem | null {
   if (!isObj(v) || !isObj(v.per100)) return null;
   const name = text(v.name);
-  const grams = num(v.grams, 20000);
-  const [kcal, protein, carbs, fat] = [num(v.per100.kcal, 950), num(v.per100.protein, 100), num(v.per100.carbs, 100), num(v.per100.fat, 100)];
+  const grams = num(v.grams, MOST);
+  const [kcal, protein, carbs, fat] = [num(v.per100.kcal, MOST), num(v.per100.protein, MOST), num(v.per100.carbs, MOST), num(v.per100.fat, MOST)];
   if (!name || grams === null || kcal === null) return null;
   const source = v.source as MealItem['source'];
   const confidence = v.confidence as MealItem['confidence'];
@@ -84,13 +90,13 @@ export function readItem(v: unknown): MealItem | null {
   if (v.noWeight === true) item.noWeight = true;
   const portions = list(v.portions).flatMap((p) => {
     const label = text(p.label, 60);
-    const g = num(p.grams, 20000);
+    const g = num(p.grams, MOST);
     return label && g ? [{ label, grams: g }] : [];
   });
   if (portions.length) item.portions = portions.slice(0, 8);
   if (isObj(v.more)) {
     const more: MoreNutrients = {};
-    for (const [k, max] of [['fiber', 100], ['sugar', 100], ['sodiumMg', 50000]] as const) {
+    for (const [k, max] of [['fiber', MOST], ['sugar', MOST], ['sodiumMg', MOST]] as const) {
       const n = num(v.more[k], max);
       if (n !== null) more[k] = n;
     }

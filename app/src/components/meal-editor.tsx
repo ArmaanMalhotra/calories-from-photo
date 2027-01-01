@@ -12,15 +12,16 @@ import { Card } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { foodById, measurePortion, portionChoices, sizesFor, sizeSource, unitPortion, type CommonFood } from '@/lib/foods';
-import { itemAmount, LAST_TIME } from '@/lib/my-foods';
+import { itemAmount, LAST_TIME, PHOTO_NOTE } from '@/lib/my-foods';
 import { pressedState } from '@/lib/pressed';
 import { itemMacros, kcalRange, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
 
 /** Calories large, macros beside them, and the honest range underneath. */
-export function MealTotals({ items }: { items: MealItem[] }) {
+function MealTotals({ items, partly }: { items: MealItem[]; /** There may be more on the plate, so a range would mislead. */ partly: boolean }) {
   const theme = useTheme();
   const t = roundMacros(totalMacros(items));
   const r = kcalRange(items);
+  const first = items[0]?.dish ?? items[0]?.name;
   const macros = [
     { label: 'Protein', grams: t.protein, color: theme.protein },
     { label: 'Carbs', grams: t.carbs, color: theme.carbs },
@@ -32,7 +33,7 @@ export function MealTotals({ items }: { items: MealItem[] }) {
         <View style={[styles.kcalIcon, { backgroundColor: theme.background }]}>
           <Icon name="flame" color={theme.text} size={26} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flexGrow: 1, flexShrink: 0 }}>
           <ThemedText type="small" themeColor="textSecondary">
             Calories
           </ThemedText>
@@ -40,8 +41,17 @@ export function MealTotals({ items }: { items: MealItem[] }) {
             {t.kcal}
           </ThemedText>
         </View>
-        {t.kcal > 0 && (
-          <View style={{ alignItems: 'flex-end' }}>
+        {t.kcal > 0 && partly ? (
+          <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+            <ThemedText type="small" themeColor="warning" style={{ fontWeight: 600, textAlign: 'right' }}>
+              {items.every((i) => (i.dish ?? i.name) === first) ? `Only ${first.toLowerCase()} counted` : `${items.length} foods counted`}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'right' }}>
+              There may be more
+            </ThemedText>
+          </View>
+        ) : t.kcal > 0 && (
+          <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
             <ThemedText type="small" themeColor="textSecondary">
               Likely
             </ThemedText>
@@ -122,7 +132,8 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   const [count, ...words] = amount.split(' ');
   const sameWord = words.join(' ').replace(/s$/, '').toLowerCase() === item.name.replace(/s$/, '').toLowerCase();
   const source = item.note === LAST_TIME ? '' : food && !own ? sizeSource(food, item.grams) : '';
-  const unsure = !!item.guess && !item.dish && (!!food || !!own);
+  const unsure = (!!item.guess || item.note === PHOTO_NOTE) && !item.dish && (!!food || !!own);
+  const unchecked = item.note === PHOTO_NOTE && item.confidence === 'low';
   const why = source || (own || item.note === LAST_TIME ? (item.note ?? '') : '');
   const sizes = own ?? (food ? (open ? portionChoices(food) : sizesFor(food)) : []);
 
@@ -136,7 +147,7 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   const bump = (dir: 1 | -1) => {
     const n = item.grams / step;
     const next = dir > 0 ? Math.floor(n + 1.01) : Math.ceil(n - 1.01);
-    setGrams(Math.max(0, next) * step);
+    setGrams(Math.max(0, next) * step, item.confidence === 'low' ? 'medium' : item.confidence);
   };
 
   if (swapping) {
@@ -186,9 +197,14 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
 
       {unsure && !open && (
         <View style={{ gap: Spacing.two }}>
+          {unchecked && (
+            <ThemedText type="small" style={{ fontWeight: 600 }}>
+              How much was there? This is a usual serving, not measured.
+            </ThemedText>
+          )}
           <View style={styles.chips}>
             {sizes.map((s) => (
-              <Chip key={s.label} label={s.label} selected={Math.abs(s.grams - item.grams) < 1} onPress={() => setGrams(s.grams)} />
+              <Chip key={s.label} label={s.label} selected={Math.abs(s.grams - item.grams) < 1} onPress={() => setGrams(s.grams, own ? item.confidence : 'medium')} />
             ))}
           </View>
           {why ? (
@@ -269,12 +285,14 @@ export function MealEditor({
   onChange,
   suggestions,
   also = [],
+  onNothingElse,
 }: {
   items: MealItem[];
   onChange: (items: MealItem[]) => void;
   /** Other foods the photo might show, offered first when adding one. */
   suggestions?: CommonFood[];
   also?: AlsoSeen;
+  onNothingElse?: () => void;
 }) {
   const theme = useTheme();
   const [adding, setAdding] = useState(false);
@@ -301,8 +319,22 @@ export function MealEditor({
     onChange(items.filter((_, i) => i !== idx));
   };
 
+  const offers = also === 'looking' ? [] : also;
   return (
-    <Card style={{ gap: 0, paddingVertical: Spacing.one }}>
+    <>
+      {offers.length > 0 && (
+        <Card style={{ gap: Spacing.two + 2 }}>
+          <ThemedText style={{ fontWeight: 600 }}>Is any of this there too?</ThemedText>
+          <View style={styles.chips}>
+            {offers.map((food) => (
+              <Chip key={food.name} label={food.name} plus onPress={() => add(food.items())} />
+            ))}
+            <Chip label="Nothing else" onPress={() => onNothingElse?.()} />
+          </View>
+        </Card>
+      )}
+      <MealTotals items={items} partly={also === 'looking' || offers.length > 0} />
+      <Card style={{ gap: 0, paddingVertical: Spacing.one }}>
       {items.map((it, i) => (
         <View key={keys[i] ?? `extra-${i}`} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
           <ItemRow item={it} onChange={(n) => replace(i, n)} onRemove={() => remove(i)} />
@@ -314,17 +346,6 @@ export function MealEditor({
           <ThemedText type="small" themeColor="textSecondary">
             Looking for other foods in the photo…
           </ThemedText>
-        </View>
-      ) : also.length > 0 ? (
-        <View style={[styles.item, line, { gap: Spacing.two }]}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Is any of this there too? Tap to add it:
-          </ThemedText>
-          <View style={styles.chips}>
-            {also.map((food) => (
-              <Chip key={food.name} label={food.name} plus onPress={() => add(food.items())} />
-            ))}
-          </View>
         </View>
       ) : null}
       <View style={[styles.item, line]}>
@@ -345,7 +366,8 @@ export function MealEditor({
           </Pressable>
         )}
       </View>
-    </Card>
+      </Card>
+    </>
   );
 }
 
