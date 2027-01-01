@@ -13,7 +13,7 @@ import { canRecognise, prepareRecogniser } from '@/lib/recognise';
 
 const SAMPLES = [
   { file: 'cheeseburger.jpg', label: 'cheeseburger' },
-  { file: 'thanksgiving.jpg', label: 'Thanksgiving plate' },
+  { file: 'fish-and-chips.jpg', label: 'fish and chips' },
   { file: 'pad-thai.jpg', label: 'pad thai' },
 ];
 

@@ -97,3 +97,15 @@ test('a plate counted in part asks before saving, and the saved meal still says 
   await expect(page.getByText(/Likely \d/)).toBeVisible();
   await expect(page.getByText(/There may be more/)).toBeHidden();
 });
+
+test('the plate on the first screen is named right, and its peas are one tap away', async ({ page, look }) => {
+  await page.goto('');
+  await expect(page.getByText('Log your first meal')).toBeVisible();
+  await look('first-screen');
+  await button(page, 'Try the fish and chips photo').click();
+  await agree(page);
+  await expect(page.getByRole('textbox', { name: 'Meal name' })).toHaveValue('Fish and chips', { timeout: 75_000 });
+  await button(page, 'Add Peas').click({ timeout: 60_000 });
+  await expect(page.getByRole('textbox', { name: 'Meal name' })).toHaveValue(/peas/i);
+  await look('example-plate');
+});

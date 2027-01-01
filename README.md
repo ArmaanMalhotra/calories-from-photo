@@ -99,6 +99,6 @@ There's also a small [portion playground](https://armaanmalhotra.github.io/calor
 - Photo recognition: SigLIP 2 by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Label reading: PP-OCRv5 mobile by PaddlePaddle (Apache-2.0), also run with ONNX Runtime Web
 - Barcode data: Open Food Facts (ODbL)
-- Example photos: Renee Comet, Paulo O ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0)) and Andy Li, via Wikimedia Commons ([details](NOTICE))
+- Example photos: Renee Comet, Daderot and Andy Li, via Wikimedia Commons ([details](NOTICE))
 
 Numbers are estimates, not medical advice. Talk to a doctor or registered dietitian before making significant changes to how you eat. [MIT licence](LICENSE).
