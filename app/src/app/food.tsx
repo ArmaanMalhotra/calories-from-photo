@@ -60,11 +60,11 @@ export default function FoodScreen() {
   const chosen = choice?.text === text ? choice.option : null;
   const described = question && chosen ? answer(read, chosen) : read;
   const waiting = !!question && !chosen;
-  // A plain food name is a search; amounts or several foods make it a description.
+  // A plain food name is a search; amounts, several foods or something to point out make it a description.
   const spelledOut = noSugar || words.includes('nondairy') || /\b(no|without|w\/o|hold|minus|free|diet|calories?|k?cals?|kj)\b/i.test(text);
   const isDescription =
     !!described.problem ||
-    (described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third|small|medium|large|big|pint|glass|cup|bowl|slice)\s/i.test(text) || !!question || spelledOut || !results.length));
+    (described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third|small|medium|large|big|pint|glass|cup|bowl|slice)\s/i.test(text) || !!question || spelledOut || !!described.notes || !results.length));
   const look = described.unknown.length > 0 || !!described.unsure;
   const problem = described.problem ? { stop: true, text: described.problem } : waiting ? null : mealProblem(described.items);
 

@@ -72,7 +72,7 @@ Bagel with cream cheese |  | Bagel:105 + Cream cheese, regular, plain:30
 English muffin |  | Muffin, English
 Croissant | croissants | Croissant
 Baguette | french bread | Bread, French or Vienna
-Dinner roll | bread roll, bun, bread rolls | Roll, white, soft
+Dinner roll | bread roll, roll, rolls, bun, bread rolls | Roll, white, soft
 Biscuit | buttermilk biscuit, scone, scones | Biscuit, NFS
 Cornbread | corn bread | Cornbread, prepared from mix
 Garlic bread |  | Garlic bread, NFS
@@ -271,7 +271,7 @@ Carrots | carrot, carrot sticks, raw carrots | Carrots, raw
 Cooked carrots | roasted carrots, glazed carrots | Carrots, NS as to form, cooked
 Corn on the cob | corn, sweetcorn, sweet corn | Corn, NS as to form, cooked
 Green beans | string beans | Green beans, NS as to form, cooked
-Peas | green peas, garden peas | Green peas, NS as to form, cooked
+Peas | green peas, garden peas, frozen peas | Green peas, NS as to form, cooked
 Asparagus | grilled asparagus | Asparagus, NS as to form, cooked
 Brussels sprouts |  | Brussels sprouts, NS as to form, cooked
 Spinach | sauteed spinach, cooked greens, kale | Spinach, NS as to form, cooked
@@ -663,3 +663,4 @@ Vegetable biryani | veg biryani, veggie biryani | Biryani with vegetables | ~
 Vegetable fried rice | veggie fried rice, veg fried rice, egg fried rice | Rice, fried, meatless | ~
 Chutney | coconut chutney, mango chutney | Chutney | ~
 Espresso | double espresso, macchiato, shot of espresso | Coffee, NS as to brewed or instant:60 | ~
+Bolognese sauce | spaghetti bolognese sauce, meat sauce | Spaghetti sauce with meat | ~

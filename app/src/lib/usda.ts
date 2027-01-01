@@ -66,6 +66,8 @@ export function stem(word: string): string {
   if (word.length <= 3) return word;
   if (word.endsWith('ies')) return word.slice(0, -3) + 'y';
   if (word.endsWith('oes')) return word.slice(0, -2);
+  // "Sandwiches", but not "quiches".
+  if (/(wich|each|dish|unch|atch|ash|nish|lish|box)es$/.test(word)) return word.slice(0, -2);
   if (word.endsWith('ss')) return word;
   if (word.endsWith('s')) return word.slice(0, -1);
   return word;

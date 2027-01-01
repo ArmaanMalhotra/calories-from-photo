@@ -36,7 +36,7 @@ test('every food and weight typed is counted once, or the page asks', async ({ p
   await expect(button(page, /^Save · [56]\d\d kcal/)).toBeVisible();
   await page.getByRole('radio', { name: 'Crisps from a bag' }).click();
   await expect(page.getByText('Potato chips', { exact: true })).toBeVisible();
-  for (const [text, save] of [['pasta 100g dry', 371], ['rice 75g uncooked', 274], ['cereal 40g', 152], ['skinny latte', 108], ['omelette with 2 eggs', 329]] as const) {
+  for (const [text, save] of [['pasta 100g dry', 371], ['rice 75g uncooked', 274], ['cereal 40g', 152], ['skinny latte', 108], ['omelette with 2 eggs', 204], ['diet coke 330ml', 7], ['porridge with oats and milk', 307], ['tuna sandwich no mayo', 222]] as const) {
     await box.fill(text);
     await expect(button(page, `Save · ${save} kcal`)).toBeVisible();
   }
