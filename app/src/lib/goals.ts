@@ -49,7 +49,7 @@ export const GOAL_LABELS: Record<Goal, string> = {
 };
 
 /** kcal adjustment applied to TDEE for each goal (~0.45 kg/week loss, lean gain). */
-const GOAL_ADJUSTMENT: Record<Goal, number> = { lose: -500, maintain: 0, gain: 300 };
+export const GOAL_ADJUSTMENT: Record<Goal, number> = { lose: -500, maintain: 0, gain: 300 };
 
 /** Never recommend below these floors without professional supervision. */
 export const MIN_KCAL: Record<Sex, number> = { male: 1500, female: 1200, other: 1200 };

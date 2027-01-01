@@ -157,13 +157,6 @@ export default function TodayScreen() {
           </View>
         )}
 
-        {!firstVisit && !track.more && !track.water && !track.exercise && (
-          <Pressable accessibilityRole="button" onPress={() => router.navigate('/settings')} hitSlop={8} style={{ alignSelf: 'center' }}>
-            <ThemedText type="smallBold" themeColor="textSecondary">
-              Also track water, exercise or fibre
-            </ThemedText>
-          </Pressable>
-        )}
         <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
           Estimates, not medical advice.
         </ThemedText>

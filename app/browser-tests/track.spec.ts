@@ -4,7 +4,7 @@ test('water, exercise and fibre stay hidden until switched on', async ({ page, l
   await page.goto('');
   await describeMeal(page, '2 eggs and toast');
   await expect(page.getByText('Sodium')).toBeHidden();
-  await button(page, /Also track water/).click();
+  await tab(page, 'Settings').click();
   for (const name of ['Fibre, sugar and sodium', 'Water', 'Exercise']) {
     await page.getByRole('switch', { name, exact: true }).click();
     await expect(page.getByRole('switch', { name, exact: true })).toBeChecked();

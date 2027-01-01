@@ -13,7 +13,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 ## What it does
 
 - **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away. Other foods it sees on the plate are offered to add with a tap.
-- **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust.
+- **Type it or say it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust. The microphone uses your browser's speech recognition, and says where the sound goes before it starts.
 - **Search or scan a barcode:** 5,241 foods with household portions, and packaged products from Open Food Facts with sensible amounts.
 - **Photograph a nutrition label:** the numbers are read on your device and shown beside the label for you to check before they're logged.
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
@@ -23,7 +23,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 - **More if you want it:** water, exercise, and fibre, sugar and sodium. All hidden until you switch them on.
 - **Works offline:** after the first visit the app opens without a connection, and can be installed like any other app. Photo recognition works offline too once it's downloaded.
 - **A copy of your log whenever you want:** one file with everything, photos included, that any browser can load back. Or a spreadsheet.
-- **A daily target, if you want one:** five short questions, then a number you can change.
+- **A daily target, if you want one:** five short questions, then a number you can change. After about three weeks of logging and weighing in, the app works out what you actually use and tells you if the target doesn't fit. How sure it can be is part of the answer.
 
 ## How accurate is it?
 

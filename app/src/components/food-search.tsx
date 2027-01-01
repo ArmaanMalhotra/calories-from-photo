@@ -18,11 +18,14 @@ export function SearchBox({
   onChangeText,
   placeholder,
   autoFocus,
+  voice,
 }: {
   value: string;
   onChangeText: (t: string) => void;
   placeholder: string;
   autoFocus?: boolean;
+  /** Adds a microphone. */
+  voice?: { on: boolean; toggle: () => void } | null;
 }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
@@ -42,7 +45,16 @@ export function SearchBox({
         onBlur={() => setFocused(false)}
         style={[styles.input, noOutline, { color: theme.text }]}
       />
-      {value ? (
+      {voice && (voice.on || !value) ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={voice.on ? 'Stop listening' : 'Say what you ate'}
+          onPress={voice.toggle}
+          hitSlop={6}
+          style={[styles.mic, { backgroundColor: voice.on ? theme.danger : theme.backgroundSelected }]}>
+          <Icon name="mic" color={voice.on ? '#fff' : theme.text} size={18} />
+        </Pressable>
+      ) : value ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Clear" onPress={() => onChangeText('')} hitSlop={12}>
           <Icon name="close" color={theme.textSecondary} size={18} />
         </Pressable>
@@ -125,6 +137,7 @@ const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 50, borderRadius: 14, borderWidth: 1, paddingHorizontal: Spacing.three },
   // 16 px or more stops iPhone Safari zooming in when the box is tapped.
   input: { flex: 1, minWidth: 0, fontSize: 17, minHeight: 48 },
+  mic: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: -Spacing.two },
   result: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two + 2 },
   add: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

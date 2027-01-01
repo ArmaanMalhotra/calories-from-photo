@@ -9,6 +9,7 @@ import { Button, Card } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
+import { useVoice } from '@/hooks/use-voice';
 import { answer, describeMeal, type Question } from '@/lib/describe';
 import { setDraft } from '@/lib/draft';
 import { commonFoods, commonHit, findFoods, type FoodHit } from '@/lib/foods';
@@ -24,6 +25,7 @@ export default function FoodScreen() {
   const theme = useTheme();
   const { day } = useLocalSearchParams<{ day?: string }>();
   const [q, setQ] = useState('');
+  const voice = useVoice(setQ);
   const [settings, setSettings] = useState<AiSettings | null>(null);
   useEffect(() => {
     loadAiSettings().then(setSettings);
@@ -64,7 +66,12 @@ export default function FoodScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <View style={styles.top}>
-        <SearchBox value={q} onChangeText={setQ} placeholder="Search, or describe your meal" autoFocus />
+        <SearchBox value={q} onChangeText={setQ} placeholder={voice?.on ? 'Listening…' : 'Search, or describe your meal'} autoFocus voice={voice} />
+        {voice && (voice.on || voice.problem) ? (
+          <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite" style={{ marginTop: Spacing.two }}>
+            {voice.on ? 'Say what you ate, such as “two eggs, toast and a coffee”.' : voice.problem}
+          </ThemedText>
+        ) : null}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {!text && (

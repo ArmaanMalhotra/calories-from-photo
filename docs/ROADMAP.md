@@ -18,12 +18,21 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Typed meals count a dish once, know whole and half pizzas, and ask when the size matters ([measured](ACCURACY.md#typed-meals))
 - [x] Nutrition labels read on the device and checked before saving ([measured](ACCURACY.md#nutrition-labels))
 - [x] A weekly summary, and a picture of a day or week to share
+- [x] Say a meal out loud, where the browser can turn speech into text
+- [x] The target is checked against your own results after a few weeks
 - [x] Our own icon
 - [x] Browser tests in Chromium and WebKit on every change
 - [ ] Try it on a physical phone ([five-minute test](PHONE_TEST.md))
 
 ## Next
 - [ ] Built-in recognition in the iPhone app
+- [ ] Better starting amounts: on weighed plates they are [the biggest source of error](ACCURACY.md#calories-on-weighed-plates)
+- [ ] Paste a recipe as text
+- [ ] More vitamins and minerals
+- [ ] Different targets for different days
+- [ ] Progress photos, kept on the device
+
+Left out on purpose: a fasting timer, which encourages eating less without a reason to, and anything that needs an account, such as groups and leaderboards. A website can't do home-screen widgets, Apple Health sync or depth-sensor portions.
 
 ## Foundation
 

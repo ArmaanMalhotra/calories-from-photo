@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { WeightChart } from '@/components/charts';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { TargetCheckCard } from '@/components/target-check-card';
 import { Button, Card, Field, Screen, SectionTitle } from '@/components/ui';
 import { WeekCard } from '@/components/week-card';
 import { BottomTabInset, Spacing } from '@/constants/theme';
@@ -190,9 +191,11 @@ export default function ProgressScreen() {
       )}
       {weights.length > 0 && (
         <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
-          Long-press a weigh-in to delete it. If your weight changes a lot, update your goals in Settings.
+          Long-press a weigh-in to delete it.
         </ThemedText>
       )}
+
+      <TargetCheckCard weights={weights} />
     </Screen>
   );
 }

@@ -48,6 +48,7 @@ export default function ScanScreen() {
   const [note, setNote] = useState('');
   const [progress, setProgress] = useState<RecogniserProgress | null>(null);
   const [guesses, setGuesses] = useState<CommonFood[]>([]);
+  const [nearest, setNearest] = useState<CommonFood[]>([]);
   const [sure, setSure] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; kind?: string } | null>(null);
@@ -79,9 +80,10 @@ export default function ScanScreen() {
       found = await recognisePhoto(p.uri, (x) => id === runId.current && setProgress(x));
       if (id !== runId.current) return;
       setGuesses(found.guesses);
+      setNearest(found.nearest ?? []);
       setSure(found.sure);
       setItems(found.guesses.length ? guessItems(found.guesses[0], await getLastAmounts(db, addDays(dayKey(), -90))) : []);
-      setMessage(found.guesses.length ? null : 'We couldn’t spot any food in this photo. Search for it instead:');
+      setMessage(found.guesses.length ? null : 'We couldn’t spot any food in this photo. If there is some, pick the closest or search for it:');
     } catch {
       if (id !== runId.current) return;
       setMessage('Photo recognition didn’t load. Check your connection, or search for the food:');
@@ -400,6 +402,7 @@ export default function ScanScreen() {
           <Card>
             <ThemedText type="small">{message}</ThemedText>
             <FoodSearch
+              suggestions={nearest}
               onPick={(hit) => {
                 setItems([...items, ...hit.items()]);
                 setMessage(null);
