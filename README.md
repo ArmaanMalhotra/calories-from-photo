@@ -28,13 +28,13 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 
 On 115 photos never used while building it, the first suggestion was right on 105 (91%), and the right food was in the first six on 113 (98%). [Method, limits and every photo](docs/ACCURACY.md).
 
-Mixed plates are harder. On 97 of them, also unseen, the app named or offered 206 of the 311 foods (66%). Before it looked closer at parts of the photo, that was 162 (52%).
+Mixed plates are harder. On 97 of them, also unseen, the app named or offered 200 of the 311 foods (64%), and got the main one right on 61.
 
 Typed meals are read by rules, not AI. On 88 everyday phrases kept aside for testing, 53 (60%) had every food right, none counted twice and the calories in a sensible range, up from 43. When a phrase leaves a big gap, such as the size of "half a pizza", the app asks.
 
 Nutrition labels are read on the device too. On 74 kept aside for testing, every number was right on 60 (81%), or 58 in the website itself. Missing or doubtful numbers are pointed out, and you confirm them before anything is saved.
 
-For food photos, that is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), shows a likely range and asks you to check the amount.
+**The amount is the weak spot.** A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md) and asks you to check. On 64 weighed cafeteria plates, the calories were typically 42% off with every food right but the starting amounts left alone, and 13% off once the real weights were set. Saving the first suggestion untouched was worse: it's one food, and those plates held several. [The full comparison](docs/ACCURACY.md#calories-on-weighed-plates).
 
 ## Privacy
 
