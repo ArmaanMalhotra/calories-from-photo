@@ -736,11 +736,35 @@ const TAKEN = /\b(bun|bread|rice|cheese|mayo|mayonnaise|sauce|bacon|bean|beans|s
 function takeOut(items: MealItem[], what: string, notes: string[]) {
   const before = items.at(-1);
   if (!before || !HOLDS.test(before.dish ?? before.name) || !TAKEN.test(what)) return;
-  if (/cheese/.test(what) && /burger|hot dog/i.test(before.name) && !/cheese/i.test(`${before.name} ${before.usdaName}`)) return;
+  if (/cheese/.test(what) && /burger|hot dog|sandwich|wrap|\bsub\b/i.test(before.name) && !/cheese/i.test(`${before.name} ${before.usdaName}`)) return;
+  // USDA's tuna, chicken and egg sandwiches are all made with mayonnaise, so without it they're bread and filling.
+  const filling = /^mayo/.test(what) && MAYO_SANDWICH.find(([usda]) => usda.test(before.usdaName ?? ''));
+  if (filling) {
+    const usual = foodById(before.usdaId);
+    const share = usual ? before.grams / typicalGrams(usual) : 1;
+    const part = (name: string, grams: number) => toItem(commonFoods().find((c) => c.name === name)!.parts[0].food, grams * share, { name, confidence: 'low', dish: before.name });
+    items.splice(-1, 1, part('Bread', 56), part(filling[1], filling[2]));
+    return;
+  }
+  // "Turkey sandwich, no cheese": USDA has many dishes both ways.
+  const plain = /cheese/.test(what) && / with cheese$/.test(before.usdaName ?? '') && before.usdaName!.replace(/,? with cheese$/, '');
+  const same = plain && findFoods(plain, 8).map((h) => foodById(h.items()[0]?.usdaId)).find((f) => f?.name === plain);
+  if (same) {
+    const usual = foodById(before.usdaId);
+    const made = toItem(same, (before.grams / (usual ? typicalGrams(usual) : before.grams)) * typicalGrams(same), { name: before.name, confidence: before.confidence });
+    items.splice(-1, 1, made);
+    return;
+  }
   const own = items.findIndex((i) => i.dish && i.dish === before.dish && normalise(i.name).join(' ').includes(normalise(what).join(' ')));
   if (own >= 0) items.splice(own, 1);
   else if (!/\bno\b|without/i.test(before.usdaName ?? '')) notes.push(`The usual ${before.name.toLowerCase()} is counted, ${what} included. Lower the amount if that’s too much.`);
 }
+
+const MAYO_SANDWICH: [RegExp, string, number][] = [
+  [/^Tuna salad sandwich/, 'Tuna', 85],
+  [/^Chicken salad sandwich/, 'Grilled chicken breast', 85],
+  [/^Egg salad sandwich/, 'Egg', 100],
+];
 
 /** "flat white" is counted as a latte, but should still say flat white. */
 function ownWords(hit: Entry): string | undefined {

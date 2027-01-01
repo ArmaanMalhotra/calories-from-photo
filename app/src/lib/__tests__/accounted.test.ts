@@ -162,3 +162,19 @@ it.each([
 ])('%s: the amounts typed', (text, want) => {
   expect(describeMeal(text).items.map((i) => [i.name, Math.round(i.grams)])).toEqual(want);
 });
+
+it('leaves mayonnaise out of a tuna sandwich when asked', () => {
+  const names = (t: string) => describeMeal(t).items.map((i) => i.name);
+  expect(names('tuna sandwich no mayo')).toEqual(['Bread', 'Tuna']);
+  expect(names('tuna sandwich without mayo and an apple')).toEqual(['Bread', 'Tuna', 'Apple']);
+  const kcal = (t: string) => totalMacros(describeMeal(t).items).kcal;
+  expect(kcal('tuna sandwich no mayo')).toBeLessThan(kcal('tuna sandwich') - 100);
+  expect(kcal('2 tuna sandwiches no mayo')).toBeCloseTo(2 * kcal('tuna sandwich no mayo'), 0);
+});
+
+it('takes the cheese out of a sandwich USDA lists both ways, and counts plurals as the same sandwich', () => {
+  const [item] = describeMeal('turkey sandwich no cheese').items;
+  expect(item).toMatchObject({ name: 'Turkey sandwich', usdaName: 'Turkey sandwich on white' });
+  expect(describeMeal('turkey sandwich no cheese').notes).toBeUndefined();
+  expect(describeMeal('2 ham sandwiches').items).toMatchObject([{ name: 'Ham sandwich', grams: 230 }]);
+});
