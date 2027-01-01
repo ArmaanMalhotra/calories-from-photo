@@ -51,7 +51,7 @@ test('nothing is covered by anything else, on any screen', async ({ page }) => {
   await clear('photo review');
   await button(page, /^Save/).click();
   await clear('one meal');
-  for (const t of ['2 eggs and toast', 'a bowl of ramen', 'chicken curry and rice']) await describeMeal(page, t);
+  for (const t of ['2 eggs and toast', 'a bowl of ramen', '2 bowls of chicken curry']) await describeMeal(page, t);
   await clear('full day');
   await tab(page, 'Progress').click();
   await clear('progress');

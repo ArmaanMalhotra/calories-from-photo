@@ -15,6 +15,7 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Water, exercise, fibre, sugar and sodium, off until wanted
 - [x] Works offline and installs like an app; phones are asked before the recogniser downloads
 - [x] Other foods on the plate offered to add with a tap ([measured on mixed plates](ACCURACY.md#mixed-plates))
+- [x] Typed meals count a dish once, know whole and half pizzas, and ask when the size matters ([measured](ACCURACY.md#typed-meals))
 - [x] Our own icon
 - [x] Browser tests in Chromium and WebKit on every change
 - [ ] Try it on a physical phone

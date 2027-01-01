@@ -46,7 +46,26 @@ After naming the main food, the app looks again at five parts of the photo (the 
 
 How it was done: the number and size of the parts, how they are combined and the cut-off were chosen on 80 other Nutrition5k plates (56% to 72% of foods), then fixed. The held-out plates were first scored outside the browser with up to six offers; the table comes from the shipped worker in Chromium, where weak offers are hidden. Nutrition5k lists its foods and weights; we matched those names to ours. The Commons plates were labelled by eye by an AI assistant before the recogniser saw them. Gravy, on two of those plates, isn't a food the app knows and counts as missed. Every plate is in [accuracy-plates.csv](accuracy-plates.csv).
 
+## Typed meals
+
+Typing "chicken burrito bowl" or "2 eggs and toast" is read by rules and USDA's food list, with no AI. We checked it against everyday phrases, each with the foods it should contain and a sensible calorie range. A phrase is right only if every food is there, nothing is counted twice and the total is in range.
+
+| 88 phrases never used while building it | Before | After |
+|---|---|---|
+| **Right** | 43 (49%) | **53 (60%)** |
+| A food wrong, missing or counted twice | 21 (24%) | 12 (14%) |
+| Foods right, calories out of range | 24 | 23 |
+
+- **Calories outside the range are mostly too low** (15 of the 23). The app starts from USDA's usual servings, which are smaller than many restaurant ones. Check the amount, or tap "Restaurant" where it's offered.
+- **When the words leave a big gap, it asks.** "Half a pizza" can be 230 or 1,270 calories, so one tap picks the size. Small, medium and large come from USDA's weight for a slice of each, at 6, 8 and 8 slices.
+- **Words it doesn't know are listed as not found**, not swapped for the nearest thing.
+- **It understands English only**, and everyday dishes better than regional ones.
+
+How it was done: an AI assistant wrote the phrases, foods and ranges from general knowledge. The unseen ones were written by a separate assistant that was told not to look at the app. The ranges are judgement, not measurement. 277 other phrases were used to find and fix mistakes, and those went from 150 right to 209. They include a first set of 110 that was meant to be held out: it scored 43 before and 55 after the first round of work, and was then used for more fixes. The unseen set was scored once, after that; 32 of its 120 phrases had already appeared in the earlier sets and are left out. It then showed a few more mistakes, now fixed, which bring it to 55 of 88. That last number isn't an unseen result. Every phrase is in [accuracy-typed.csv](accuracy-typed.csv), and the tests stop these scores from falling.
+
 ## Method
+
+For the photo results at the top:
 
 1. We searched Wikimedia Commons for everyday foods and kept openly licensed photos.
 2. We removed photos that weren't a serving of food: orchards, market stalls, packaging, paintings, empty cups.

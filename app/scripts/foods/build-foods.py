@@ -116,7 +116,7 @@ def main():
                     continue
                 ref.append([ids[m[1]], int(m[2])])
         common.append([name, others, ref, 0 if len(parts) > 3 and parts[3] == "~" else 1])
-    restaurant, by_name = {}, {c[0]: c[2] for c in common}
+    restaurant, by_name = {}, {c[0]: c[2][0][0] if isinstance(c[2], list) and len(c[2]) == 1 else c[2] for c in common}
     for line in (here / "restaurant.txt").read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
             continue

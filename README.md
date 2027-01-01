@@ -29,6 +29,8 @@ On 115 photos never used while building it, the first suggestion was right on 10
 
 Mixed plates are harder. On 97 of them, also unseen, the app named or offered 206 of the 311 foods (66%). Before it looked closer at parts of the photo, that was 162 (52%).
 
+Typed meals are read by rules, not AI. On 88 everyday phrases kept aside for testing, 53 (60%) had every food right, none counted twice and the calories in a sensible range, up from 43. When a phrase leaves a big gap, such as the size of "half a pizza", the app asks.
+
 That is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), shows a likely range and asks you to check the amount.
 
 ## Privacy
