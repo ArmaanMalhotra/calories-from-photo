@@ -18,7 +18,8 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 - **Photograph a nutrition label:** the numbers are read on your device and shown beside the label for you to check before they're logged.
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
 - **Quick add:** what you usually have around this time, one tap away on Today. Foods start from the amount you had last time.
-- **Your day:** calories and macros left, a week strip, streaks, weight and calorie charts.
+- **Your day:** calories and macros left, a week strip, streaks and weight.
+- **Your week:** averages, how it compares with the week before, and a picture of any day or week to send to someone. The picture is made on your device, and you choose whether it shows calories.
 - **More if you want it:** water, exercise, and fibre, sugar and sodium. All hidden until you switch them on.
 - **Works offline:** after the first visit the app opens without a connection, and can be installed like any other app. Photo recognition works offline too once it's downloaded.
 - **A copy of your log whenever you want:** one file with everything, photos included, that any browser can load back. Or a spreadsheet.
@@ -44,7 +45,7 @@ For an AI service's breakdown of the whole plate, you can add your own Gemini, C
 
 ## Status
 
-An early release. Every change is tested in Chrome's engine and in WebKit, the engine behind Safari and iPhone browsers, but not yet on a physical phone. The iPhone app shares the same code and hasn't been run on a device; built-in photo and label reading is website-only for now. The key-based AI options haven't been tried with a real key. This project is independent of other calorie-tracking products.
+An early release. Every change is tested in Chrome's engine and in WebKit, the engine behind Safari and iPhone browsers, but not yet on a physical phone. [This five-minute test](docs/PHONE_TEST.md) covers what only a phone can show. The iPhone app shares the same code and hasn't been run on a device; built-in photo and label reading is website-only for now. The key-based AI options haven't been tried with a real key. This project is independent of other calorie-tracking products.
 
 ## How a photo becomes a number
 

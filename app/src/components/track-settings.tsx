@@ -1,31 +1,8 @@
 /** Settings: switches for the optional cards on Today. */
-import { Pressable, StyleSheet, View } from 'react-native';
-
-import { ThemedText } from '@/components/themed-text';
-import { Card, SectionTitle } from '@/components/ui';
+import { Card, SectionTitle, Switch } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useTrack } from '@/hooks/use-track';
 import type { Extras } from '@/lib/extras';
-
-function Switch({ label, hint, on, onPress }: { label: string; hint?: string; on: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} onPress={onPress} style={styles.row}>
-      <View style={{ flex: 1 }}>
-        <ThemedText style={{ fontWeight: 600 }}>{label}</ThemedText>
-        {hint ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {hint}
-          </ThemedText>
-        ) : null}
-      </View>
-      <View style={[styles.track, { backgroundColor: on ? theme.accent : theme.textSecondary, alignItems: on ? 'flex-end' : 'flex-start' }]}>
-        <View style={styles.thumb} />
-      </View>
-    </Pressable>
-  );
-}
 
 export function TrackSettings() {
   const { extras, change } = useTrack();
@@ -50,9 +27,3 @@ export function TrackSettings() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 32 },
-  track: { width: 48, height: 28, borderRadius: 14, padding: 3, justifyContent: 'center' },
-  thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' },
-});

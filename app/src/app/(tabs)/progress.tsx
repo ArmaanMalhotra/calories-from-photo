@@ -2,19 +2,18 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { WeekCaloriesChart, WeightChart } from '@/components/charts';
+import { WeightChart } from '@/components/charts';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Screen, SectionTitle } from '@/components/ui';
+import { WeekCard } from '@/components/week-card';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
 import {
-  addDays,
   computeStreak,
   dayKey,
   deleteWeight,
-  getDailyTotals,
   getLoggedDays,
   getWeights,
   logWeight,
@@ -23,16 +22,7 @@ import {
 import { useDb } from '@/lib/db-provider';
 import { Alert } from '@/lib/alert';
 import { defaultUnits, kgToLb, lbToKg } from '@/lib/goals';
-
-/** "Sat 19 Dec" from YYYY-MM-DD. */
-function prettyDay(day: string, withWeekday = true) {
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
-    ...(withWeekday ? { weekday: 'short' as const } : {}),
-    day: 'numeric',
-    month: 'short',
-  });
-}
+import { prettyDay, weekEnding } from '@/lib/week';
 
 export default function ProgressScreen() {
   const db = useDb();
@@ -43,22 +33,17 @@ export default function ProgressScreen() {
   const toDisplay = (kg: number) => (imperial ? kgToLb(kg) : kg);
 
   const [streak, setStreak] = useState(0);
-  const [week, setWeek] = useState<{ day: string; kcal: number }[]>([]);
+  const [daysLogged, setDaysLogged] = useState(0);
   const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [input, setInput] = useState('');
   const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     const today = dayKey();
-    const from = addDays(today, -6);
-    const [logged, totals, w] = await Promise.all([
-      getLoggedDays(db),
-      getDailyTotals(db, from, today),
-      getWeights(db),
-    ]);
+    const [logged, w] = await Promise.all([getLoggedDays(db), getWeights(db)]);
     setStreak(computeStreak(logged, today));
-    const byDay = new Map(totals.map((t) => [t.day, t.kcal]));
-    setWeek(Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((day) => ({ day, kcal: byDay.get(day) ?? 0 })));
+    const week = new Set(weekEnding(today));
+    setDaysLogged(logged.filter((d) => week.has(d)).length);
     setWeights(w);
   }, [db]);
 
@@ -93,7 +78,6 @@ export default function ProgressScreen() {
       },
     ]);
 
-  const daysLogged = week.filter((d) => d.kcal > 0).length;
   const first = weights[0];
   const last = weights[weights.length - 1];
   const change = first && last && weights.length > 1 ? toDisplay(last.kg) - toDisplay(first.kg) : null;
@@ -124,10 +108,8 @@ export default function ProgressScreen() {
         </Card>
       </View>
 
-      <SectionTitle>Calories · last 7 days</SectionTitle>
-      <Card>
-        {week.length > 0 && <WeekCaloriesChart days={week} target={profile?.targets.kcal ?? null} />}
-      </Card>
+      <SectionTitle>Calories</SectionTitle>
+      <WeekCard />
 
       <SectionTitle>Weight</SectionTitle>
       <Card>

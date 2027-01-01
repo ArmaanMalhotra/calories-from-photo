@@ -2,34 +2,12 @@
 import { BackupError, mealsCsv, otherCsv, readBackup, weightsCsv, writeBackup } from './backup';
 import { dayKey } from './dates';
 import { addBackup, compareBackup, getEverything, updateExtras, type WebDb } from './db.web';
+import { giveFile } from './give-file';
 import type { FoundInBackup } from './save-files';
 
 export const canSaveFiles = true;
 
 const MAX_MB = 500;
-
-/** Hands a file to the person: the share sheet on phones (Files, Drive, email…), a download elsewhere. False if they backed out. */
-async function giveFile(parts: BlobPart[], name: string, type: string): Promise<boolean> {
-  const file = new File(parts, name, { type });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return true;
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return false;
-      // Some browsers refuse to share this kind of file, or took too long to get here: download it instead.
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-  return true;
-}
 
 const toDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {

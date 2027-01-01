@@ -227,9 +227,11 @@ export async function getDailyTotals(db: WebDb, from: string, to: string): Promi
   const byDay = new Map<string, DayTotal>();
   for (const m of db.state.meals) {
     if (m.day < from || m.day > to) continue;
-    const t = byDay.get(m.day) ?? { day: m.day, kcal: 0, protein: 0, meals: 0 };
+    const t = byDay.get(m.day) ?? { day: m.day, kcal: 0, protein: 0, carbs: 0, fat: 0, meals: 0 };
     t.kcal += m.kcal;
     t.protein += m.protein;
+    t.carbs += m.carbs;
+    t.fat += m.fat;
     t.meals += 1;
     byDay.set(m.day, t);
   }

@@ -126,7 +126,16 @@ function barPath(x: number, y: number, w: number, h: number, r: number) {
   return `M${x},${y + h} L${x},${y + rr} Q${x},${y} ${x + rr},${y} L${x + w - rr},${y} Q${x + w},${y} ${x + w},${y + rr} L${x + w},${y + h} Z`;
 }
 
-export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal: number }[]; target: number | null }) {
+export function WeekCaloriesChart({
+  days,
+  target,
+  caption,
+}: {
+  days: { day: string; kcal: number }[];
+  target: number | null;
+  /** Shown above the bars until one is touched. */
+  caption: string;
+}) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   const max = Math.max((target ?? 1600) * 1.25, ...days.map((d) => d.kcal));
@@ -138,22 +147,18 @@ export function WeekCaloriesChart({ days, target }: { days: { day: string; kcal:
   const xs = days.map((_, i) => PAD.left + slot * i + slot / 2);
   const touch = useTouchIndex(xs);
   const sel = touch.selected;
-  const logged = days.filter((d) => d.kcal > 0);
-  const avg = logged.length ? logged.reduce((a, d) => a + d.kcal, 0) / logged.length : 0;
 
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessible
-      accessibilityLabel={`Calories for the last ${days.length} days: ${days
+      accessibilityLabel={`Calories for ${days.length} days: ${days
         .map((d) => `${shortDay(d.day)} ${Math.round(d.kcal)}`)
         .join(', ')}${target ? `. Target ${Math.round(target)}` : ''}.`}>
       <ThemedText type="small" themeColor="textSecondary" style={{ minHeight: 20 }}>
         {sel != null && days[sel]
           ? `${shortDay(days[sel].day)}: ${Math.round(days[sel].kcal).toLocaleString()} kcal`
-          : logged.length
-            ? `Average ${Math.round(avg).toLocaleString()} kcal on ${logged.length} logged day${logged.length === 1 ? '' : 's'}`
-            : 'Nothing logged this week yet'}
+          : caption}
       </ThemedText>
       {width > 0 && (
         <View {...touch.responder}>

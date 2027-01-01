@@ -57,7 +57,7 @@ test('nothing is covered by anything else, on any screen', async ({ page }) => {
   await clear('progress');
   await tab(page, 'Settings').click();
   await clear('settings');
-  for (const inner of ['onboarding', 'barcode', 'food']) {
+  for (const inner of ['onboarding', 'barcode', 'food', 'share']) {
     await page.goto(inner);
     await clear(inner);
   }
