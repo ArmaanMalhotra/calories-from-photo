@@ -7,7 +7,7 @@ import type { Profile, Targets } from './goals';
 import { dayKey } from './dates';
 import { withDefaults, type Extras } from './extras';
 import type { LastAmounts, PastMeal } from './my-foods';
-import { kcalRange, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
+import { kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
 
 export const DB_NAME = 'calai.db';
 const DB_VERSION = 3;
@@ -198,6 +198,8 @@ export async function saveMeal(
   db: SQLiteDatabase,
   meal: { id?: number; name: string; items: MealItem[]; photoUri?: string | null; eatenAt?: Date; provider?: string }
 ): Promise<number> {
+  const problem = mealProblem(meal.items);
+  if (problem?.stop) throw new Error(problem.text);
   const totals = roundMacros(totalMacros(meal.items));
   const range = kcalRange(meal.items);
   const eatenAt = meal.eatenAt ?? new Date();
@@ -351,6 +353,11 @@ export async function getLogSize(db: SQLiteDatabase): Promise<{ meals: number; f
 
 /** SQLite reports a failed save where it happens, so there is never one to announce later. */
 export const getStorageProblem = (_db: SQLiteDatabase): 'blocked' | 'failed' | null => null;
+
+/** A meal saved before there were limits whose calories can't be right, if there is one. */
+export async function getImpossibleMeal(db: SQLiteDatabase): Promise<{ id: number; name: string; kcal: number } | null> {
+  return (await db.getFirstAsync<{ id: number; name: string; kcal: number }>('SELECT id, name, kcal FROM meals WHERE kcal > ? LIMIT 1', MAX_KCAL)) ?? null;
+}
 
 /** Names and times of meals since a day, for "log again" suggestions. */
 export async function getPastMeals(db: SQLiteDatabase, from: string): Promise<PastMeal[]> {

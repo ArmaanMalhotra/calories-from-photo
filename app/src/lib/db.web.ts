@@ -12,7 +12,7 @@ import type { BackupMeal, ReadResult } from './backup';
 import type { DayTotal, Meal, MealSummary, StoredProfile, WeightEntry } from './db';
 import { emptyExtras, withDefaults, type Extras } from './extras';
 import type { LastAmounts, PastMeal } from './my-foods';
-import { kcalRange, roundMacros, totalMacros, type MealItem } from './nutrition';
+import { kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type MealItem } from './nutrition';
 
 export { addDays, computeStreak, dayKey, eatenAtFor } from './dates';
 
@@ -159,6 +159,8 @@ export async function saveMeal(
   db: WebDb,
   meal: { id?: number; name: string; items: MealItem[]; photoUri?: string | null; eatenAt?: Date; provider?: string }
 ): Promise<number> {
+  const problem = mealProblem(meal.items);
+  if (problem?.stop) throw new Error(problem.text);
   const totals = roundMacros(totalMacros(meal.items));
   const range = kcalRange(meal.items);
   const items = clone(meal.items);
@@ -285,6 +287,12 @@ export async function getLogSize(db: WebDb): Promise<{ meals: number; firstDay?:
 }
 
 export const getStorageProblem = (db: WebDb): StorageProblem => db.problem;
+
+/** A meal saved before there were limits whose calories can't be right, if there is one. */
+export async function getImpossibleMeal(db: WebDb): Promise<{ id: number; name: string; kcal: number } | null> {
+  const m = db.state.meals.find((x) => x.kcal > MAX_KCAL);
+  return m ? { id: m.id, name: m.name, kcal: m.kcal } : null;
+}
 
 /** Every food eaten on a day. */
 export async function getDayItems(db: WebDb, day: string): Promise<MealItem[]> {

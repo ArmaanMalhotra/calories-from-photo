@@ -49,6 +49,12 @@ function oneServing(name: string, grams: number | null, t: { kcal: number; prote
   };
 }
 
+/** Calories someone typed or a food we don't know, with nothing else known about it. */
+export const justCalories = (name: string, kcal: number): MealItem => ({
+  ...oneServing(name, null, { kcal, protein: 0, carbs: 0, fat: 0 }, undefined, 'the calories you typed'),
+  note: 'Only the calories are known, not the protein, carbs or fat.',
+});
+
 export function makeFood(id: string, f: FoodForm): MyFood {
   return { id, kind: 'food', name: f.name, items: [oneServing(f.name, f.grams, f, f.more, 'numbers you entered')] };
 }
@@ -197,6 +203,8 @@ export function withLastAmount(items: MealItem[], last: LastAmounts): MealItem[]
   return [{ ...i, grams, note: LAST_TIME }];
 }
 export const LAST_TIME = 'The amount you had last time.';
+/** On a food read from a photo, until someone says how much there was. */
+export const PHOTO_NOTE = 'A usual serving. The photo can’t show how much there was.';
 
 /** A search result that starts from last time's amount. */
 export function withUsualAmount(hit: FoodHit, last: LastAmounts): FoodHit {

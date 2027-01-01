@@ -47,7 +47,7 @@ The first row is every photo put through the website itself. It is lower for two
 - **The gain is in naming foods, not calories.** On the Nutrition5k plates, the foods the recogniser named or offered held 62% of the calories, against 61% the old way: what it newly finds there is mostly light, such as vegetables. In the app it was 58%.
 - **Foods aren't added automatically.** When we tried it on the tuning plates, 15% to 41% of the added foods were wrong, depending on how cautious it was. A wrong food in your log is worse than one more tap.
 - **Single dishes are about the same.** With the 115 photos above put through the app itself, the first suggestion was right on 105, as in the table. When the second look finished, the main food had changed on a few and was right on 103.
-- **It takes longer.** About 0.9 seconds for the main food and 4.6 more for the rest, with two running at once on an Apple-silicon Mac. You can carry on, or save, meanwhile. If the first look was a toss-up, the main food can change when the second look finishes, unless you have already changed something.
+- **It takes longer.** About 0.9 seconds for the main food and 4.6 more for the rest, with two running at once on an Apple-silicon Mac. You can carry on meanwhile. If the first look was a toss-up, the main food can change when the second look finishes, so saving waits for it unless you have already chosen or changed something.
 
 How it was done: the number and size of the parts, how they are combined and the cut-off were chosen on 80 other Nutrition5k plates (56% to 72% of foods), then fixed. The held-out plates were first scored outside the browser with up to six offers; the recogniser's rows come from the shipped worker in Chromium, where weak offers are hidden, and the app's from the built website in Chromium. Nutrition5k lists its foods and weights; we matched those names to ours. The Commons plates were labelled by eye by an AI assistant before the recogniser saw them. Gravy, on two of those plates, isn't a food the app knows and counts as missed. Every plate is in [accuracy-plates.csv](accuracy-plates.csv).
 
@@ -57,14 +57,14 @@ The sections above are about naming foods. This one is about the number you end 
 
 | If you… | Typical (median) error | Within 20% | Right answer inside the "likely" range |
 |---|---|---|---|
-| save the first suggestion as it is | 219 kcal (77%) | 2 of 64 | 8 of 64 |
-| keep only the right foods it named or offered, at the amounts it starts with | 230 kcal (69%) | 8 of 64 | 20 of 64 |
-| also add the foods it missed, at the amounts it starts with | 131 kcal (42%) | 14 of 64 | 37 of 64 |
+| save the first suggestion as it is | 219 kcal (77%) | 2 of 64 | no range is shown |
+| keep only the right foods it named or offered, at the amounts it starts with | 230 kcal (69%) | 8 of 64 | 26 of 64 |
+| also add the foods it missed, at the amounts it starts with | 131 kcal (42%) | 14 of 64 | 47 of 64 |
 | do that and set the real weights | **50 kcal (13%)** | 38 of 64 | 51 of 64 |
 
 - **On a mixed plate, don't save the first suggestion alone.** It is one food, and these plates hold two to five. It was too low on 58 of the 64, counting 8 where it spotted no food as zero.
 - **The amount matters most.** With every weight set, the food data itself is close. Without, the app starts from what US adults typically eat, which says little about one plate. Simply answering "299 kcal" every time would have had a smaller typical error here (110 kcal) than the app at its starting amounts.
-- **The "likely" range is too narrow for mixed plates,** because it can't know about foods that aren't in the list.
+- **The "likely" range is now as wide as the error we measured.** It was a guess before, and too narrow. We set it on the 80 tuning plates so that it held for four in five with every food named, then counted on these 64: 47 at the starting amounts and 51 with real weights. It still can't know about a food nobody added, so while there are other foods to confirm the app says "Only roast turkey counted" and gives no range. An earlier version of this page also said 51 for real weights, which was wrong: the app showed a narrower range then, and the count for it was 32.
 - **These are buffet plates** with small amounts of several things, photographed from above. A single dish, such as a burger or a bowl of pasta, should do better, but that hasn't been measured.
 
 How it was done: each photo went through the built website in Chromium, and the other rows were worked out with the app's own code from the foods it showed. These are the same plates as the held-out test of [mixed plates](#mixed-plates), so they had been seen once; nothing was adjusted to this calorie result. Ingredients that don't show, such as oil and dressing, hold 16% of the plates' calories and count against the app in every row. Every plate is in [accuracy-calories.csv](accuracy-calories.csv).

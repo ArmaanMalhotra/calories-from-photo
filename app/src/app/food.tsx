@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FoodRow, SearchBox } from '@/components/food-search';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, Notice } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
@@ -13,7 +13,8 @@ import { answer, describeMeal, type Question } from '@/lib/describe';
 import { setDraft } from '@/lib/draft';
 import { commonFoods, commonHit, findFoods, type FoodHit } from '@/lib/foods';
 import { findMine, itemAmount, myFoodHit, withUsualAmount } from '@/lib/my-foods';
-import { itemMacros, type MealItem } from '@/lib/nutrition';
+import { itemMacros, mealProblem, type MealItem } from '@/lib/nutrition';
+import { isSugarFree, plainWords } from '@/lib/plain-words';
 import { PROVIDERS } from '@/lib/ai/providers';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
 
@@ -32,7 +33,18 @@ export default function FoodScreen() {
   const text = q.trim();
   const { mine, last } = useMyFoods();
   const own = useMemo(() => (text ? findMine(mine, text) : mine.slice(0, 5).map(myFoodHit)), [text, mine]);
-  const results = useMemo(() => (text ? findFoods(text, 25).map((h) => withUsualAmount(h, last)) : []), [text, last]);
+  const noSugar = useMemo(() => plainWords(text.toLowerCase()).includes('nosugar'), [text]);
+  const results = useMemo(
+    () =>
+      text
+        ? findFoods(text, noSugar ? 100 : 25)
+            // Someone avoiding sugar shouldn't have to spot which of these has it.
+            .filter((h) => !noSugar || isSugarFree(h.name))
+            .slice(0, 25)
+            .map((h) => withUsualAmount(h, last))
+        : [],
+    [text, last, noSugar]
+  );
   const popular = useMemo(() => commonFoods().filter((c) => POPULAR.includes(c.name)).map((c) => withUsualAmount(commonHit(c), last)), [last]);
   const [choice, setChoice] = useState<{ text: string; option: Question['options'][number] } | null>(null);
   const read = useMemo(() => describeMeal(text), [text]);
@@ -41,7 +53,11 @@ export default function FoodScreen() {
   const described = question && chosen ? answer(read, chosen) : read;
   const waiting = !!question && !chosen;
   // A plain food name is a search; amounts or several foods make it a description.
-  const isDescription = described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third)\s/i.test(text) || !!question || !results.length);
+  const spelledOut = noSugar || /\b(no|without|w\/o|hold|minus|free|diet|calories?|k?cals?|kj)\b/i.test(text);
+  const isDescription =
+    !!described.problem ||
+    (described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third)\s/i.test(text) || !!question || spelledOut || !results.length));
+  const problem = described.problem ? { stop: true, text: described.problem } : waiting ? null : mealProblem(described.items);
 
   const params = day ? { day } : {};
   const review = (items: MealItem[]) => {
@@ -132,13 +148,20 @@ export default function FoodScreen() {
                 Not found: {described.unknown.join(', ')}. You can add it on the next screen.
               </ThemedText>
             )}
-            <Button title={waiting ? 'Choose a size to continue' : `Review · ${kcal} kcal`} disabled={waiting} onPress={() => review(described.items)} />
+            {described.notes?.map((n) => (
+              <ThemedText key={n} type="small" themeColor="warning">
+                {n}
+              </ThemedText>
+            ))}
+            {problem && <Notice tone={problem.stop ? 'danger' : 'warning'}>{problem.text}</Notice>}
+            {!problem?.stop && <Button title={waiting ? 'Choose a size to continue' : `Review · ${kcal} kcal`} disabled={waiting} onPress={() => review(described.items)} />}
           </Card>
         )}
 
         {text && settings?.online ? <Button title={`Ask ${PROVIDERS[settings.provider].shortName} instead`} variant="secondary" onPress={askAi} /> : null}
 
-        {text && results.length > 0 ? list(results) : null}
+        {/* Results for "toast without butter" are foods with butter in the name. */}
+        {text && results.length > 0 && (noSugar || !spelledOut || !isDescription) ? list(results) : null}
         {text && !results.length && !described.items.length && !own.length ? (
           <View style={{ gap: Spacing.three, marginTop: Spacing.four }}>
             <ThemedText themeColor="textSecondary" style={{ textAlign: 'center' }}>

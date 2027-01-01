@@ -5,12 +5,12 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { MealEditor, MealTotals, type AlsoSeen } from '@/components/meal-editor';
-import { Button } from '@/components/ui';
+import { MealEditor, type AlsoSeen } from '@/components/meal-editor';
+import { Button, Notice } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { CommonFood } from '@/lib/foods';
-import { roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
+import { mealProblem, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
 import { pressedState } from '@/lib/pressed';
 
 export function MealReview({
@@ -22,6 +22,8 @@ export function MealReview({
   onItems,
   suggestions,
   also,
+  onNothingElse,
+  wait,
   children,
   below,
   saveTitle,
@@ -38,6 +40,10 @@ export function MealReview({
   onItems: (items: MealItem[]) => void;
   suggestions?: CommonFood[];
   also?: AlsoSeen;
+  /** Says the offers in `also` weren't there. */
+  onNothingElse?: () => void;
+  /** Why it can't be saved just yet, in place of the button's words. */
+  wait?: string;
   /** Shown between the name and the totals, e.g. "Is this it?" */
   children?: ReactNode;
   /** Shown under the foods. */
@@ -52,6 +58,7 @@ export function MealReview({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const kcal = roundMacros(totalMacros(items)).kcal;
+  const problem = mealProblem(items);
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
@@ -78,13 +85,17 @@ export function MealReview({
             )}
           </View>
           {children}
-          <MealTotals items={items} />
-          <MealEditor items={items} onChange={onItems} suggestions={suggestions} also={also} />
+          <MealEditor items={items} onChange={onItems} suggestions={suggestions} also={also} onNothingElse={onNothingElse} />
           {below}
         </View>
       </ScrollView>
       <View style={[styles.footer, { backgroundColor: theme.background, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
-        <Button title={items.length ? `${saveTitle} · ${kcal} kcal` : saveTitle} onPress={onSave} loading={saving} disabled={!items.length} style={styles.save} />
+        {problem && (
+          <View style={styles.save}>
+            <Notice tone={problem.stop ? 'danger' : 'warning'}>{problem.text}</Notice>
+          </View>
+        )}
+        <Button title={wait ?? (items.length ? `${saveTitle} · ${kcal} kcal` : saveTitle)} onPress={onSave} loading={saving} disabled={!items.length || !!wait || problem?.stop} style={styles.save} />
       </View>
     </View>
   );
@@ -97,6 +108,6 @@ const styles = StyleSheet.create({
   overPhoto: { marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: Spacing.four - 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   name: { flex: 1, fontSize: 24, fontWeight: 700, padding: 0, minWidth: 0 },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two + 4, paddingHorizontal: Spacing.three },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two + 4, paddingHorizontal: Spacing.three, gap: Spacing.two },
   save: { width: '100%', maxWidth: MaxContentWidth - 32, alignSelf: 'center' },
 });
