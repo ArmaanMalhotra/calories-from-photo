@@ -3,7 +3,7 @@
  * have often. All three are kept as ready-to-log items, so logging one works like any other food.
  */
 import { describeAmount, fraction, foodById, typicalGrams, type FoodHit, type Portion } from './foods';
-import { itemMacros, totalMacros, type MealItem, type MoreNutrients } from './nutrition';
+import { CALORIES_ONLY, caloriesOnly, itemMacros, macrosKnown, totalMacros, type MealItem, type MoreNutrients } from './nutrition';
 
 export type MyFoodKind = 'food' | 'recipe' | 'meal';
 
@@ -24,36 +24,36 @@ export interface FoodForm {
   name: string;
   /** Per serving. */
   kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
+  /** All three null: not known. */
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
   grams: number | null;
   more?: MoreNutrients;
 }
 
 const per100 = (perServing: number, grams: number) => (perServing / grams) * 100;
 
-function oneServing(name: string, grams: number | null, t: { kcal: number; protein: number; carbs: number; fat: number }, more: MoreNutrients | undefined, sourceLabel: string): MealItem {
+function oneServing(name: string, grams: number | null, t: { kcal: number; protein: number | null; carbs: number | null; fat: number | null }, more: MoreNutrients | undefined, sourceLabel: string): MealItem {
   const g = grams ?? UNKNOWN_GRAMS;
   const scaled = more && (Object.fromEntries(Object.entries(more).map(([k, v]) => [k, per100(v, g)])) as MoreNutrients);
   return {
     name,
     grams: g,
-    per100: { kcal: per100(t.kcal, g), protein: per100(t.protein, g), carbs: per100(t.carbs, g), fat: per100(t.fat, g) },
+    per100: { kcal: per100(t.kcal, g), protein: per100(t.protein ?? 0, g), carbs: per100(t.carbs ?? 0, g), fat: per100(t.fat ?? 0, g) },
     source: 'mine',
     sourceLabel,
     confidence: 'high',
     portions: [{ label: '1 serving', grams: g }],
+    ...(t.kcal > 0 && t.protein === null && t.carbs === null && t.fat === null ? { note: CALORIES_ONLY } : null),
     ...(grams ? null : { noWeight: true }),
     ...(scaled && Object.keys(scaled).length ? { more: scaled } : null),
   };
 }
 
 /** Calories someone typed or a food we don't know, with nothing else known about it. */
-export const justCalories = (name: string, kcal: number): MealItem => ({
-  ...oneServing(name, null, { kcal, protein: 0, carbs: 0, fat: 0 }, undefined, 'the calories you typed'),
-  note: 'Only the calories are known, not the protein, carbs or fat.',
-});
+export const justCalories = (name: string, kcal: number): MealItem =>
+  oneServing(name, null, { kcal, protein: null, carbs: null, fat: null }, undefined, 'the calories you typed');
 
 export function makeFood(id: string, f: FoodForm): MyFood {
   return { id, kind: 'food', name: f.name, items: [oneServing(f.name, f.grams, f, f.more, 'numbers you entered')] };
@@ -65,14 +65,16 @@ export function toForm(food: MyFood): FoodForm {
   const m = itemMacros(i);
   const r = (n: number) => Math.round(n * 10) / 10;
   const more = i.more && (Object.fromEntries(Object.entries(i.more).map(([k, v]) => [k, r((v * i.grams) / 100)])) as MoreNutrients);
-  return { name: food.name, kcal: r(m.kcal), protein: r(m.protein), carbs: r(m.carbs), fat: r(m.fat), grams: i.noWeight ? null : i.grams, more };
+  const gram = (n: number) => (i.note === CALORIES_ONLY ? null : r(n));
+  return { name: food.name, kcal: r(m.kcal), protein: gram(m.protein), carbs: gram(m.carbs), fat: gram(m.fat), grams: i.noWeight ? null : i.grams, more };
 }
 
 export function makeRecipe(id: string, name: string, items: MealItem[], servings: number): MyFood {
   const t = totalMacros(items);
   const n = Math.max(1, servings);
   const more = totalMore(items);
-  const each = { kcal: t.kcal / n, protein: t.protein / n, carbs: t.carbs / n, fat: t.fat / n };
+  const { none } = macrosKnown({ kcal: t.kcal, kcalOnly: caloriesOnly(items) });
+  const each = { kcal: t.kcal / n, protein: none ? null : t.protein / n, carbs: none ? null : t.carbs / n, fat: none ? null : t.fat / n };
   const moreEach = Object.fromEntries(Object.entries(more).map(([k, v]) => [k, v / n])) as MoreNutrients;
   // Cooking changes the weight, so a serving is a share of the pot rather than a number of grams.
   const item = oneServing(name, null, each, moreEach, 'your recipe');
@@ -80,7 +82,7 @@ export function makeRecipe(id: string, name: string, items: MealItem[], servings
 }
 
 export function makeMeal(id: string, name: string, items: MealItem[]): MyFood {
-  return { id, kind: 'meal', name, items: items.map(({ guess: _g, aiPer100: _a, ...i }) => i) };
+  return { id, kind: 'meal', name, items: items.map(({ guess: _g, aiPer100: _a, maybeAlso: _m, ...i }) => i) };
 }
 
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;

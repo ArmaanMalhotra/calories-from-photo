@@ -22,7 +22,7 @@ import { addDays, computeStreak, dayKey, getDayItems, getExtras, getLoggedDays, 
 import { useDb } from '@/lib/db-provider';
 import { emptyExtras, type Extras } from '@/lib/extras';
 import { defaultUnits } from '@/lib/goals';
-import type { MealItem } from '@/lib/nutrition';
+import { macrosKnown, type MealItem } from '@/lib/nutrition';
 
 /** On the web the + sits in the tab bar; native tab bars can't hold it, so there it floats. */
 const docked = Platform.OS === 'web';
@@ -71,12 +71,13 @@ export default function TodayScreen() {
   const ready = meals?.day === day;
   const list = ready ? meals.list : [];
   const totals = list.reduce(
-    (a, m) => ({ kcal: a.kcal + m.kcal, protein: a.protein + m.protein, carbs: a.carbs + m.carbs, fat: a.fat + m.fat }),
-    { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+    (a, m) => ({ kcal: a.kcal + m.kcal, protein: a.protein + m.protein, carbs: a.carbs + m.carbs, fat: a.fat + m.fat, kcalOnly: a.kcalOnly + m.kcalOnly }),
+    { kcal: 0, protein: 0, carbs: 0, fat: 0, kcalOnly: 0 }
   );
   const range = list.length
     ? { low: Math.round(list.reduce((s, m) => s + m.kcalLow, 0)), high: Math.round(list.reduce((s, m) => s + m.kcalHigh, 0)) }
     : null;
+  const partly = list.filter((m) => m.partly).length;
   const streak = computeStreak(logged);
   const { track } = extras;
   const exercise = extras.exercise.filter((x) => x.day === day);
@@ -113,7 +114,7 @@ export default function TodayScreen() {
             <SamplePhotos />
           </Card>
         )}
-        <DaySummary compact={firstVisit} today={isToday} totals={totals} range={range} targets={profile?.targets ?? null} exercise={track.exercise && track.eatBack ? exercise.reduce((s, x) => s + x.kcal, 0) : 0} />
+        <DaySummary compact={firstVisit} today={isToday} totals={totals} range={range} partly={partly} targets={profile?.targets ?? null} exercise={track.exercise && track.eatBack ? exercise.reduce((s, x) => s + x.kcal, 0) : 0} />
         {!firstVisit && track.more && <MoreNutrientsCard items={items} />}
         {!firstVisit && track.water && (
           <WaterCard
@@ -167,7 +168,7 @@ function MealCard({ meal: m }: { meal: MealSummary }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${m.name}, ${Math.round(m.kcal)} calories. Open to edit.`}
+      accessibilityLabel={`${m.name}, ${Math.round(m.kcal)} calories${m.partly ? ', there may be more on the plate' : ''}. Open to edit.`}
       onPress={() => router.push({ pathname: '/meal/[id]', params: { id: String(m.id) } })}
       style={({ pressed }) => pressed && { opacity: 0.7 }}>
       <Card style={styles.meal}>
@@ -182,7 +183,16 @@ function MealCard({ meal: m }: { meal: MealSummary }) {
             </ThemedText>
           </View>
           <ThemedText style={{ fontSize: 18, fontWeight: 700 }}>{Math.round(m.kcal)} kcal</ThemedText>
-          <View style={{ flexDirection: 'row', gap: Spacing.three }}>
+          {m.partly && (
+            <ThemedText type="small" themeColor="warning" style={{ fontWeight: 600 }}>
+              There may be more on the plate
+            </ThemedText>
+          )}
+          {macrosKnown(m).none ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {macrosKnown(m).text}
+            </ThemedText>
+          ) : <View style={{ flexDirection: 'row', gap: Spacing.three }}>
             {macros.map((x) => (
               <View key={x.label} style={styles.macro}>
                 <View style={[styles.dot, { backgroundColor: x.color }]} />
@@ -191,7 +201,7 @@ function MealCard({ meal: m }: { meal: MealSummary }) {
                 </ThemedText>
               </View>
             ))}
-          </View>
+          </View>}
         </View>
       </Card>
     </Pressable>

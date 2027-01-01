@@ -12,7 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
 import { makeMeal, makeRecipe, newId, type MyFood } from '@/lib/my-foods';
-import { totalMacros, type MealItem } from '@/lib/nutrition';
+import { caloriesOnly, macrosKnown, totalMacros, type MealItem } from '@/lib/nutrition';
 
 type Kind = MyFood['kind'];
 const TITLE: Record<Kind, [string, string]> = { food: ['New food', 'Edit food'], recipe: ['New recipe', 'Edit recipe'], meal: ['New meal', 'Edit saved meal'] };
@@ -38,6 +38,7 @@ function ListForm({ old, kind }: { old?: MyFood; kind: 'recipe' | 'meal' }) {
   const [servings, setServings] = useState(old?.recipe?.servings ?? 4);
   const kept = items.filter((i) => i.grams > 0);
   const total = totalMacros(kept);
+  const known = macrosKnown({ kcal: total.kcal, kcalOnly: caloriesOnly(kept) });
   const n = kind === 'recipe' ? servings : 1;
   const make = () => (kind === 'recipe' ? makeRecipe(old?.id ?? newId(), name.trim(), kept, servings) : makeMeal(old?.id ?? newId(), name.trim(), kept));
   const step = (d: number) => setServings((s) => Math.min(50, Math.max(1, s + d)));
@@ -66,7 +67,7 @@ function ListForm({ old, kind }: { old?: MyFood; kind: 'recipe' | 'meal' }) {
             {Math.round(total.kcal / n)} kcal{kind === 'recipe' ? ' per serving' : ''}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Protein {Math.round(total.protein / n)} g · Carbs {Math.round(total.carbs / n)} g · Fat {Math.round(total.fat / n)} g
+            {known.none ? known.text : `Protein ${Math.round(total.protein / n)} g · Carbs ${Math.round(total.carbs / n)} g · Fat ${Math.round(total.fat / n)} g`}
           </ThemedText>
         </Card>
       )}

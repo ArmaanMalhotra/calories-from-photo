@@ -67,6 +67,9 @@ const SIZES: Record<string, 'small' | 'medium' | 'large'> = { small: 'small', li
 const BREAKS = new Set(['and', 'with', 'plus', 'then', 'on', 'in', 'topped', '&', 'w', 'over', 'n', 'alongside', 'served']);
 const FILLER = new Set(['of', 'the', 'some', 'my', 'i', 'had', 'ate', 'for', 'breakfast', 'lunch', 'dinner', 'snack', 'side', 'x', 'about', 'around', 'fresh', 'homemade', 'plain', 'very', 'today', 'drank', 'just', 'also', 'it', 'was', 'leftover', 'cooked', 'a', 'bit', 'whole', 'entire', 'full', 'extra', 'hot', 'got', 'subway', 'size', 'sized', 'inch', 'inche', 'in', 'um', 'like', 'maybe', 'another', 'made', 'we', 'me', 'split', 'shared', 'please', 'to', 'at', 'drink', 'steamed', 'sliced', 'good', 'nice', 'usual', 'morning', 'afternoon', 'evening', 'night', 'yesterday', 'lot', 'rest', 'lol', 'jus', 'brekkie', 'brekky', 'supper', 'order', 'ordered', 'grabbed', 'off', 'friend', 'wife', 'husband', 'im', 'ive', 'only', 'bite', 'all', 'think', 'probably', 'roughly', 'approx', 'ish', 'sharing', 'single', 'serve', 'meal', 'salted', 'unsalted', 'roasted', 'toasted', 'baked', 'creamy', 'style', 'this', 'that', 'so', 'then']);
 
+/** "Lunch 650 kcal" keeps its name. */
+const MEAL_WORD = /^(breakfast|brunch|lunch|dinner|supper|snack)$/;
+
 interface Entry {
   tokens: string[];
   food: CommonFood;
@@ -394,7 +397,7 @@ export function describeMeal(text: string): Described {
   const flush = () => {
     if (amount.kcal && !amount.extra.length) {
       if (last) setCalories(last.at, amount.kcal, items[last.at].name);
-      else items.push(justCalories('Quick add', amount.kcal));
+      else items.push(justCalories(sentence(raw.find((w) => MEAL_WORD.test(w)) ?? 'Quick add'), amount.kcal));
       amount = none();
     }
     const alone = !amount.extra.length && (amount.count != null || amount.measure || amount.whole);

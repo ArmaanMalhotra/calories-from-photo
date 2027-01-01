@@ -12,11 +12,12 @@ import type { BackupMeal, ReadResult } from './backup';
 import type { DayTotal, Meal, MealSummary, StoredProfile, WeightEntry } from './db';
 import { emptyExtras, withDefaults, type Extras } from './extras';
 import { unchecked, type LastAmounts, type PastMeal } from './my-foods';
-import { kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type MealItem } from './nutrition';
+import { caloriesOnly, kcalRange, MAX_KCAL, maybeAlsoOf, mealProblem, roundMacros, totalMacros, type MealItem } from './nutrition';
 
 export { addDays, computeStreak, dayKey, eatenAtFor } from './dates';
 
-export interface StoredMeal extends Meal {
+/** What's worked out from the foods isn't stored. */
+export interface StoredMeal extends Omit<Meal, 'kcalOnly' | 'partly'> {
   provider: string | null;
   createdAt: string;
 }
@@ -127,6 +128,8 @@ async function toSummary(db: WebDb, m: StoredMeal): Promise<MealSummary> {
     fat: m.fat,
     kcalLow: m.kcalLow,
     kcalHigh: m.kcalHigh,
+    kcalOnly: caloriesOnly(m.items),
+    partly: !!maybeAlsoOf(m.items),
   };
 }
 
@@ -152,7 +155,7 @@ export async function getMeal(db: WebDb, id: number): Promise<Meal | null> {
   const m = db.state.meals.find((x) => x.id === id);
   if (!m) return null;
   const { provider: _p, createdAt: _c, ...meal } = clone(m);
-  return { ...meal, photoUri: await db.photo(meal.photoUri) };
+  return { ...meal, photoUri: await db.photo(meal.photoUri), kcalOnly: caloriesOnly(meal.items), partly: !!maybeAlsoOf(meal.items) };
 }
 
 export async function saveMeal(
@@ -229,12 +232,14 @@ export async function getDailyTotals(db: WebDb, from: string, to: string): Promi
   const byDay = new Map<string, DayTotal>();
   for (const m of db.state.meals) {
     if (m.day < from || m.day > to) continue;
-    const t = byDay.get(m.day) ?? { day: m.day, kcal: 0, protein: 0, carbs: 0, fat: 0, meals: 0 };
+    const t = byDay.get(m.day) ?? { day: m.day, kcal: 0, protein: 0, carbs: 0, fat: 0, meals: 0, kcalOnly: 0, partly: 0 };
     t.kcal += m.kcal;
     t.protein += m.protein;
     t.carbs += m.carbs;
     t.fat += m.fat;
     t.meals += 1;
+    t.kcalOnly += caloriesOnly(m.items);
+    t.partly += maybeAlsoOf(m.items) ? 1 : 0;
     byDay.set(m.day, t);
   }
   return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));

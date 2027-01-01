@@ -51,7 +51,15 @@ export interface MealItem {
   guess?: boolean;
   /** The dish this is part of, e.g. "Avocado toast" for its bread and avocado. */
   dish?: string;
+  /**
+   * The photo may show more than was counted, and nobody has said yet: the names of the foods it seemed to show.
+   * Kept on a meal's first food, so the meal still says so later.
+   */
+  maybeAlso?: string[];
 }
+
+/** The note on anything whose protein, carbs and fat aren't known. Their zeros are never shown as amounts. */
+export const CALORIES_ONLY = 'Only the calories are known, not the protein, carbs or fat.';
 
 export const ZERO: Macros = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
@@ -76,6 +84,26 @@ export function itemMacros(item: Pick<MealItem, 'grams' | 'per100'>): Macros {
     fat: item.per100.fat * f,
   };
 }
+
+/** How many of these calories come from foods whose protein, carbs and fat aren't known. */
+export const caloriesOnly = (items: Pick<MealItem, 'grams' | 'per100' | 'note'>[]): number =>
+  Math.round(items.reduce((sum, i) => sum + (i.note === CALORIES_ONLY ? itemMacros(i).kcal : 0), 0));
+
+/** What to say about protein, carbs and fat when some or all of them aren't known. */
+export function macrosKnown(t: { kcal: number; kcalOnly: number }): { all: boolean; none: boolean; text: string } {
+  const none = t.kcalOnly > 0 && t.kcalOnly >= Math.round(t.kcal) - 1;
+  return { all: t.kcalOnly <= 0, none, text: none ? 'Protein, carbs and fat not known' : t.kcalOnly > 0 ? `Protein, carbs and fat leave out ${Math.round(t.kcalOnly).toLocaleString()} kcal where they aren’t known.` : '' };
+}
+
+/** Marks a meal as possibly showing more than was counted, or (with null) as complete. */
+export const withMaybeAlso = (items: MealItem[], names: string[] | null): MealItem[] =>
+  items.map(({ maybeAlso: _, ...i }, at) => (names && at === 0 ? { ...i, maybeAlso: names } : i));
+
+/** The unanswered foods of a meal, or null when it's complete. */
+export const maybeAlsoOf = (items: Pick<MealItem, 'maybeAlso'>[]): string[] | null => {
+  const open = items.filter((i) => i.maybeAlso);
+  return open.length ? open.flatMap((i) => i.maybeAlso!) : null;
+};
 
 export function addMacros(a: Macros, b: Macros): Macros {
   return { kcal: a.kcal + b.kcal, protein: a.protein + b.protein, carbs: a.carbs + b.carbs, fat: a.fat + b.fat };

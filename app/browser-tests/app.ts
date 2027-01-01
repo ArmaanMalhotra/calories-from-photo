@@ -47,3 +47,12 @@ export async function agree(page: Page) {
   await expect(yes.or(page.getByText(/Setting up photo|Looking at your meal|closest match/i)).first()).toBeVisible();
   if (await yes.isVisible()) await yes.click();
 }
+
+/** Saves a photographed meal; when the photo seems to show more, says that was everything. */
+export async function savePhoto(page: Page) {
+  await button(page, /^Save ·/).click();
+  const yes = button(page, /^Yes, save/);
+  await expect(yes.or(tab(page, 'Today'))).toBeVisible({ timeout: 60_000 });
+  if (await yes.isVisible()) await yes.click();
+  await expect(tab(page, 'Today')).toBeVisible();
+}

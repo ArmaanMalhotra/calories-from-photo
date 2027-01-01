@@ -1,6 +1,6 @@
 /** The result screen: photo on top, totals, foods to adjust, and one Save button that's always in reach. */
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,6 +25,7 @@ export function MealReview({
   also,
   onNothingElse,
   wait,
+  ask,
   onRealMeal,
   children,
   below,
@@ -48,6 +49,8 @@ export function MealReview({
   onRealMeal?: () => void;
   /** Why it can't be saved just yet, in place of the button's words. */
   wait?: string;
+  /** A question to answer before it's saved, in place of the button. */
+  ask?: { text: string; yes: string; onYes: () => void; no: string; onNo: () => void };
   /** Shown between the name and the totals, e.g. "Is this it?" */
   children?: ReactNode;
   /** Shown under the foods. */
@@ -63,9 +66,10 @@ export function MealReview({
   const insets = useSafeAreaInsets();
   const kcal = roundMacros(totalMacros(items)).kcal;
   const problem = mealProblem(items);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         {photoUri ? <Image source={{ uri: photoUri }} style={styles.photo} contentFit={photoFit} accessibilityLabel="Your meal photo" /> : null}
         <View style={[styles.sheet, { backgroundColor: theme.background }, photoUri ? styles.overPhoto : null]}>
           <View style={styles.nameRow}>
@@ -105,6 +109,20 @@ export function MealReview({
               This is an example, so it isn’t added to your day.
             </ThemedText>
             <Button title="Log your own meal" onPress={onRealMeal} />
+          </View>
+        ) : ask && !problem?.stop ? (
+          <View style={[styles.save, { gap: Spacing.two }]} accessibilityLiveRegion="polite">
+            <ThemedText style={{ fontWeight: 600, textAlign: 'center' }}>{ask.text}</ThemedText>
+            <Button title={ask.yes} onPress={ask.onYes} loading={saving} />
+            <Button
+              title={ask.no}
+              variant="secondary"
+              onPress={() => {
+                ask.onNo();
+                // The foods to add are near the top.
+                scroll.current?.scrollTo({ y: 0 });
+              }}
+            />
           </View>
         ) : <Button title={wait ?? (items.length ? `${saveTitle} · ${kcal} kcal` : saveTitle)} onPress={onSave} loading={saving} disabled={!items.length || !!wait || problem?.stop} style={styles.save} />}
       </View>

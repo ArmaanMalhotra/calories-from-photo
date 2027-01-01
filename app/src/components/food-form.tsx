@@ -117,7 +117,7 @@ export function FoodForm({ old, suggestedName, label, top, bottom, onChecked }: 
   const make = () => {
     const extra: MoreNutrients = {};
     for (const k of ['fiber', 'sugar', 'sodiumMg'] as const) if (parse(v[k]) !== null) extra[k] = n(k);
-    return makeFood(old?.id ?? newId(), { name: name.trim(), kcal, protein: n('protein'), carbs: n('carbs'), fat: n('fat'), grams, more: extra });
+    return makeFood(old?.id ?? newId(), { name: name.trim(), kcal, ...(parse(v.protein) === null && parse(v.carbs) === null && parse(v.fat) === null ? { protein: null, carbs: null, fat: null } : { protein: n('protein'), carbs: n('carbs'), fat: n('fat') }), grams, more: extra });
   };
   const field = (k: keyof typeof v, label: string, placeholder: string) => (
     <Field label={label} value={v[k]} onChangeText={set(k)} keyboardType="decimal-pad" placeholder={placeholder} maxLength={6} />

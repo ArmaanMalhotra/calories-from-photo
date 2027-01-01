@@ -13,7 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { addDays, dayKey, getDailyTotals, getPastMeals } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { canSharePicture } from '@/lib/share-picture';
-import { changeFrom, mayShareCalories, oftenLogged, prettyDay, summariseWeek, type WeekSummary } from '@/lib/week';
+import { changeFrom, mayShareCalories, oftenLogged, prettyDay, summariseWeek, weekNotes, type WeekSummary } from '@/lib/week';
 
 const NAMES = { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' } as const;
 
@@ -45,6 +45,7 @@ export function WeekCard() {
   // Comparing weeks and counting days on target are left out for the same people as calories in pictures.
   const compare = mayShareCalories(profile);
   const facts = [
+    ...weekNotes(week),
     compare && change != null
       ? Math.abs(change) < 50
         ? 'About the same calories a day as the week before.'
@@ -78,11 +79,11 @@ export function WeekCard() {
         <View style={styles.macros}>
           {(['protein', 'carbs', 'fat'] as const).map((m) => (
             <View key={m} style={{ flex: 1 }}>
-              <ThemedText style={styles.value}>{a[m]} g</ThemedText>
+              <ThemedText style={styles.value}>{a.macros ? `${a.macros[m]} g` : '–'}</ThemedText>
               <View style={styles.name}>
                 <View style={[styles.dot, { backgroundColor: theme[m] }]} />
                 <ThemedText type="small" themeColor="textSecondary">
-                  {NAMES[m]}
+                  {NAMES[m]}{a.macros ? '' : ' not known'}
                 </ThemedText>
               </View>
             </View>

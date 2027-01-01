@@ -7,7 +7,7 @@ import type { Profile, Targets } from './goals';
 import { dayKey } from './dates';
 import { withDefaults, type Extras } from './extras';
 import { unchecked, type LastAmounts, type PastMeal } from './my-foods';
-import { kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type Confidence, type Macros, type MealItem } from './nutrition';
+import { CALORIES_ONLY, kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type Confidence, type Macros, type MealItem } from './nutrition';
 
 export const DB_NAME = 'calai.db';
 const DB_VERSION = 3;
@@ -143,11 +143,19 @@ export interface MealSummary extends Macros {
   photoUri: string | null;
   kcalLow: number;
   kcalHigh: number;
+  /** How many of the calories are from foods whose protein, carbs and fat aren't known. */
+  kcalOnly: number;
+  /** The photo may show more than was counted. */
+  partly: boolean;
 }
 
 export interface Meal extends MealSummary {
   items: MealItem[];
 }
+
+const KCAL_ONLY = `(SELECT COALESCE(SUM(i.grams * i.kcal_per100 / 100), 0) FROM meal_items i WHERE i.meal_id = m.id AND i.note = '${CALORIES_ONLY}')`;
+const SUMMARY = `m.*, ${KCAL_ONLY} AS kcal_only,
+  EXISTS (SELECT 1 FROM meal_items i WHERE i.meal_id = m.id AND i.extra LIKE '%"maybeAlso":[%') AS partly`;
 
 function toSummary(r: any): MealSummary {
   return {
@@ -162,16 +170,18 @@ function toSummary(r: any): MealSummary {
     fat: r.fat,
     kcalLow: r.kcal_low,
     kcalHigh: r.kcal_high,
+    kcalOnly: Math.round(r.kcal_only),
+    partly: !!r.partly,
   };
 }
 
 export async function getMealsForDay(db: SQLiteDatabase, day: string): Promise<MealSummary[]> {
-  const rows = await db.getAllAsync<any>('SELECT * FROM meals WHERE day = ? ORDER BY eaten_at ASC', day);
+  const rows = await db.getAllAsync<any>(`SELECT ${SUMMARY} FROM meals m WHERE m.day = ? ORDER BY m.eaten_at ASC`, day);
   return rows.map(toSummary);
 }
 
 export async function getMeal(db: SQLiteDatabase, id: number): Promise<Meal | null> {
-  const r = await db.getFirstAsync<any>('SELECT * FROM meals WHERE id = ?', id);
+  const r = await db.getFirstAsync<any>(`SELECT ${SUMMARY} FROM meals m WHERE m.id = ?`, id);
   if (!r) return null;
   const items = await db.getAllAsync<any>('SELECT * FROM meal_items WHERE meal_id = ? ORDER BY id', id);
   return {
@@ -231,7 +241,9 @@ export async function saveMeal(
         id!, it.name, it.grams, it.per100.kcal, it.per100.protein, it.per100.carbs, it.per100.fat,
         it.source, it.usdaId ?? null, it.usdaName ?? it.sourceLabel ?? null, it.usdaSearch ?? null, it.confidence,
         it.note ?? null, it.isHiddenFat ? 1 : 0,
-        it.portions || it.more || it.noWeight || it.dish ? JSON.stringify({ portions: it.portions, more: it.more, noWeight: it.noWeight, dish: it.dish }) : null
+        it.portions || it.more || it.noWeight || it.dish || it.maybeAlso
+          ? JSON.stringify({ portions: it.portions, more: it.more, noWeight: it.noWeight, dish: it.dish, maybeAlso: it.maybeAlso })
+          : null
       );
     }
   });
@@ -255,7 +267,7 @@ export async function deleteMeal(db: SQLiteDatabase, id: number): Promise<string
 /** Most recent distinct meals (by name), for one-tap "log again". */
 export async function getRecentMeals(db: SQLiteDatabase, limit = 12): Promise<MealSummary[]> {
   const rows = await db.getAllAsync<any>(
-    `SELECT m.* FROM meals m
+    `SELECT ${SUMMARY} FROM meals m
      JOIN (SELECT name, MAX(eaten_at) AS last FROM meals GROUP BY name) r
        ON m.name = r.name AND m.eaten_at = r.last
      GROUP BY m.name
@@ -282,13 +294,17 @@ export interface DayTotal {
   carbs: number;
   fat: number;
   meals: number;
+  /** How many of the calories are from foods whose protein, carbs and fat aren't known. */
+  kcalOnly: number;
+  /** How many meals may show more than was counted. */
+  partly: number;
 }
 
 /** Per-day calorie totals between two YYYY-MM-DD days (inclusive). Days with no meals are omitted. */
 export async function getDailyTotals(db: SQLiteDatabase, from: string, to: string): Promise<DayTotal[]> {
   return db.getAllAsync<DayTotal>(
-    `SELECT day, SUM(kcal) AS kcal, SUM(protein) AS protein, SUM(carbs) AS carbs, SUM(fat) AS fat, COUNT(*) AS meals
-     FROM meals WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day`,
+    `SELECT day, SUM(kcal) AS kcal, SUM(protein) AS protein, SUM(carbs) AS carbs, SUM(fat) AS fat, COUNT(*) AS meals, SUM(kcal_only) AS kcalOnly, SUM(partly) AS partly
+     FROM (SELECT ${SUMMARY} FROM meals m) WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day`,
     from,
     to
   );

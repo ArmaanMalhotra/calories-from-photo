@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import type { Macros } from '@/lib/nutrition';
+import { macrosKnown, type Macros } from '@/lib/nutrition';
 import type { Targets } from '@/lib/goals';
 
 /** A ring that fills clockwise. Decorative: the numbers beside it carry the meaning. */
@@ -42,12 +42,14 @@ export function Ring({ value, target, color, size, stroke, children }: { value: 
 }
 
 /** The day at a glance. Without goals it counts up; with goals it counts down. */
-export function DaySummary({ totals, range, targets, compact, today = true, exercise = 0 }: { compact?: boolean; /** False for other days. */ today?: boolean; /** Calories to add to the target. */ exercise?: number; totals: Macros; range: { low: number; high: number } | null; targets: Targets | null }) {
+export function DaySummary({ totals, range, targets, compact, today = true, exercise = 0, partly = 0 }: { /** Meals whose photo may show more than was counted, so no range would be right. */ partly?: number; compact?: boolean; /** False for other days. */ today?: boolean; /** Calories to add to the target. */ exercise?: number; totals: Macros & { kcalOnly: number }; range: { low: number; high: number } | null; targets: Targets | null }) {
   const theme = useTheme();
   const small = useWindowDimensions().width < 360;
   const goal = targets ? targets.kcal + exercise : 0;
   const left = targets ? Math.round(goal - totals.kcal) : 0;
   const over = left < 0;
+  const known = macrosKnown(totals);
+  const likely = partly ? `There may be more on ${partly === 1 ? 'one plate' : `${partly} plates`}` : range ? `Likely ${range.low}–${range.high}` : '';
   const macros = [
     { key: 'protein', label: 'Protein', color: theme.protein },
     { key: 'carbs', label: 'Carbs', color: theme.carbs },
@@ -61,7 +63,7 @@ export function DaySummary({ totals, range, targets, compact, today = true, exer
           <ThemedText style={[styles.big, small && { fontSize: 42, lineHeight: 48 }]}>{Math.abs(targets ? left : Math.round(totals.kcal))}</ThemedText>
           <ThemedText style={{ fontWeight: 600 }}>{targets ? (over ? 'calories over' : 'calories left') : today ? 'calories today' : 'calories'}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {targets ? `${Math.round(totals.kcal)} of ${targets.kcal}${exercise ? ` + ${exercise}` : ''} eaten${range ? `\nLikely ${range.low}–${range.high}` : ''}` : range ? `Likely ${range.low}–${range.high}` : today ? 'Nothing logged yet' : 'Nothing logged'}
+            {targets ? `${Math.round(totals.kcal)} of ${targets.kcal}${exercise ? ` + ${exercise}` : ''} eaten${likely ? `\n${likely}` : ''}` : likely ? likely : today ? 'Nothing logged yet' : 'Nothing logged'}
           </ThemedText>
         </View>
         {targets ? (
@@ -84,12 +86,12 @@ export function DaySummary({ totals, range, targets, compact, today = true, exer
           return (
             <Card key={m.key} style={styles.macro}>
               <ThemedText style={styles.grams}>
-                {targets ? Math.abs(rest) : eaten}
-                <ThemedText style={{ fontSize: 15, fontWeight: 600 }}> g</ThemedText>
+                {known.none ? '–' : targets ? Math.abs(rest) : eaten}
+                {!known.none && <ThemedText style={{ fontSize: 15, fontWeight: 600 }}> g</ThemedText>}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {m.label}
-                {targets ? (rest < 0 ? ' over' : ' left') : ''}
+                {known.none ? ' not known' : targets ? (rest < 0 ? ' over' : ' left') : ''}
               </ThemedText>
               <View style={{ alignItems: 'center', marginTop: Spacing.two }}>
                 <Ring value={targets ? eaten : share} target={targets?.[m.key] ?? totals.kcal} color={m.color} size={56} stroke={6}>
@@ -100,6 +102,11 @@ export function DaySummary({ totals, range, targets, compact, today = true, exer
           );
         })}
       </View>}
+      {!compact && !known.all && !known.none && (
+        <ThemedText type="small" themeColor="textSecondary">
+          {known.text}
+        </ThemedText>
+      )}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { agree, button, expect, tab, test, upload } from './app';
+import { agree, button, expect, savePhoto, tab, test, upload } from './app';
 
 const offlineReady = (page: Page) => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 
@@ -16,7 +16,7 @@ test('works without a connection after the first visit, photos included', async 
   await expect(page.getByText('Log your first meal')).toBeVisible();
   await upload(page, 'pad-thai');
   await expect(page.getByText(/closest match/i).first()).toBeVisible({ timeout: 60_000 });
-  await button(page, /^Save/).click();
+  await savePhoto(page);
   await expect(button(page, /^Pad Thai, .*Open to edit/)).toBeVisible();
   await page.goto('settings'); // an inner address, opened directly
   await expect(page.getByText(/Works without a connection/)).toBeVisible();

@@ -2,6 +2,7 @@
 import { addDays } from './dates';
 import type { DayTotal } from './db';
 import type { PastMeal } from './my-foods';
+import { macrosKnown } from './nutrition';
 
 export interface WeekSummary {
   /** Every day of the week in order; days with nothing logged have 0 kcal and 0 meals. */
@@ -10,7 +11,11 @@ export interface WeekSummary {
   /** Averages over the days that count: logged days, leaving today out (it isn't over) unless it is all there is. */
   counted: number;
   leftOutToday: boolean;
-  average: { kcal: number; protein: number; carbs: number; fat: number } | null;
+  average: { kcal: number; macros: { protein: number; carbs: number; fat: number } | null } | null;
+  /** Days the average protein, carbs and fat are from: those where they're known for everything eaten. */
+  macroDays: number;
+  /** Meals in the average whose photo may show more than was counted. */
+  partly: number;
   /** Counted days within a tenth of the target, either side. */
   near: number | null;
 }
@@ -35,15 +40,27 @@ export function summariseWeek(totals: DayTotal[], end: string, today: string, ta
   const logged = week.flatMap((d) => byDay.get(d) ?? []);
   const finished = logged.filter((t) => t.day !== today);
   const counted = finished.length ? finished : logged;
-  const mean = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => Math.round(counted.reduce((a, t) => a + t[k], 0) / counted.length);
+  const known = counted.filter((t) => macrosKnown(t).all);
+  const mean = (k: 'kcal' | 'protein' | 'carbs' | 'fat', from = known) => Math.round(from.reduce((a, t) => a + t[k], 0) / from.length);
   return {
     days: week.map((day) => ({ day, kcal: byDay.get(day)?.kcal ?? 0, meals: byDay.get(day)?.meals ?? 0 })),
     logged: logged.length,
     counted: counted.length,
     leftOutToday: counted.length < logged.length,
-    average: counted.length ? { kcal: mean('kcal'), protein: mean('protein'), carbs: mean('carbs'), fat: mean('fat') } : null,
+    average: counted.length ? { kcal: mean('kcal', counted), macros: known.length ? { protein: mean('protein'), carbs: mean('carbs'), fat: mean('fat') } : null } : null,
+    macroDays: known.length,
+    partly: counted.reduce((a, t) => a + t.partly, 0),
     near: target && counted.length ? counted.filter((t) => Math.abs(t.kcal - target) <= target / 10).length : null,
   };
+}
+
+/** Anything to know about the averages: days left out of them, or plates that may not be counted in full. */
+export function weekNotes(w: WeekSummary): string[] {
+  if (!w.average) return [];
+  return [
+    w.average.macros && w.macroDays < w.counted ? `Protein, carbs and fat are from the ${w.macroDays} of ${w.counted} days where they’re known.` : null,
+    w.partly ? `${w.partly === 1 ? 'One meal' : `${w.partly} meals`} may have more on the plate than was counted.` : null,
+  ].filter((n) => n !== null);
 }
 
 /** Difference in average calories from the week before; null unless both weeks have at least three days to go on. */

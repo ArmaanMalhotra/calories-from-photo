@@ -15,14 +15,14 @@ import { besideGrams, foodById, measurePortion, portionChoices, sizesFor, sizeSo
 import { itemAmount, LAST_TIME, PHOTO_NOTE, unchecked } from '@/lib/my-foods';
 import { shared } from '@/lib/shared-plate';
 import { pressedState } from '@/lib/pressed';
-import { itemMacros, kcalRange, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
+import { CALORIES_ONLY, caloriesOnly, itemMacros, kcalRange, macrosKnown, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
 
 /** Calories large, macros beside them, and the honest range underneath. */
 function MealTotals({ items, partly }: { items: MealItem[]; /** There may be more on the plate, so a range would mislead. */ partly: boolean }) {
   const theme = useTheme();
   const t = roundMacros(totalMacros(items));
   const r = kcalRange(items);
-  const first = items[0]?.dish ?? items[0]?.name;
+  const known = macrosKnown({ kcal: t.kcal, kcalOnly: caloriesOnly(items) });
   const macros = [
     { label: 'Protein', grams: t.protein, color: theme.protein },
     { label: 'Carbs', grams: t.carbs, color: theme.carbs },
@@ -45,7 +45,7 @@ function MealTotals({ items, partly }: { items: MealItem[]; /** There may be mor
         {t.kcal > 0 && partly ? (
           <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
             <ThemedText type="small" themeColor="warning" style={{ fontWeight: 600, textAlign: 'right' }}>
-              {items.every((i) => (i.dish ?? i.name) === first) ? `Only ${first.toLowerCase()} counted` : `${items.length} foods counted`}
+              {countedSoFar(items)} counted
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'right' }}>
               There may be more
@@ -71,12 +71,23 @@ function MealTotals({ items, partly }: { items: MealItem[]; /** There may be mor
                 {m.label}
               </ThemedText>
             </View>
-            <ThemedText style={{ fontSize: 20, fontWeight: 700 }}>{m.grams} g</ThemedText>
+            <ThemedText style={{ fontSize: known.none ? 16 : 20, lineHeight: 24, fontWeight: 700 }}>{known.none ? 'Not known' : `${m.grams} g`}</ThemedText>
           </Card>
         ))}
       </View>
+      {!known.all && !known.none && (
+        <ThemedText type="small" themeColor="textSecondary">
+          {known.text}
+        </ThemedText>
+      )}
     </View>
   );
+}
+
+/** "Only roast turkey", "2 foods". */
+export function countedSoFar(items: MealItem[]): string {
+  const names = [...new Set(items.map((i) => i.dish ?? i.name))];
+  return names.length === 1 ? `Only ${names[0].toLowerCase()}` : `${names.length} foods`;
 }
 
 function sourceText(item: MealItem): string {
@@ -253,7 +264,7 @@ function ItemRow({
               accessibilityLabel={`${item.name} in grams`}
             />}
             <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>
-              {item.noWeight ? '' : 'grams · '}P {m.protein} · C {m.carbs} · F {m.fat}
+              {item.note === CALORIES_ONLY ? '' : `${item.noWeight ? '' : 'grams · '}P ${m.protein} · C ${m.carbs} · F ${m.fat}`}
             </ThemedText>
           </View>
           {item.note ? (
@@ -291,14 +302,17 @@ function ItemRow({
   );
 }
 
-/** Other foods the photo seems to show, to add with one tap; 'looking' while that's being worked out. */
+/**
+ * Other foods the photo seems to show, to add with one tap; 'looking' while that's being worked out.
+ * While there is a list, even an empty one, nobody has said whether that was everything.
+ */
 export type AlsoSeen = 'looking' | { name: string; items: () => MealItem[] }[];
 
 export function MealEditor({
   items,
   onChange,
   suggestions,
-  also = [],
+  also,
   onNothingElse,
 }: {
   items: MealItem[];
@@ -333,13 +347,13 @@ export function MealEditor({
     onChange(items.filter((_, i) => i !== idx));
   };
 
-  const offers = also === 'looking' ? [] : also;
+  const offers = also === 'looking' ? undefined : also;
   const together = shared(items);
   return (
     <>
-      {offers.length > 0 && (
+      {offers && (
         <Card style={{ gap: Spacing.two + 2 }}>
-          <ThemedText style={{ fontWeight: 600 }}>Is any of this there too?</ThemedText>
+          <ThemedText style={{ fontWeight: 600 }}>{offers.length ? 'Is any of this there too?' : 'Was there anything else?'}</ThemedText>
           <View style={styles.chips}>
             {offers.map((food) => (
               <Chip key={food.name} label={food.name} plus onPress={() => add(food.items())} />
@@ -348,7 +362,7 @@ export function MealEditor({
           </View>
         </Card>
       )}
-      <MealTotals items={items} partly={also === 'looking' || offers.length > 0} />
+      <MealTotals items={items} partly={!!also} />
       <Card style={{ gap: 0, paddingVertical: Spacing.one }}>
       {items.map((it, i) => (
         <View key={keys[i] ?? `extra-${i}`} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>

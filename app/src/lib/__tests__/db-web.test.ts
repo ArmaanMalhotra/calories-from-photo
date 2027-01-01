@@ -72,7 +72,7 @@ describe('web database', () => {
     await web.saveMeal(db, { name: 'B', items: [item('x', 100, 300)], eatenAt: new Date(2026, 11, 19, 19) });
     await web.saveMeal(db, { name: 'C', items: [item('x', 100, 200)], eatenAt: new Date(2026, 11, 15, 9) });
     expect(await web.getDailyTotals(db, '2026-12-16', '2026-12-20')).toEqual([
-      { day: '2026-12-19', kcal: 800, protein: 20, carbs: expect.any(Number), fat: expect.any(Number), meals: 2 },
+      { day: '2026-12-19', kcal: 800, protein: 20, carbs: expect.any(Number), fat: expect.any(Number), meals: 2, kcalOnly: 0, partly: 0 },
     ]);
     expect(await web.getLoggedDays(db)).toEqual(['2026-12-19', '2026-12-15']);
     await web.deleteMeal(db, a);

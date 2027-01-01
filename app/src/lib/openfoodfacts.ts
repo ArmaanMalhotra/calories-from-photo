@@ -13,6 +13,8 @@ export interface PackagedFood {
   /** Grams (or ml) in one serving, if the product lists it. */
   servingGrams: number | null;
   servingLabel: string | null;
+  /** It lists calories but no protein, carbs or fat. */
+  caloriesOnly?: boolean;
   /** Total pack size in grams, if known. */
   packageGrams: number | null;
   imageUrl: string | null;
@@ -61,6 +63,7 @@ export function parseOffProduct(json: any, barcode: string): PackagedFood | null
       carbs: carbs ?? 0,
       fat: fat ?? 0,
     },
+    ...(protein == null && carbs == null && fat == null ? { caloriesOnly: true } : null),
     servingGrams: servingGrams && servingGrams > 0 ? servingGrams : null,
     servingLabel: p.serving_size ? String(p.serving_size) : null,
     packageGrams: num(p.product_quantity),
