@@ -303,6 +303,8 @@ export function describeMeal(text: string): Described {
     return w;
   };
   const put = (at: number, food: CommonFood, a: Amount, extra?: Partial<MealItem>, typed?: string) => {
+    // Weighed oats are weighed dry; "oats" alone is a bowl of porridge.
+    if (a.weight && raw[wordAt] === 'oats' && raw[wordAt - 1] !== 'overnight') food = commonFoods().find((c) => c.name === 'Dry oats') ?? food;
     a = weigh(food, a, /[^s]s$/.test(raw[wordAt] ?? ''));
     if (plantMilk) {
       const swap = withPlantMilk(food, plantMilk);

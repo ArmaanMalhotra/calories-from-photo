@@ -34,6 +34,8 @@ describe('a number in an unexpected place', () => {
     expect(grams('chicken 200g rice 150g broccoli 100')).toEqual([200, 150, 100]);
     expect(grams('oats 50g milk 200ml banana').slice(0, 2)).toEqual([50, 200]);
     expect(grams('rice 1 cup beans half cup')).toEqual([...grams('1 cup rice'), ...grams('half a cup of beans')]);
+    expect(read('50g oats').kcal).toBeGreaterThan(170); // dry, not as porridge
+    expect(read('overnight oats 300g').kcal).toBeLessThan(500);
     expect(grams('nuggets 20')).toEqual(grams('20 nuggets'));
     expect(grams('strawberries 150')).toEqual([150]);
     expect(grams('broccoli 100')).toEqual([100]);
