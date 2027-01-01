@@ -40,7 +40,7 @@ Fried egg | fried eggs, sunny side up egg | Egg, whole, fried, NS as to fat
 Boiled egg | boiled eggs, hard boiled egg, hard-boiled eggs, soft boiled egg | Egg, whole, boiled or poached
 Poached egg | poached eggs | Egg, whole, boiled or poached
 Egg | eggs | Egg, whole, cooked, NS as to cooking method | ~
-Omelette | omelet | Egg omelet or scrambled egg, NS as to fat:120 + Cheese, NFS:28
+Omelette | omelet, frittata | Egg omelet or scrambled egg, NS as to fat:120 + Cheese, NFS:28
 Eggs Benedict | egg benedict, eggs florentine, eggs royale | Egg, Benedict
 Bacon | bacon strips, bacon rashers | Bacon, NS as to type of meat, cooked
 Sausage | sausages, breakfast sausage, bratwurst, pork sausage, sausage link, sausage links, brat, chorizo, italian sausage | Sausage, NFS
@@ -50,14 +50,14 @@ Waffle | waffles | Waffle, NFS
 French toast |  | French toast, NFS
 Crepe | crêpe | Crepe, NFS
 Oatmeal | porridge, bowl of oatmeal | Oatmeal, NFS
-Cereal with milk | cereal, breakfast cereal, corn flakes, cornflakes, bowl of cereal, bowl of cereal with milk, cereal and milk, corn flakes with milk, cornflakes with milk, cheerios with milk | Cereal, ready-to-eat, NFS:35 + Milk, NFS:180
+Cereal with milk | cereal, cheerios, bran flakes, rice krispies, special k, frosted flakes, breakfast cereal, corn flakes, cornflakes, bowl of cereal, bowl of cereal with milk, cereal and milk, corn flakes with milk, cornflakes with milk, cheerios with milk | Cereal, ready-to-eat, NFS:35 + Milk, NFS:180
 Granola | muesli | Cereal, granola
 Yogurt | yoghurt | Yogurt, NS as to type of milk or flavor
 Greek yogurt | greek yoghurt, skyr, greek yoghurt | Yogurt, Greek, NS as to type of milk or flavor
 Yogurt parfait | yogurt with granola and berries, yogurt with fruit | Yogurt parfait, with fruit
 Breakfast burrito | breakfast wrap, egg burrito, breakfast taco | Tortilla, NFS:50 + Egg omelet or scrambled egg, NS as to fat:90 + Cheese, NFS:28
 Breakfast sandwich | | Egg sandwich on biscuit, with bacon and cheese
-Full English breakfast | cooked breakfast with eggs, sausage, bacon and beans | Egg, whole, fried, NS as to fat:50 + Bacon, NS as to type of meat, cooked:24 + Sausage, NFS:55 + Baked beans:125 + Bread, NS as to major flour, toasted:28
+Full English breakfast | cooked breakfast, fry up, full english, english breakfast | Egg, whole, fried, NS as to fat:50 + Bacon, NS as to type of meat, cooked:24 + Sausage, NFS:55 + Baked beans:125 + Bread, NS as to major flour, toasted:28
 Grits |  | Grits, NFS
 Congee | rice porridge, jook | Congee
 
@@ -100,7 +100,7 @@ Paella | seafood paella | Paella, NFS
 Biryani | chicken biryani, pilau | Biryani with chicken
 Quinoa | quinoa salad | Quinoa, NS as to fat
 Couscous |  | Couscous, plain, cooked
-Pasta with tomato sauce | pasta, spaghetti with tomato sauce, penne with tomato sauce, spaghetti marinara, penne, penne with marinara, pasta with marinara, marinara pasta, pasta marinara, rigatoni, linguine, penne marinara, pasta with red sauce | Pasta with tomato-based sauce, home recipe
+Pasta with tomato sauce | pasta, spaghetti, spaghetti with tomato sauce, penne with tomato sauce, spaghetti marinara, penne, penne with marinara, pasta with marinara, marinara pasta, pasta marinara, rigatoni, linguine, penne marinara, pasta with red sauce | Pasta with tomato-based sauce, home recipe
 Spaghetti bolognese | spaghetti with meat sauce, pasta bolognese, bolognese, spag bol, spaghetti bol | Pasta with tomato-based sauce and meat, home recipe
 Spaghetti and meatballs | spaghetti with meatballs | Pasta with tomato-based sauce and meat, home recipe
 Spaghetti carbonara | carbonara, pasta carbonara | Pasta with cream sauce and meat, home recipe
@@ -139,8 +139,8 @@ Roast duck | peking duck, duck | Duck, cooked, skin eaten
 
 # Beef, pork, lamb
 Steak | beef steak, grilled steak, ribeye, sirloin steak | Beef, steak, NFS
-Roast beef | sliced roast beef | Beef, roast
-Ground beef | minced beef, beef mince | Beef, ground
+Roast beef | beef, sliced roast beef | Beef, roast
+Ground beef | mince, minced beef, beef mince | Beef, ground
 Meatballs | meatball | Meatballs, NS as to type of meat, with sauce
 Meatloaf | meat loaf | Meat loaf, NS as to type of meat
 Beef stew | stew, goulash, beef bourguignon | Stew, NFS
@@ -168,7 +168,7 @@ Fish and chips | battered fish and fries | Fish, NS as to type, fried:150 + Pota
 Fried fish | breaded fish | Fish, NS as to type, fried
 Baked white fish | cod, tilapia, white fish fillet, grilled fish | Fish, NS as to type, baked or broiled
 Shrimp | prawns, prawn, cooked shrimp | Shrimp, NFS
-Fried shrimp | tempura shrimp, shrimp tempura, tempura | Shrimp, fried
+Fried shrimp | scampi, tempura shrimp, shrimp tempura, tempura | Shrimp, fried
 Shrimp cocktail |  | Shrimp cocktail
 Lobster | lobster tail | Lobster
 Crab | crab legs | Crab
@@ -288,7 +288,7 @@ Butternut squash | pumpkin, roasted squash | Winter squash, cooked, fat added
 Beets | beetroot, beet | Beets, NS as to form, cooked
 Cabbage | cooked cabbage, sauerkraut | Cabbage, green, cooked, no added fat
 Artichoke |  | Artichoke
-Roasted vegetables | grilled vegetables, mixed vegetables, ratatouille | Classic mixed vegetables, NS as to form, cooked
+Roasted vegetables | vegetables, veg, veggies, grilled vegetables, mixed vegetables, ratatouille | Classic mixed vegetables, NS as to form, cooked
 Olives | olive | Olives, NFS
 Pickles | pickle, gherkin | Pickles, NFS
 Seaweed | seaweed salad | Seaweed, raw
@@ -409,7 +409,7 @@ Olive oil | oil, cooking oil, vegetable oil | Olive oil | ~
 Ketchup | tomato ketchup | Ketchup
 Mayonnaise | mayo | Mayonnaise, regular | ~
 Mustard |  | Mustard | ~
-Ranch dressing | salad dressing, dressing | Ranch dressing | ~
+Ranch dressing | ranch, salad dressing, dressing | Ranch dressing | ~
 Vinaigrette | balsamic dressing, italian dressing | Italian dressing, made with vinegar and oil | ~
 Soy sauce |  | Soy sauce | ~
 Barbecue sauce | bbq sauce, bbq | Barbecue sauce | ~
@@ -541,7 +541,8 @@ Iced latte | iced vanilla latte | Coffee, Iced Latte | ~
 Mocha | caffe mocha, mocha latte, mocha coffee | Coffee, Cafe Mocha | ~
 Frappuccino | frappe, blended coffee, caramel frappuccino, frap, caramel frap | Frozen coffee drink | ~
 Vanilla latte | caramel latte, pumpkin spice latte, caramel macchiato, flavored latte, flavoured latte | Coffee, Latte, flavored | ~
-Coffee with cream and sugar | coffee with milk and sugar, coffee cream and sugar, coffee with sugar and cream, coffee with two sugars and cream, double double, regular coffee | Coffee, NS as to brewed or instant:360 + Cream, half and half:30 + Sugar, NFS:8 | ~
+Coffee with cream and sugar | coffee with milk and sugar, coffee cream and sugar, coffee with sugar and cream, coffee with two sugars and cream, double double | Coffee, NS as to brewed or instant:360 + Cream, half and half:30 + Sugar, NFS:8 | ~
+Coffee with cream | iced coffee with cream, coffee and cream | Coffee, NS as to brewed or instant:360 + Cream, half and half:30 | ~
 Tea with milk | tea and milk, builders tea, milky tea | Tea, hot, leaf, black:360 + Milk, NFS:30 | ~
 Sweet tea | sweetened iced tea | Tea, iced, brewed, black, pre-sweetened with sugar | ~
 Iced tea | unsweetened iced tea, unsweet tea | Tea, iced, brewed, black, unsweetened | ~
@@ -552,12 +553,14 @@ Tonic water | tonic | Water, tonic | ~
 Vodka soda | vodka and soda, gin and soda, gin soda, tequila soda, whiskey soda, whiskey and soda, vodka water | Vodka and soda | ~
 Egg whites | egg white | Egg, white, cooked, no added fat | ~
 Egg white omelette | egg white omelet, egg white scramble, scrambled egg whites | Egg white omelet, scrambled, or fried, NS as to fat | ~
-Iced coffee with cream and sugar | iced coffee with cream, iced coffee with sugar, iced coffee with milk and sugar, iced coffee cream and sugar | Coffee, brewed:360 + Cream, half and half:30 + Sugar, white, granulated or lump:8 | ~
+Iced coffee with cream and sugar | iced coffee with milk and sugar, iced coffee cream and sugar | Coffee, brewed:360 + Cream, half and half:30 + Sugar, white, granulated or lump:8 | ~
 Whiskey | whisky, vodka, rum, gin, tequila, bourbon | Vodka | ~
-Light beer | bud light, coors light, miller lite | Beer, light | ~
+Light beer | lite beer, bud light, coors light, miller lite | Beer, light | ~
 Hard seltzer | white claw | Hard seltzer | ~
 Coconut water |  | Coconut water, unsweetened | ~
 Chocolate milk |  | Chocolate milk, NFS | ~
+Semi-skimmed milk | semi skimmed milk, reduced fat milk | Milk, reduced fat (2%) | ~
+Low-fat milk | low fat milk | Milk, low fat (1%) | ~
 Skim milk | nonfat milk, fat free milk, skimmed milk | Milk, fat free (skim) | ~
 Whole milk |  | Milk, whole | ~
 Soy milk |  | Soy milk, sweetened | ~
@@ -629,7 +632,7 @@ Bacon sandwich | bacon roll, bacon butty, bacon sarnie | Bread, white:56 + Bacon
 Chicken shawarma | chicken gyro, chicken kebab, chicken doner | Gyro sandwich | ~
 Bacon cheeseburger | bacon burger | Cheeseburger, NFS:195 + Bacon, NS as to type of meat, cooked:16 | ~
 Turkey burger | chicken burger patty in a bun | Turkey or chicken burger, on white bun | ~
-Coffee with milk | white coffee, coffee and milk, iced coffee with milk, coffee with cream, coffee w milk, coffee with a splash of milk | Coffee, NS as to brewed or instant:360 + Milk, NFS:30 | ~
+Coffee with milk | white coffee, coffee and milk, iced coffee with milk, coffee w milk, coffee with a splash of milk | Coffee, NS as to brewed or instant:360 + Milk, NFS:30 | ~
 Chai latte | chai, masala chai, chai tea | Tea, hot, with milk | ~
 Vegetable spring rolls | veggie spring roll, vegetable spring roll, vegetable egg roll, veggie egg roll | Egg roll, meatless | ~
 Chicken fried steak | country fried steak | Beef, steak, country fried | ~
