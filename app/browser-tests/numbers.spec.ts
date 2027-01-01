@@ -9,6 +9,9 @@ test('numbers in odd places give sensible totals', async ({ page, look }) => {
   await expect(button(page, /^Save · 3\d\d kcal/)).toBeVisible();
   await box.fill('500 calories');
   await expect(button(page, 'Save · 500 kcal')).toBeVisible();
+  await box.fill('almond milk latte'); // one drink, not two, and not just the milk
+  await expect(button(page, /^Save · [12]\d\d kcal/)).toBeVisible();
+  await expect(page.getByText('Almond milk latte', { exact: true })).toBeVisible();
   await box.fill('50 lb of steak');
   await expect(page.getByText(/more than anyone eats in a day/)).toBeVisible();
   await expect(button(page, /save ·/i)).toBeHidden();

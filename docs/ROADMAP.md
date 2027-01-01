@@ -24,6 +24,12 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 
 ## Next
 - [ ] Built-in recognition in the iPhone app
+- [ ] Better starting amounts: on weighed plates they are [the biggest source of error](ACCURACY.md#calories-on-weighed-plates)
+- [ ] Say a meal out loud, and check the target against your own results. Both are built on the `voice` branch and wait for a try with real speech and real logs
+- [ ] Paste a recipe as text
+- [ ] More vitamins and minerals
+
+Left out on purpose: a fasting timer, which encourages eating less without a reason to, and anything that needs an account, such as groups and leaderboards.
 
 ## Foundation
 
@@ -102,7 +108,7 @@ The app hides this option until a real server address is set in `app/src/lib/ai/
 - [ ] App Store submission
 
 ## Known limitations
-- Portion size from a single photo is the hardest problem in this category. Every app, including Cal AI, misses by 20–40%, usually too low. The follow-up questions, ranges and easy editing are how we handle it.
+- Portion size from a single photo is the hardest problem in this category. On [weighed plates](ACCURACY.md#calories-on-weighed-plates) this app's starting amounts were typically 42% off. Asking how much there was, honest ranges and easy editing are how we handle it.
 - USDA SR Legacy data dates from 2018 and has few branded or restaurant items. Open Food Facts barcode lookup fills the packaged-food gap, but it's community data, so check it against the pack.
 - The new screens (barcode, label, log again, Progress) have passed type-checks, lint and unit tests, and the iOS bundle builds. They haven't been tried on a phone yet.
 - **The AI calls haven't yet been tested with a real key.** The request formats follow each provider's December 2026 docs and are covered by tests with faked network calls. The **Test** button in Settings confirms everything works end-to-end.

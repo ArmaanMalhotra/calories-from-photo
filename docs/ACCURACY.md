@@ -93,7 +93,7 @@ A photo of a nutrition label is read on the device. The app shows the calories, 
 | 74 labels never used while building it | Every number right |
 |---|---|
 | The reader with everything fixed, outside the browser | **60 of 74 (81%)** |
-| The same reader in the website, in Chromium | 58 of 74 (78%) |
+| The same reader in the website, in Chromium | **62 of 74 (84%)** |
 | US and Canadian "Nutrition Facts" (outside the browser) | 35 of 41 (85%) |
 | UK, Irish, Australian and New Zealand tables (outside the browser) | 25 of 33 (76%) |
 
@@ -103,7 +103,7 @@ A photo of a nutrition label is read on the device. The app shows the calories, 
 - **Fibre, sugar, salt and sodium aren't read yet.** You can type them in.
 - **It takes 3 to 12 seconds** in the website, with two running at once on a busy Apple-silicon Mac. It hasn't been timed on a phone.
 
-How it was done: 160 products with an English label photo were picked at random from [Open Food Facts](https://world.openfoodfacts.org), 90 sold in the US or Canada and 70 in the UK, Ireland, Australia or New Zealand, and split in half. The rules were written and adjusted on one half (64 of 72 usable labels right at the end). Before reading the other half, 6 of its 80 photos were left out by eye: two show no table, two have numbers cut off or hidden, and two aren't in English. The reader was then fixed and run once. Where its numbers matched the product's entry in Open Food Facts they were taken as right; every mismatch was settled by an AI assistant reading the photo. The website's run came after, with one small fix ("nil" now means 0) that one of these labels needed. Two other small fixes made since aren't counted. Every label is in [accuracy-labels.csv](accuracy-labels.csv).
+How it was done: 160 products with an English label photo were picked at random from [Open Food Facts](https://world.openfoodfacts.org), 90 sold in the US or Canada and 70 in the UK, Ireland, Australia or New Zealand, and split in half. The rules were written and adjusted on one half (64 of 72 usable labels right at the end). Before reading the other half, 6 of its 80 photos were left out by eye: two show no table, two have numbers cut off or hidden, and two aren't in English. The reader was then fixed and run once. Where its numbers matched the product's entry in Open Food Facts they were taken as right; every mismatch was settled by an AI assistant reading the photo. The website's run came after, with one small fix ("nil" now means 0) that one of these labels needed. It first scored 58. The website was squeezing label photos harder than intended, so we had it keep more detail and ran both halves again: the tuning half went from 60 to 62 of 72, this one from 58 to 62, and labels wrong with nothing looking off from 3 to 5 and from 5 to 5. These labels have now been read more than once, so 62 isn't a first-look result. Every label is in [accuracy-labels.csv](accuracy-labels.csv).
 
 ## Method
 

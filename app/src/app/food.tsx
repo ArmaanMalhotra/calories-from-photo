@@ -40,7 +40,8 @@ export default function FoodScreen() {
   const text = q.trim();
   const { mine, last } = useMyFoods();
   const own = useMemo(() => (text ? findMine(mine, text) : mine.slice(0, 5).map(myFoodHit)), [text, mine]);
-  const noSugar = useMemo(() => plainWords(text.toLowerCase()).includes('nosugar'), [text]);
+  const words = useMemo(() => plainWords(text.toLowerCase()), [text]);
+  const noSugar = words.includes('nosugar');
   const results = useMemo(
     () =>
       text
@@ -60,7 +61,7 @@ export default function FoodScreen() {
   const described = question && chosen ? answer(read, chosen) : read;
   const waiting = !!question && !chosen;
   // A plain food name is a search; amounts or several foods make it a description.
-  const spelledOut = noSugar || /\b(no|without|w\/o|hold|minus|free|diet|calories?|k?cals?|kj)\b/i.test(text);
+  const spelledOut = noSugar || words.includes('nondairy') || /\b(no|without|w\/o|hold|minus|free|diet|calories?|k?cals?|kj)\b/i.test(text);
   const isDescription =
     !!described.problem ||
     (described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third|small|medium|large|big|pint|glass|cup|bowl|slice)\s/i.test(text) || !!question || spelledOut || !results.length));

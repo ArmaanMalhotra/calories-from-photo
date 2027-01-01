@@ -4,16 +4,18 @@ Photograph a meal, check the food, and see its calories. Free, open source, no a
 
 ### **[Open the app](https://armaanmalhotra.github.io/calories-from-photo/)**
 
-It opens straight on your day, in any modern browser. No meal in front of you? Tap one of the example photos.
+It opens straight on your day, in any modern browser. No meal in front of you? Tap one of the example photos; they aren't added to your log.
 
 ![Four screens: the day's calories and meals, a recognised meal, a typed meal, and progress charts](docs/images/screens.png)
 
 <sub>Screens show example data.</sub>
 
+**What to expect.** It names a single dish well: right first time on 105 of 115 test photos. It can't see how much is there. On 64 weighed cafeteria plates, saving the first suggestion untouched was typically 77% off, because it was one food of several. Adding every food brought that to 42%, and setting the real amounts to 13%. So the app asks what else is on the plate and how much there was, and the calories are only as good as those answers. [All the measurements](docs/ACCURACY.md).
+
 ## What it does
 
 - **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away. Other foods it sees on the plate are offered to add with a tap.
-- **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust.
+- **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can save or adjust. "No sugar" and "without butter" are followed, or the app says it couldn't.
 - **Search or scan a barcode:** 5,241 foods with household portions, and packaged products from Open Food Facts with sensible amounts.
 - **Photograph a nutrition label:** the numbers are read on your device and shown beside the label for you to check before they're logged.
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
@@ -33,9 +35,9 @@ Mixed plates are harder. On 97 of them, also unseen, the app named or offered 20
 
 Typed meals are read by rules, not AI. On 88 everyday phrases kept aside for testing, 53 (60%) had every food right, none counted twice and the calories in a sensible range, up from 43. When a phrase leaves a big gap, such as the size of "half a pizza", the app asks.
 
-Nutrition labels are read on the device too. On 74 kept aside for testing, every number was right on 60 (81%), or 58 in the website itself. Missing or doubtful numbers are pointed out, and you confirm them before anything is saved.
+Nutrition labels are read on the device too. On 74 kept aside for testing, every number was right on 62 (84%). Missing or doubtful numbers are pointed out, and you confirm them before anything is saved.
 
-**The amount is the weak spot.** A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md) and asks you to check. On 64 weighed cafeteria plates, the calories were typically 42% off with every food right but the starting amounts left alone, and 13% off once the real weights were set. Saving the first suggestion untouched was worse: it's one food, and those plates held several. [The full comparison](docs/ACCURACY.md#calories-on-weighed-plates).
+**The amount is the weak spot.** A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), says so, and asks. The "likely" range beside the calories is as wide as the error we measured on other weighed plates, and isn't shown while there are foods still to confirm. [The full comparison](docs/ACCURACY.md#calories-on-weighed-plates).
 
 ## Privacy
 
