@@ -126,7 +126,7 @@ describe('plates and bowls', () => {
     expect(padThai.grams).toBe(297);
     expect(describeAmount(food('Pad Thai'), 297)).toBe('1 plate');
     expect(describeAmount(food('Pad Thai'), 393)).toBe('Big plate');
-    expect(sizesFor(food('Pad Thai')).map((s) => `${s.label} ${s.grams}`)).toEqual(['Small 210', 'Plate 297', 'Big 393', 'Restaurant 604']);
+    expect(sizesFor(food('Pad Thai')).map((s) => `${s.label} ${s.grams}`)).toEqual(['A little 104', 'Small 210', 'Plate 297', 'Big 393', 'Restaurant 604']);
     expect(portionChoices(food('Pad Thai'))[0]).toEqual({ label: '1 cup', grams: 200 });
   });
   it('says where each size comes from', () => {

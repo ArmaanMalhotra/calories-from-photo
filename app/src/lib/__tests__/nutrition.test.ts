@@ -34,9 +34,9 @@ describe('nutrition maths', () => {
 
   it('gives a wider range for low-confidence items', () => {
     const r = kcalRange([rice, oil]);
-    // rice by weight −30% to +45% (182–377), oil −70% to +65% (26.5–145.9)
-    expect(r.low).toBeCloseTo(182 + 26.52, 1);
-    expect(r.high).toBeCloseTo(377 + 145.86, 1);
+    // rice by weight −30% to +45% (182–377), oil −65% to +90% (30.9–168.0)
+    expect(r.low).toBeCloseTo(182 + 30.94, 1);
+    expect(r.high).toBeCloseTo(377 + 167.96, 1);
     // numbers from a pack ±15%
     expect(kcalRange([{ ...rice, source: 'barcode' }]).high).toBeCloseTo(299, 1);
   });

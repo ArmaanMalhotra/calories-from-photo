@@ -11,7 +11,7 @@ import { dayKey } from './dates';
 import type { BackupMeal, ReadResult } from './backup';
 import type { DayTotal, Meal, MealSummary, StoredProfile, WeightEntry } from './db';
 import { emptyExtras, withDefaults, type Extras } from './extras';
-import type { LastAmounts, PastMeal } from './my-foods';
+import { unchecked, type LastAmounts, type PastMeal } from './my-foods';
 import { kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type MealItem } from './nutrition';
 
 export { addDays, computeStreak, dayKey, eatenAtFor } from './dates';
@@ -304,11 +304,11 @@ export async function getPastMeals(db: WebDb, from: string): Promise<PastMeal[]>
   return db.state.meals.filter((m) => m.day >= from).map(({ id, name, day, eatenAt, kcal }) => ({ id, name, day, eatenAt, kcal }));
 }
 
-/** The latest amount of each USDA food, over the last few months. */
+/** The latest amount of each USDA food, over the last few months. The app's own guesses don't count. */
 export async function getLastAmounts(db: WebDb, from: string): Promise<LastAmounts> {
   const out: LastAmounts = {};
   const meals = db.state.meals.filter((m) => m.day >= from).sort((a, b) => a.eatenAt.localeCompare(b.eatenAt));
-  for (const m of meals) for (const i of m.items) if (i.usdaId !== undefined && !i.dish && i.grams > 0) out[i.usdaId] = i.grams;
+  for (const m of meals) for (const i of m.items) if (i.usdaId !== undefined && !i.dish && i.grams > 0 && !unchecked(i)) out[i.usdaId] = i.grams;
   return out;
 }
 

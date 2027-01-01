@@ -20,6 +20,12 @@ The survey behind that database, *What We Eat in America* (part of NHANES, Augus
 
 "Small" and "Big" mark roughly the lowest and highest quarter. Foods with at least 30 sittings of their own, such as spaghetti with meat sauce, use their own figures. If USDA already assumes more, we keep its amount. Rice and plain pasta use every sitting, because they are usually sides.
 
+## Beside other foods
+
+People usually take less of a food when there are others on the plate. Once a photo's meal has two or more foods, each one starts from the middle amount US adults ate at sittings with other foods, less a tenth. Rice, for example, goes from 163 g to 147 g. It goes back if you remove the other food, and an amount you've chosen is never changed. Drinks and sauces don't count as another food. Typed meals aren't affected, because they already tend to come out low.
+
+The amounts come from the same survey, using half of its people so that the other half could check them. [How much this helps](ACCURACY.md#starting-amounts): a little.
+
 ## Restaurant
 
 USDA weighed servings from real restaurants for its SR Legacy database: 741 g for an order of lo mein, 554 g for spaghetti with meat sauce, 457 g for lasagna. **Restaurant** uses those weights. For pad thai, carbonara and Alfredo it uses a similar dish, and says so. A takeaway order often feeds more than one person.
@@ -34,12 +40,12 @@ A scanned product starts from the serving on its pack, when Open Food Facts has 
 
 ## Your own amounts
 
-Once you've logged a food, search and photo results start from the amount you had last time, and say so.
+Once you've logged a food, search and photo results start from the amount you had last time, and say so. A photo's starting amount that you never touched doesn't count as yours.
 
 ## Limits
 
 - People describe what they ate from memory, and tend to under-report.
 - The figures are for US adults and may not match your plate.
-- None of this has been checked against weighed meals photographed with the app.
+- On [weighed plates](ACCURACY.md#starting-amounts), the starting amounts were typically 37% off in calories with every food right.
 
-The scripts are [eating-portions.py](../app/scripts/foods/eating-portions.py) and [build-foods.py](../app/scripts/foods/build-foods.py); the restaurant weights are listed in [restaurant.txt](../app/scripts/foods/restaurant.txt).
+The scripts are [eating-portions.py](../app/scripts/foods/eating-portions.py), [beside-others.py](../app/scripts/foods/beside-others.py) and [build-foods.py](../app/scripts/foods/build-foods.py); the restaurant weights are listed in [restaurant.txt](../app/scripts/foods/restaurant.txt).

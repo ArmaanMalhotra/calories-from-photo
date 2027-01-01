@@ -206,6 +206,8 @@ export function withLastAmount(items: MealItem[], last: LastAmounts): MealItem[]
 export const LAST_TIME = 'The amount you had last time.';
 /** On a food read from a photo, until someone says how much there was. */
 export const PHOTO_NOTE = 'A usual serving. The photo can’t show how much there was.';
+/** Whether the amount is still the app's own guess at a food in a photo, which nobody has looked at. */
+export const unchecked = (i: Pick<MealItem, 'note' | 'confidence'>) => i.note === PHOTO_NOTE && i.confidence === 'low';
 
 /** A search result that starts from last time's amount. */
 export function withUsualAmount(hit: FoodHit, last: LastAmounts): FoodHit {

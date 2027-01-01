@@ -58,13 +58,13 @@ export const ZERO: Macros = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 /**
  * How far the truth can be below and above what's counted, as a fraction of the item's calories.
  * From 80 weighed plates with every food named, as what held for four plates in five: with "low", a usual serving
- * nobody has checked, the real calories were 27–165% of what was counted, and with the exact weights 73–147%. "medium", a count
+ * nobody has checked, the real calories were 37–189% of what was counted, and with the exact weights 73–147%. "medium", a count
  * or a chosen size, hasn't been measured and is given the same as a weight. "high" here is for numbers from a pack.
  */
 export const UNCERTAINTY: Record<Confidence, { below: number; above: number }> = {
   high: { below: 0.15, above: 0.15 },
   medium: { below: 0.3, above: 0.45 },
-  low: { below: 0.7, above: 0.65 },
+  low: { below: 0.65, above: 0.9 },
 };
 
 export function itemMacros(item: Pick<MealItem, 'grams' | 'per100'>): Macros {

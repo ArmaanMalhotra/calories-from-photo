@@ -10,7 +10,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 
 <sub>Screens show example data.</sub>
 
-**What to expect.** It names a single dish well: right first time on 105 of 115 test photos. It can't see how much is there. On 64 weighed cafeteria plates, saving the first suggestion untouched was typically 77% off, because it was one food of several. Adding every food brought that to 42%, and setting the real amounts to 13%. So the app asks what else is on the plate and how much there was, and the calories are only as good as those answers. [All the measurements](docs/ACCURACY.md).
+**What to expect.** It names a single dish well: right first time on 105 of 115 test photos. It can't see how much is there. On 64 weighed cafeteria plates, saving the first suggestion untouched was typically 77% off, because it was one food of several. Adding every food brought that to 42%, and setting the real amounts to 13%. The starting amounts have been lowered a little since, and were 37% off on 301 other plates. So the app asks what else is on the plate and how much there was, and the calories are only as good as those answers. [All the measurements](docs/ACCURACY.md).
 
 ## What it does
 
@@ -37,7 +37,7 @@ Typed meals are read by rules, not AI. On 88 everyday phrases kept aside for tes
 
 Nutrition labels are read on the device too. On 74 kept aside for testing, every number was right on 62 (84%). Missing or doubtful numbers are pointed out, and you confirm them before anything is saved.
 
-**The amount is the weak spot.** A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), says so, and asks. The "likely" range beside the calories is as wide as the error we measured on other weighed plates, and isn't shown while there are foods still to confirm. [The full comparison](docs/ACCURACY.md#calories-on-weighed-plates).
+**The amount is the weak spot.** A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), says so, and asks. Foods that share a plate start smaller, and **A little** to **Large** are one tap away. The "likely" range beside the calories is as wide as the error we measured on other weighed plates, and isn't shown while there are foods still to confirm. [The full comparison](docs/ACCURACY.md#calories-on-weighed-plates).
 
 ## Privacy
 
