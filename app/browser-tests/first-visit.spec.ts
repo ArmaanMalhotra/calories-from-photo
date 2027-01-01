@@ -10,9 +10,16 @@ test('from the link to a saved meal and a target, without an account', async ({ 
   await expect(page.getByText(/closest match/i).first()).toBeVisible({ timeout: 75_000 });
   await expect(page.getByRole('radio', { name: /cheeseburger/i }).first()).toBeVisible();
   await look('photo-review');
-  await button(page, /^Save/).click();
+  // An example is only shown: nothing is added to the day, and the button leads to a real meal.
+  await expect(page.getByText('This is an example, so it isn’t added to your day.')).toBeVisible();
+  await expect(button(page, /^Save/)).toBeHidden();
+  await button(page, 'Log your own meal').click();
+  await page.getByText('Search or describe').click();
+  await page.getByPlaceholder(/describe your meal/).fill('a banana');
+  await button(page, /^Save ·/).click();
+  await expect(button(page, /Open to edit/)).toHaveCount(1);
 
-  await page.getByText('How much should you eat?').click();
+  await button(page, 'Set a daily target').click();
   await page.getByText('Lose weight').click();
   await page.getByText('Female').click();
   await page.getByPlaceholder('30').fill('30');

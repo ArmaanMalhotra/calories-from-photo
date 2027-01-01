@@ -5,6 +5,8 @@ export interface Draft {
   photo?: { uri: string; base64: string };
   /** Text for an online AI to read. */
   note?: string;
+  /** One of our example photos: shown, but never added to anyone's log. */
+  example?: boolean;
   /** Foods already chosen; skips recognition. */
   items?: MealItem[];
 }

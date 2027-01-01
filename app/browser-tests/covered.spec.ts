@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { agree, button, describeMeal, expect, tab, test } from './app';
+import { button, describeMeal, expect, tab, test, upload } from './app';
 
 /** Everything readable or tappable that has something else on top of it, at six scroll positions. */
 const covered = (page: Page) =>
@@ -45,12 +45,16 @@ test('nothing is covered by anything else, on any screen', async ({ page }) => {
   await page.goto('');
   await expect(page.getByText('Log your first meal')).toBeVisible();
   await clear('first visit');
-  await button(page, 'Try the pad thai photo').click();
-  await agree(page);
+  await upload(page, 'pad-thai');
   await expect(page.getByText(/closest match/)).toBeVisible({ timeout: 75_000 });
   await clear('photo review');
   await button(page, /^Save/).click();
   await clear('one meal');
+  await describeMeal(page, 'a banana');
+  await button(page, /^Banana, .*Open to edit/).click();
+  await button(page, 'Delete meal').click();
+  await expect(button(page, 'Undo')).toBeVisible();
+  await button(page, 'Undo').click();
   for (const t of ['2 eggs and toast', 'a bowl of ramen', '2 bowls of chicken curry']) await describeMeal(page, t);
   await clear('full day');
   await tab(page, 'Progress').click();

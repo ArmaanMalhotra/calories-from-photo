@@ -5,7 +5,9 @@ import { ActivityIndicator } from 'react-native';
 import { MealReview } from '@/components/meal-review';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Screen } from '@/components/ui';
+import { mealLogged } from '@/hooks/use-log';
 import { useMyFoods } from '@/hooks/use-my-foods';
+import { offerUndo } from '@/hooks/use-undo';
 import { Alert } from '@/lib/alert';
 import { deleteMeal, getMeal, saveMeal, type Meal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
@@ -56,18 +58,22 @@ export default function MealScreen() {
   const kept = mine.find((f) => f.name === name.trim());
   const favourite = () => (kept ? forget(kept.id) : keep(makeMeal(newId(), name.trim() || 'Meal', items.filter((i) => i.grams > 0))));
 
-  const onDelete = () =>
-    Alert.alert('Delete this meal?', 'This can’t be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          deletePhoto(await deleteMeal(db, meal.id));
-          router.back();
-        },
+  const onDelete = async () => {
+    const photo = await deleteMeal(db, meal.id);
+    offerUndo({
+      text: `Deleted ${meal.name}`,
+      undo: async () => {
+        try {
+          await saveMeal(db, { name: meal.name, items: meal.items, photoUri: meal.photoUri, eatenAt: new Date(meal.eatenAt), provider: 'undo' });
+          mealLogged();
+        } catch (e: any) {
+          Alert.alert('Couldn’t bring it back', String(e?.message ?? e));
+        }
       },
-    ]);
+      late: () => deletePhoto(photo),
+    });
+    router.back();
+  };
 
   return (
     <>

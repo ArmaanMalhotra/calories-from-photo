@@ -43,6 +43,23 @@ const SUGARLESS: [RegExp, string][] = [
   [new RegExp(`\\b(${FIZZY})(?: can)? (?:zero|max|light|lite)\\b`, 'g'), ' nosugar $1 '],
 ];
 
+const DRINK = 'lattes?|cappuccinos?|flat whites?|mochas?|hot chocolates?';
+const KIND = '(?:vanilla|caramel|pumpkin spice|chai|matcha) ';
+const MILKY = new RegExp(`\\b(iced )?(oat|almond|soya?|coconut|cashew)(?: ?milk)? (iced )?(${KIND})?(${DRINK})\\b`, 'g');
+const MILKY_AFTER = new RegExp(`\\b((?:iced )?(?:${KIND})?(?:${DRINK})) (?:with|w/|made with) (oat|almond|soya?|coconut|cashew) ?milk\\b`, 'g');
+/** USDA has one version of each for all plant milks. */
+const PLANT_MILK: Record<string, number> = {
+  Latte: 2710388, 'Iced latte': 2710433, 'Vanilla latte': 2710391, Cappuccino: 2710474, Mocha: 2710412, 'Hot chocolate': 2705475,
+};
+
+/** The same drink made with plant milk, or a note that it's counted with cow's milk. */
+export function withPlantMilk(food: CommonFood, milk: string): { food: CommonFood; name: string; note?: string } {
+  const same = foodById(PLANT_MILK[food.name]);
+  const name = `${milk[0].toUpperCase()}${milk.slice(1)} milk ${food.name.toLowerCase()}`;
+  if (same) return { food: { ...food, parts: [{ food: same, grams: food.parts[0].grams }] }, name };
+  return { food, name: food.name, note: `Counted with ordinary milk: there’s no ${food.name.toLowerCase()} with ${milk} milk in the list.` };
+}
+
 /** In lower case. Calories become one word, "kcal300"; anything meaning sugar-free becomes "nosugar". */
 export function plainWords(text: string): string {
   let t = inDigits(text)
@@ -55,6 +72,8 @@ export function plainWords(text: string): string {
     .replace(/\bsugar snap peas?\b/g, 'peas')
     // "cheese-free pizza" is a pizza without cheese, and as hard to count.
     .replace(/\b(bun|bread|cheese|rice|meat|mayo|egg|bacon)[ -]free ([a-z]+)/g, '$2 without $1');
+  // "Oat milk latte" is one drink, not a glass of oat milk and a latte.
+  t = t.replace(MILKY, (all, iced, milk, iced2, kind, drink) => ` nondairy${milk} ${iced ?? iced2 ?? ''}${kind ?? ''}${drink} `).replace(MILKY_AFTER, ' nondairy$2 $1 ');
   for (const [pattern, to] of SUGARLESS) t = t.replace(pattern, to);
   // "coke, no sugar" is still about the coke.
   t = t.replace(/[,;]\s*nosugar\s*(?=$|[,;]|and\b|with\b)/g, ' nosugar ');

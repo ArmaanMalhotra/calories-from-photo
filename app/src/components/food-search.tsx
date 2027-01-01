@@ -18,11 +18,14 @@ export function SearchBox({
   onChangeText,
   placeholder,
   autoFocus,
+  onSubmit,
 }: {
   value: string;
   onChangeText: (t: string) => void;
   placeholder: string;
   autoFocus?: boolean;
+  /** Enter, or Go on a phone's keyboard. */
+  onSubmit?: () => void;
 }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
@@ -37,7 +40,8 @@ export function SearchBox({
         accessibilityLabel={placeholder}
         autoFocus={autoFocus}
         autoCorrect={false}
-        returnKeyType="search"
+        returnKeyType={onSubmit ? 'go' : 'search'}
+        onSubmitEditing={onSubmit}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[styles.input, noOutline, { color: theme.text }]}

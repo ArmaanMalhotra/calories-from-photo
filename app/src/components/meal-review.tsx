@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { MealEditor, type AlsoSeen } from '@/components/meal-editor';
+import { ThemedText } from '@/components/themed-text';
 import { Button, Notice } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,6 +25,7 @@ export function MealReview({
   also,
   onNothingElse,
   wait,
+  onRealMeal,
   children,
   below,
   saveTitle,
@@ -42,6 +44,8 @@ export function MealReview({
   also?: AlsoSeen;
   /** Says the offers in `also` weren't there. */
   onNothingElse?: () => void;
+  /** This is one of our examples: nothing is saved, and this button starts a real one. */
+  onRealMeal?: () => void;
   /** Why it can't be saved just yet, in place of the button's words. */
   wait?: string;
   /** Shown between the name and the totals, e.g. "Is this it?" */
@@ -95,7 +99,14 @@ export function MealReview({
             <Notice tone={problem.stop ? 'danger' : 'warning'}>{problem.text}</Notice>
           </View>
         )}
-        <Button title={wait ?? (items.length ? `${saveTitle} · ${kcal} kcal` : saveTitle)} onPress={onSave} loading={saving} disabled={!items.length || !!wait || problem?.stop} style={styles.save} />
+        {onRealMeal ? (
+          <View style={[styles.save, { gap: Spacing.two }]}>
+            <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
+              This is an example, so it isn’t added to your day.
+            </ThemedText>
+            <Button title="Log your own meal" onPress={onRealMeal} />
+          </View>
+        ) : <Button title={wait ?? (items.length ? `${saveTitle} · ${kcal} kcal` : saveTitle)} onPress={onSave} loading={saving} disabled={!items.length || !!wait || problem?.stop} style={styles.save} />}
       </View>
     </View>
   );

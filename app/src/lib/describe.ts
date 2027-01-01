@@ -19,7 +19,7 @@ import {
 } from './foods';
 import { justCalories } from './my-foods';
 import { itemMacros, type MealItem } from './nutrition';
-import { findSugarFree, noSugar, notSweet, plainWords } from './plain-words';
+import { findSugarFree, noSugar, notSweet, plainWords, withPlantMilk } from './plain-words';
 import { correct } from './spelling';
 import { wholeOf } from './wholes';
 
@@ -245,6 +245,7 @@ export function describeMeal(text: string): Described {
   const unknown: string[] = [];
   const notes: string[] = [];
   let sugarFree = false;
+  let plantMilk = '';
   let question: Question | undefined;
   let amount = none();
   let leaveOut = false;
@@ -271,6 +272,13 @@ export function describeMeal(text: string): Described {
   };
   const put = (at: number, food: CommonFood, a: Amount, extra?: Partial<MealItem>, typed?: string) => {
     a = weigh(food, a, /[^s]s$/.test(raw[wordAt] ?? ''));
+    if (plantMilk) {
+      const swap = withPlantMilk(food, plantMilk);
+      plantMilk = '';
+      if (swap.note) notes.push(swap.note);
+      food = swap.food;
+      typed = swap.name;
+    }
     if (sugarFree) {
       sugarFree = false;
       const swap = noSugar(food, typed ?? food.name);
@@ -394,6 +402,10 @@ export function describeMeal(text: string): Described {
       continue;
     }
     i++;
+    if (word.startsWith('nondairy')) {
+      plantMilk = word.slice(8);
+      continue;
+    }
     if (word === 'nosugar') {
       // "coke no sugar" is about the coke; "no sugar coke" about what comes next.
       const next = raw[i];

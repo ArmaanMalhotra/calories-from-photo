@@ -1,6 +1,8 @@
 /** Typed amounts that used to give absurd or misleading totals. */
 import { readItem } from '../backup';
 import { describeMeal } from '../describe';
+import { findFoods } from '../foods';
+import { itemAmount } from '../my-foods';
 import { emptyState, getMealsForDay, saveMeal, WebDb } from '../db.web';
 import { itemMacros, mealProblem, totalMacros, type MealItem } from '../nutrition';
 
@@ -106,6 +108,29 @@ describe('no, without, free, diet, zero', () => {
     }
     expect(read('soda water').kcal).toBe(0);
     expect(read('sugar snap peas').names).not.toContain('Sugar');
+  });
+
+  it('counts a milky drink once, whatever the milk', () => {
+    for (const [text, name] of [
+      ['almond milk latte', 'Almond milk latte'],
+      ['oat milk cappuccino', 'Oat milk cappuccino'],
+      ['iced oat latte', 'Oat milk iced latte'],
+      ['a latte with soy milk', 'Soy milk latte'],
+    ]) {
+      const r = read(text);
+      expect(r.names).toEqual([name]);
+      expect(r.from).toMatch(/non-dairy/);
+    }
+    expect(read('chai latte with oat milk').notes?.join()).toMatch(/ordinary milk/);
+    expect(read('coffee with oat milk').names).toEqual(['Black coffee', 'Oat milk']);
+  });
+
+  it('knows pints, and finds food as it’s eaten before frozen or raw', () => {
+    expect(describeMeal('pint of beer').items[0].grams).toBe(473);
+    expect(findFoods('large fries')[0].name).toBe('French fries');
+    for (const q of ['fries', 'chicken breast', 'hash browns', 'salmon']) expect(findFoods(q, 5).map((h) => h.name).join()).not.toMatch(/frozen|unprepared|raw/i);
+    expect(findFoods('frozen fries')[0].name).toMatch(/frozen/i);
+    expect(itemAmount(describeMeal('200g chicken breast').items[0])).toBe('200 g');
   });
 
   it('leaves out what someone didn’t have', () => {

@@ -8,7 +8,7 @@ Go in order. If something doesn't match, note the step number, what you saw and 
 |---|---|---|
 | 1 | Open **https://armaanmalhotra.github.io/calories-from-photo/** on your phone (Safari on iPhone, Chrome on Android). | You're straight in, with a way to take a photo. No sign-up. |
 | 2 | Tap **Take a photo** and photograph your food. If it asks to download 59 MB, tap **Download**. | It names the food, or offers a few choices to tap. If it can't tell, it says so and lets you search. |
-| 3 | Change the amount if it's wrong, then tap **Save**. | The meal is on the Today screen with its photo and calories. |
+| 3 | If it asks **Is any of this there too?**, tap what is, or **Nothing else**. Say how much there was, then tap **Save**. | The meal is on the Today screen with its photo and calories. |
 | 4 | Tap the round **+**, then **Barcode or label**. Allow the camera and point it at the barcode. | The product appears within a few seconds. Tap **Save**. If it isn't in the database, it offers the label instead. |
 | 5 | Tap **+**, **Barcode or label**, then **Photograph the nutrition label**. Fill the picture with the label. It may ask to download 17 MB. | The numbers are filled in beside a close-up of the label. Check them against the packet. Note any that are wrong. |
 | 6 | Open the **Progress** tab, tap **Share as a picture**, then **Share picture**. | Your phone's share sheet opens with the picture. Save it or send it to yourself. |

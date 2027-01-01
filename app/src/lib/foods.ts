@@ -349,12 +349,19 @@ function foodHit(food: Food): FoodHit {
   };
 }
 
+const SIZE_WORD = /^(small|medium|large|regular)$/;
+/** Not how it's eaten, so below what is: frozen, uncooked, or a powder. Raw fruit and salad are fine as they are. */
+const NOT_READY = /\b(frozen|unprepared|uncooked|unheated|ready-to-heat|dry mix|powder|dehydrated)\b|^(beef|pork|chicken|turkey|lamb|veal|fish|crustaceans|potatoes)\b.*\braw\b/i;
+
 /** Search as you type: everyday names first, then all USDA foods. Every word typed must match. */
 export function findFoods(query: string, limit = 20): FoodHit[] {
   const typed = words(query);
   if (!typed.length) return [];
   const q = typed.map(stem);
   const matchesAll = (tokens: string[]) => q.every((w, i) => tokens.some((t) => t === w || t.startsWith(typed[i]) || (w.length > 2 && t.startsWith(w))));
+  // "Large fries" are fries: no everyday name has a size in it.
+  const plain = typed.filter((w) => !SIZE_WORD.test(w)).join(' ');
+  if (plain && plain !== typed.join(' ')) return findFoods(plain, limit);
 
   const everyday = commonFoods()
     .map((c) => {
@@ -373,13 +380,14 @@ export function findFoods(query: string, limit = 20): FoodHit[] {
   const hits = everyday.slice(0, limit).map((x) => commonHit(x.c));
   if (hits.length >= limit) return hits;
 
+  const late = (name: string) => (NOT_READY.test(name) && !NOT_READY.test(query) ? 1 : 0);
   searchIndex ??= [...allFoods().values()].map((food) => ({ food, tokens: normalise(food.name) }));
   const used = new Set(everyday.filter((x) => x.c.parts.length === 1).map((x) => x.c.parts[0].food.fdcId));
   const survey = searchIndex
     .filter((e) => !used.has(e.food.fdcId) && matchesAll(e.tokens))
     .sort((a, b) => {
       const head = (e: { tokens: string[] }) => (e.tokens[0].startsWith(q[0]) ? 0 : 1);
-      return head(a) - head(b) || a.food.name.length - b.food.name.length;
+      return late(a.food.name) - late(b.food.name) || head(a) - head(b) || a.food.name.length - b.food.name.length;
     });
   hits.push(...survey.slice(0, limit - hits.length).map((e) => foodHit(e.food)));
 

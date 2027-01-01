@@ -38,6 +38,7 @@ export default function SettingsScreen() {
   const { profile, refresh } = useProfile();
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [keyDraft, setKeyDraft] = useState('');
+  const [online, setOnline] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -140,11 +141,13 @@ export default function SettingsScreen() {
       <TrackSettings />
 
       <SectionTitle>Photo recognition</SectionTitle>
-      <Choice
-        value={settings.provider}
-        onChange={chooseProvider}
-        options={availableProviders().map((id) => ({ value: id, label: PROVIDERS[id].shortName }))}
-      />
+      {(online || settings.provider !== 'device') && (
+        <Choice
+          value={settings.provider}
+          onChange={chooseProvider}
+          options={availableProviders().map((id) => ({ value: id, label: PROVIDERS[id].shortName }))}
+        />
+      )}
       {settings.provider === 'device' ? (
         <Card>
           <ThemedText type="smallBold">Built in: private, free, no key</ThemedText>
@@ -153,9 +156,13 @@ export default function SettingsScreen() {
             amount.
           </ThemedText>
           <RecogniserDownload />
-          <ThemedText type="small" themeColor="textSecondary">
-            An online AI above can list every food on the plate and estimate amounts, using your own key.
-          </ThemedText>
+          {online ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              An online AI above can list every food on the plate and estimate amounts, using your own key.
+            </ThemedText>
+          ) : (
+            <Button title="Use an online AI instead" variant="ghost" onPress={() => setOnline(true)} />
+          )}
         </Card>
       ) : p.needsKey ? (
         <>

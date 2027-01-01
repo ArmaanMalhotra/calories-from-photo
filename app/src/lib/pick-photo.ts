@@ -17,8 +17,8 @@ export async function pickPhoto(source: 'camera' | 'library', maxSide?: number):
     const result = await open({ mediaTypes: ['images'], quality: 0.9 });
     const asset = result.canceled ? null : result.assets[0];
     return asset ? await prepareImage(asset.uri, asset.width, asset.height, maxSide) : null;
-  } catch (e: any) {
-    Alert.alert('Couldn’t open that photo', `Try a different one. (${String(e?.message ?? e)})`);
+  } catch {
+    Alert.alert('Couldn’t open that photo', 'Try a different one.');
     return null;
   }
 }

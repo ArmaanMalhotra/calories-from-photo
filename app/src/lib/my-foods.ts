@@ -106,7 +106,8 @@ export function totalMore(items: MealItem[]): MoreNutrients {
 
 /** An item's amount in words: its own servings when it has them, otherwise as USDA measures the food. */
 export function itemAmount(item: MealItem): string {
-  if (!item.portions?.length) return describeAmount(foodById(item.usdaId), item.grams);
+  // Someone who typed grams gets grams back, not "1½ cups, diced".
+  if (!item.portions?.length) return item.confidence === 'high' && item.source === 'usda' ? `${Math.round(item.grams)} g` : describeAmount(foodById(item.usdaId), item.grams);
   const same = item.portions.find((p) => Math.abs(p.grams - item.grams) < 0.5);
   if (same) return same.label;
   const unit = item.portions.find((p) => /^1 /.test(p.label));

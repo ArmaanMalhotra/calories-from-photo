@@ -10,7 +10,8 @@ test('half a pizza asks for the size, then counts half of it', async ({ page, lo
   await page.getByRole('radio', { name: /^Large/ }).click();
   await expect(page.getByRole('radio', { name: /^Large/ })).toHaveAttribute('aria-checked', 'true');
   await look('typed-answer');
-  await button(page, /^Review · 1,?[2-5]\d\d kcal/).click();
+  await expect(button(page, /^Save · 1,?[2-5]\d\d kcal/)).toBeVisible();
+  await button(page, 'Change amounts or foods').click();
   await expect(button(page, /^Pepperoni pizza, ½ large pizza/)).toBeVisible();
   await look('typed-review');
   await button(page, /^Save/).click();
@@ -20,6 +21,6 @@ test('half a pizza asks for the size, then counts half of it', async ({ page, lo
 test('a dish named with its filling is counted once', async ({ page }) => {
   await page.goto('food');
   await page.getByPlaceholder(/describe your meal/).fill('a chicken burrito bowl');
-  await expect(button(page, /^Review · 4\d\d kcal/)).toBeVisible();
+  await expect(button(page, /^Save · 4\d\d kcal/)).toBeVisible();
   await expect(page.getByText('Chicken burrito bowl', { exact: true }).first()).toBeVisible();
 });

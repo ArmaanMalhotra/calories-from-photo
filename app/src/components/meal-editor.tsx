@@ -134,7 +134,8 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   const source = item.note === LAST_TIME ? '' : food && !own ? sizeSource(food, item.grams) : '';
   const unsure = (!!item.guess || item.note === PHOTO_NOTE) && !item.dish && (!!food || !!own);
   const unchecked = item.note === PHOTO_NOTE && item.confidence === 'low';
-  const why = source || (own || item.note === LAST_TIME ? (item.note ?? '') : '');
+  // Where USDA's servings come from is in the details; a pack's own serving is worth seeing straight away.
+  const why = own || item.note === LAST_TIME ? (item.note ?? '') : '';
   const sizes = own ?? (food ? (open ? portionChoices(food) : sizesFor(food)) : []);
 
   // A new amount is no longer last time's, or the pack's.
