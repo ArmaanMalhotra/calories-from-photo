@@ -21,7 +21,7 @@ export function toFoods(raw: RawScore[]): CommonFood[] {
 
 export function toGuesses(raw: RawScore[], limit = 8): Recognised {
   // Labels starting with "!" are things that aren't food (see scripts/recogniser/embed-foods.mjs).
-  if (!raw.length || raw[0].label.startsWith('!')) return { guesses: [], sure: false };
+  if (!raw.length || raw[0].label.startsWith('!')) return { guesses: [], nearest: toFoods(raw).slice(0, 5), sure: false };
   const known = new Set(commonFoods().map((c) => c.name));
   const foods = raw.filter((r) => known.has(r.label));
   return {

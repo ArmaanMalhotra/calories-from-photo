@@ -8,6 +8,8 @@ export type RecogniserProgress =
 export interface Recognised {
   /** Best guesses first. Empty when the photo doesn't look like food. */
   guesses: CommonFood[];
+  /** When it doesn't look like food: the nearest foods all the same, to offer but never to fill in. */
+  nearest?: CommonFood[];
   /** False when the top guess is little better than the next ones. */
   sure: boolean;
   /** Looks at parts of the photo for everything on the plate, main food first. Null if it was stopped. */
