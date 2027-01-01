@@ -111,6 +111,36 @@ function split(text: string): string[] {
     .filter(Boolean);
 }
 
+/** "chicken 200g rice 150g": written like a list with each amount after its food, so a break goes after each amount. */
+function amountsLast(all: string[]): string[] {
+  const number = (w?: string) => !!w && (/^\d*\.?\d+$/.test(w) || (w.length > 2 && (NUMBERS[w] != null || PARTS[w] != null)));
+  const weight = (w?: string) => !!w && !!WEIGHTS[normalise(w)[0] ?? w];
+  const unit = (w?: string) => !!w && !!(WEIGHTS[normalise(w)[0] ?? w] || MEASURES[normalise(w)[0] ?? w]);
+  const out: string[] = [];
+  let part: string[] = [];
+  const done = () => {
+    const ends = number(part.at(-1)) || (unit(part.at(-1)) && number(part.at(-2)));
+    const starts = part[0] && !number(part[0]) && !/^(a|an)$/.test(part[0]) && /^[a-z]/.test(part[0]) && !part.some((w) => w === 'and' || w === 'a');
+    const amounts = part.filter(number).length;
+    // "oats 50g milk 200ml banana" too, as long as every amount is a weight.
+    const listed = starts && amounts > 1 && (ends || part.every((w, i) => !number(w) || weight(part[i + 1])));
+    part.forEach((w, i) => {
+      out.push(w);
+      if (listed && i < part.length - 1 && ((number(w) && !unit(part[i + 1])) || (unit(w) && number(part[i - 1])))) out.push('|');
+    });
+    part = [];
+  };
+  for (const w of all) {
+    if (w !== '|') part.push(w);
+    else {
+      done();
+      out.push('|');
+    }
+  }
+  done();
+  return out;
+}
+
 interface Amount {
   count: number | null;
   weight: number | null; // grams per count
@@ -130,7 +160,9 @@ const MANY = 20;
 function asWeight(food: CommonFood, a: Amount, plural: boolean): Amount {
   if (a.count == null || a.count < MANY || a.weight || a.measure || a.size || a.inches || a.whole) return a;
   const unit = food.parts.length === 1 ? unitPortion(food.parts[0].food) : null;
-  return unit && a.count * unit.grams <= (plural ? 3000 : 1000) ? a : { ...a, weight: 1 };
+  // "25 eggs" are eggs, but "strawberries 150" and "broccoli 100" are grams, not pieces.
+  const most = plural ? (unit && unit.grams >= 30 && a.count <= 50 ? 3000 : 500) : 300;
+  return unit && a.count * unit.grams <= most ? a : { ...a, weight: 1 };
 }
 
 function gramsFor(food: CommonFood['parts'][number], a: Amount): number {
@@ -230,7 +262,7 @@ function knownWords(): Set<string> {
 }
 
 export function describeMeal(text: string): Described {
-  const raw = split(text);
+  const raw = amountsLast(split(text));
   const stems = raw.map((w) => normalise(w)[0] ?? w);
   const vocabulary = knownWords();
   raw.forEach((w, i) => {
@@ -250,7 +282,7 @@ export function describeMeal(text: string): Described {
   let amount = none();
   let leaveOut = false;
   /** The last food, while an amount may still follow it ("sushi, 8 pieces"). */
-  let last: { food: CommonFood; at: number; counted: boolean } | null = null;
+  let last: { food: CommonFood; at: number; counted: boolean; plural: boolean } | null = null;
 
   let lastAmount = none();
 
@@ -304,7 +336,7 @@ export function describeMeal(text: string): Described {
       amount = none();
     }
     const alone = !amount.extra.length && (amount.count != null || amount.measure || amount.whole);
-    if (last && alone && (!last.counted || amount.weight)) put(last.at, last.food, amount.weight ? amount : weigh(last.food, amount, false));
+    if (last && alone && (!last.counted || amount.weight)) put(last.at, last.food, amount.weight ? amount : weigh(last.food, amount, last.plural));
     // "pad thai, had half"
     else if (!last && alone && items.length && !amount.measure && !amount.weight && amount.count != null && amount.count < 1) items[items.length - 1].grams = Math.round(items[items.length - 1].grams * amount.count);
     last = null;
@@ -377,8 +409,12 @@ export function describeMeal(text: string): Described {
       }
       // "half a chicken" is a bird, not a breast.
       if (stems[i] === 'chicken' && hit.tokens.length === 1 && !joined && (amount.whole || (amount.count ?? 1) < 1)) hit = { ...hit, food: commonFoods().find((c) => c.name === 'Roast chicken')! };
+      let assumed = false;
       // "tacos" are at least two when USDA's usual amount is one.
-      if (amount.count == null && !amount.measure && !amount.weight && !amount.size && !amount.whole && isPlural(raw[end - 1], hit.food)) amount.count = 2;
+      if (amount.count == null && !amount.measure && !amount.weight && !amount.size && !amount.whole && isPlural(raw[end - 1], hit.food)) {
+        amount.count = 2;
+        assumed = true;
+      }
       // "2 pizza slices"
       const after = MEASURES[stems[end]];
       if (after && !amount.measure && amount.count != null && !nameAt(end)) {
@@ -396,7 +432,7 @@ export function describeMeal(text: string): Described {
       } else if (amount.extra.length) put(at, DISH.test(hit.food.name) ? { ...hit.food, name: sentence(`${amount.extra.join(' ')} ${words}`) } : hit.food, amount, { note: `Counted as ${hit.food.name.toLowerCase()}`, confidence: 'low' });
       else put(at, hit.food, amount, joined ? { confidence: 'low' } : undefined, joined ? undefined : ownWords(hit));
       lastAmount = amount;
-      last = { food: hit.food, at, counted: amount.count != null || !!amount.measure || !!amount.weight || amount.whole };
+      last = { food: hit.food, at, counted: (amount.count != null && !assumed) || !!amount.measure || !!amount.weight || amount.whole, plural: /[^s]s$/.test(raw[end - 1] ?? '') };
       amount = none();
       i = end;
       continue;
