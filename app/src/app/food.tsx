@@ -65,6 +65,7 @@ export default function FoodScreen() {
   const isDescription =
     !!described.problem ||
     (described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third|small|medium|large|big|pint|glass|cup|bowl|slice)\s/i.test(text) || !!question || spelledOut || !results.length));
+  const look = described.unknown.length > 0 || !!described.unsure;
   const problem = described.problem ? { stop: true, text: described.problem } : waiting ? null : mealProblem(described.items);
 
   const params = day ? { day } : {};
@@ -174,13 +175,13 @@ export default function FoodScreen() {
               </ThemedText>
             ))}
             {problem && <Notice tone={problem.stop ? 'danger' : 'warning'}>{problem.text}</Notice>}
-            {waiting ? <Button title="Choose a size to continue" disabled onPress={() => {}} /> : ready && (
+            {waiting ? <Button title="Choose one to continue" disabled onPress={() => {}} /> : ready && (
               <>
                 {/* Something missing, or a doubtful total, is worth the longer way round. */}
-                {!described.unknown.length && !problem && <Button title={`Save · ${kcal} kcal`} onPress={save} loading={saving} />}
+                {!look && !problem && <Button title={`Save · ${kcal} kcal`} onPress={save} loading={saving} />}
                 <Button
-                  title={described.unknown.length || problem ? `Check and save · ${kcal} kcal` : 'Change amounts or foods'}
-                  variant={described.unknown.length || problem ? 'primary' : 'secondary'}
+                  title={look || problem ? `Check and save · ${kcal} kcal` : 'Change amounts or foods'}
+                  variant={look || problem ? 'primary' : 'secondary'}
                   onPress={() => review(described.items)}
                 />
               </>

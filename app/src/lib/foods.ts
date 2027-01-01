@@ -202,6 +202,9 @@ export function unitPortion(food: Food, size?: 'small' | 'medium' | 'large'): Po
 /** "1 slice", "1 cup" etc. as USDA measured it for this food. */
 export function measurePortion(food: Food, unit: string): Portion | null {
   const re = new RegExp(`\\b${unit}s?\\b`, 'i');
+  // Wine is listed by the half bottle.
+  const half = food.portions.find((p) => /^1\/2 /.test(p.label) && re.test(p.label));
+  if (half) return { label: half.label.replace('1/2', '1'), grams: half.grams * 2 };
   const hits = food.portions.filter((p) => /^1\b/.test(p.label) && re.test(p.label));
   return hits.find((p) => /NFS|any size/i.test(p.label)) ?? hits.find((p) => /medium|regular|standard/i.test(p.label)) ?? hits[0] ?? null;
 }
@@ -245,6 +248,8 @@ export function describeAmount(food: Food | null, grams: number): string {
   }
   const exact = food.portions.find((p) => p.grams === grams && /^1\b/.test(p.label));
   if (exact) return shortLabel(exact.label);
+  const half = food.portions.find((p) => /^1\/2 /.test(p.label));
+  if (half && grams % half.grams === 0) return describeHalves(grams / half.grams, half.label.replace(/^1\/2 /, ''));
   const unit = unitPortion(food);
   const cup = measurePortion(food, 'cup');
   // "1½ bananas" reads well, "4¼ strawberries" doesn't: try whole units, then cups, then anything close.
@@ -264,6 +269,7 @@ export function describeAmount(food: Food | null, grams: number): string {
   return `${Math.round(grams)} g`;
 }
 
+const describeHalves = (halves: number, word: string) => `${fraction(halves / 2)} ${halves > 2 ? plural(word) : word}`;
 const plural = (unit: string) => (/(ch|sh|x)$/.test(unit) ? `${unit}es` : `${unit}s`);
 
 export function fraction(n: number): string {

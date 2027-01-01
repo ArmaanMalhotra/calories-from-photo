@@ -3,6 +3,7 @@
  * saying something has no sugar. People with diabetes rely on that last one, so it is never just dropped.
  */
 import { commonFoods, findFoods, foodById, normalise, type CommonFood } from './foods';
+import { versionWords } from './versions';
 
 const ONES = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
@@ -69,7 +70,7 @@ const asSub = (part: string) => (NOT_SUB.test(part) ? part : part.replace(SUB, (
 
 /** In lower case. Calories become one word, "kcal300"; anything meaning sugar-free becomes "nosugar". */
 export function plainWords(text: string): string {
-  let t = inDigits(text)
+  let t = versionWords(inDigits(text))
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
     .replace(/\bw\/o\b/g, 'without')
     .replace(/\b(?:hold the|minus|sans)\b/g, 'without')
@@ -84,6 +85,11 @@ export function plainWords(text: string): string {
     // A shop's name isn't a food.
     .replace(/\btaco bell(?:['’]?s)?(?= [a-z\d])/g, '')
     .replace(/\btaco bell\b/g, 'tacobell')
+    .replace(/\bdry (?=white|red|ros[eé]|wine|martini|cider|sherry|roast|rub|cured|aged)/g, '')
+    // "Omelette with 3 eggs" says how big it is, not that three more were eaten.
+    .replace(/\b(\d+|one|two|three|four|five|six)[ -]egg ((?:(?!and an? |with |plus )[a-z]+ ){0,4}(?:omelett?e?s?|frittatas?))\b/g, 'eggs$1 $2')
+    .replace(/\bscrambled eggs? (?:with|made with|from|of|using) (\d+|one|two|three|four|five|six) eggs?\b/g, '$1 scrambled eggs')
+    .replace(/((?:(?!and |with |plus |an? )\b[a-z]+ ){0,3}(?:omelett?e?s?|frittatas?)) (?:with|made with|made from|from|of|using) (\d+|one|two|three|four|five|six) eggs?\b/g, 'eggs$2 $1')
     // Street tacos are made on the small tortillas.
     .replace(/\b((?:[a-z]+ ){0,2})street (tacos?)\b/g, 'small $1$2')
     .split(/([,;+|\n])/)
