@@ -123,8 +123,8 @@ Grilled chicken breast | chicken breast, chicken, grilled chicken | Chicken brea
 Roast chicken | rotisserie chicken, whole roast chicken | Chicken, NS as to part, rotisserie, skin eaten
 Fried chicken |  | Chicken drumstick, fried, coated, skin / coating eaten, from pre-cooked
 Chicken wings | buffalo wings, hot wings, chicken wing, wings | Chicken wing, NS as to cooking method
-Chicken nuggets | nuggets | Chicken nuggets, NFS
-Chicken tenders | chicken strips, breaded chicken | Chicken tenders or strips, NFS
+Chicken nuggets | nuggets, mcnuggets, mcnugget | Chicken nuggets, NFS
+Chicken tenders | chicken strips, breaded chicken, chicken fingers, tenders | Chicken tenders or strips, NFS
 Chicken drumstick | chicken leg, drumsticks | Chicken drumstick, baked, broiled, or roasted, skin eaten, from raw
 Chicken curry |  | Chicken curry
 Butter chicken | | Chicken curry
@@ -233,7 +233,7 @@ Chicken sandwich | chicken burger, fried chicken sandwich | Chicken fillet sandw
 Fish sandwich | fish burger | Fish sandwich, NFS
 Hot dog | hot dogs, hotdog, frankfurter in a bun | Hot dog sandwich, NFS, on white bun
 Sandwich | sandwiches, deli sandwich | Sandwich, NFS
-Submarine sandwich | sub, sub sandwich, hoagie, banh mi, subway sandwich, hero, hoagie roll | Ham sandwich or sub, with cheese, restaurant
+Submarine sandwich | sub, sub sandwich, hoagie, banh mi, subway sandwich, hero, hoagie roll, ham and cheese sub, ham and cheese hoagie | Ham sandwich or sub, with cheese, restaurant
 Grilled cheese sandwich | grilled cheese, toastie, panini, cheese toastie | Grilled cheese sandwich, NFS
 Ham and cheese sandwich | ham sandwich, croque monsieur, ham and cheese, ham and cheese toastie | Ham sandwich on white, with cheese
 BLT sandwich | blt | Bacon, lettuce, tomato sandwich on white
@@ -338,7 +338,7 @@ Sunflower seeds | pumpkin seeds | Sunflower seeds, NFS
 Potato chips | crisps, chips, potato crisps, salt and vinegar crisps, salt and vinegar chips, cheese and onion crisps, lays, pringles, kettle chips | Potato chips, NFS
 Popcorn |  | Popcorn, NFS
 Rice cakes | rice cake | Rice cake
-Granola bar | cereal bar, energy bar | Cereal or Granola bar, NFS
+Granola bar | cereal bar, energy bar, nature valley bar, oats and honey bar, nature valley oats and honey bar | Cereal or Granola bar, NFS
 Protein bar |  | Nutrition bar or meal replacement bar, NFS
 Beef jerky | jerky | Beef jerky
 
@@ -398,7 +398,7 @@ Cola | coke, soda, pepsi, soft drink, dr pepper, sprite, fizzy drink, root beer,
 Diet soda | diet coke, coke zero, diet cola | Soft drink, cola, diet | ~
 Energy drink | red bull | Energy Drink | ~
 Sports drink | gatorade | Sports drink, NFS | ~
-Beer | pint of beer, lager | Beer
+Beer | pint of beer, lager, guinness, stout, ale, pilsner | Beer
 Red wine | wine, glass of red wine | Wine, red
 White wine | glass of white wine, champagne, prosecco | Wine, white
 Cocktail | margarita, mojito, marg, mimosa, martini, old fashioned, cosmopolitan, aperol spritz | Cocktail, NFS
@@ -484,9 +484,9 @@ Tuna wrap |  | Tuna salad sandwich wrap | ~
 Veggie wrap | vegetable wrap | Vegetable sandwich wrap | ~
 Falafel wrap | falafel sandwich, falafel pita, falafel in pita | Falafel sandwich | ~
 Bagel with egg and cheese | egg and cheese bagel, egg bagel sandwich, bagel with egg | Egg sandwich on bagel | ~
-Bacon, egg and cheese bagel | bacon egg and cheese bagel, bacon egg cheese bagel, bacon and egg bagel | Egg sandwich on bagel, with bacon | ~
+Bacon, egg and cheese bagel | bacon egg and cheese bagel, bacon egg cheese bagel, bacon and egg bagel, bec bagel, bec on a bagel | Egg sandwich on bagel, with bacon | ~
 Sausage, egg and cheese bagel | sausage egg and cheese bagel, sausage egg cheese bagel | Egg sandwich on bagel, with sausage | ~
-Bacon, egg and cheese sandwich | bacon egg and cheese, bacon egg and cheese roll, bacon egg and cheese croissant, bacon egg and cheese on a roll | Egg sandwich on white bread, with meat and cheese | ~
+Bacon, egg and cheese sandwich | bacon egg and cheese, bacon egg and cheese roll, bacon egg and cheese croissant, bacon egg and cheese on a roll, bec, bec on a roll | Egg sandwich on white bread, with meat and cheese | ~
 Bacon, egg and cheese biscuit | bacon egg and cheese biscuit, bacon and egg biscuit | Egg sandwich on biscuit, with bacon and cheese | ~
 Sausage, egg and cheese biscuit | sausage egg and cheese biscuit, sausage and egg biscuit, sausage egg cheese biscuit | Egg sandwich on biscuit, with sausage and cheese | ~
 Egg McMuffin | mcmuffin, egg muffin sandwich, egg muffin | Egg sandwich on English muffin, with ham | ~
@@ -547,7 +547,12 @@ Sweet tea | sweetened iced tea | Tea, iced, brewed, black, pre-sweetened with su
 Iced tea | unsweetened iced tea, unsweet tea | Tea, iced, brewed, black, unsweetened | ~
 Cranberry juice |  | Cranberry juice blend, 100% juice | ~
 Grape juice |  | Grape juice, 100% | ~
-Gin and tonic | tonic water, vodka tonic | Gin and tonic | ~
+Gin and tonic | vodka tonic | Gin and tonic | ~
+Tonic water | tonic | Water, tonic | ~
+Vodka soda | vodka and soda, gin and soda, gin soda, tequila soda, whiskey soda, whiskey and soda, vodka water | Vodka and soda | ~
+Egg whites | egg white | Egg, white, cooked, no added fat | ~
+Egg white omelette | egg white omelet, egg white scramble, scrambled egg whites | Egg white omelet, scrambled, or fried, NS as to fat | ~
+Iced coffee with cream and sugar | iced coffee with cream, iced coffee with sugar, iced coffee with milk and sugar, iced coffee cream and sugar | Coffee, brewed:360 + Cream, half and half:30 + Sugar, white, granulated or lump:8 | ~
 Whiskey | whisky, vodka, rum, gin, tequila, bourbon | Vodka | ~
 Light beer | bud light, coors light, miller lite | Beer, light | ~
 Hard seltzer | white claw | Hard seltzer | ~
@@ -633,7 +638,7 @@ Kit Kat | kitkat, twix | Cookie, sugar wafer, chocolate-covered | ~
 Reese's | reeses, peanut butter cup, peanut butter cups, reese's cup, reeses cups | Chocolate candy, peanut butter filled | ~
 M&M's | m and ms, mms | Chocolate candy | ~
 Fish sticks | fish fingers, fish stick, fish finger | Fish, stick | ~
-Pop tart | poptart, pop tarts, poptarts, toaster pastry | Pastry, fruit-filled | ~
+Pop tart | poptart, pop tarts, poptarts, toaster pastry | Breakfast tart | ~
 Smoothie bowl | acai bowl | Fruit smoothie, NFS:300 + Cereal, granola:40 | ~
 Big Mac | big macs | Big Mac (McDonalds) | ~
 McDouble | | McDouble (McDonalds) | ~

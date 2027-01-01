@@ -33,7 +33,7 @@ On 115 photos never used while building it, the first suggestion was right on 10
 
 Mixed plates are harder. On 97 of them, also unseen, the app named or offered 200 of the 311 foods (64%), and got the main one right on 61.
 
-Typed meals are read by rules, not AI. On 88 everyday phrases kept aside for testing, 53 (60%) had every food right, none counted twice and the calories in a sensible range, up from 43. When a phrase leaves a big gap, such as the size of "half a pizza", the app asks.
+Typed meals are read by rules, not AI. On 101 everyday phrases it had never seen, 69 (68%) had every food right, none counted twice and the calories in a sensible range. When a phrase leaves a big gap, such as the size of "half a pizza", the app asks.
 
 Nutrition labels are read on the device too. On 74 kept aside for testing, every number was right on 62 (84%). Missing or doubtful numbers are pointed out, and you confirm them before anything is saved.
 

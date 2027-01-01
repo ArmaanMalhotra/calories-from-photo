@@ -7,6 +7,7 @@ describe('typed meals', () => {
   it.each([
     ['development', 211],
     ['unseen', 55],
+    ['unseen2', 80],
   ] as const)('%s phrases', (set, least) => {
     const results = (phrases[set] as Phrase[]).map((p) => judge(p, describeMeal(p.phrase).items).verdict);
     expect(results.filter((v) => v === 'right').length).toBeGreaterThanOrEqual(least);

@@ -183,3 +183,65 @@ describe('saving, and reading a backup, follow the same limits', () => {
     expect(readItem({ ...item(1, 1), grams: -5 })).toBeNull();
   });
 });
+
+describe('what 130 unseen phrases got wrong', () => {
+  const read = (text: string) => describeMeal(text).items.map((i) => i.name);
+  const kcal = (text: string) => describeMeal(text).items.reduce((n, i) => n + itemMacros(i).kcal, 0);
+
+  it('never turns a word that only describes into a food', () => {
+    for (const text of ['egg whites x5', '5 egg whites', 'egg white']) expect(read(text)).toEqual(['Egg whites']);
+    expect(kcal('egg whites x5')).toBeLessThan(103);
+    for (const word of ['white', 'whites', 'brown', 'green', 'dark']) expect(describeMeal(word)).toMatchObject({ items: [], unknown: [word] });
+  });
+
+  it('leaves out what something was had instead of', () => {
+    expect(read('burger with salad instead of fries').join()).not.toMatch(/fries/i);
+    expect(read('burger with salad instead of fries, and a coke')).toContain('Coke');
+  });
+
+  it('knows a mixed drink from its parts', () => {
+    expect(read('vodka soda')).toEqual(['Vodka soda']);
+    expect(kcal('vodka soda')).toBeLessThan(140);
+    expect(read('tonic water')).toEqual(['Tonic water']);
+  });
+
+  it('reads short forms', () => {
+    expect(read('avo toast')).toEqual(read('avocado toast'));
+    expect(read('chx tendies w ranch')).toEqual(['Chicken tenders', 'Ranch dressing']);
+    expect(read('bec on a roll')).toEqual(['Bacon, egg and cheese sandwich']);
+  });
+
+  it('takes a flavour as part of the pastry or bar, not as another food', () => {
+    expect(read('2 frosted strawberry pop tarts')).toHaveLength(1);
+    expect(read('nature valley oats and honey bar')).toHaveLength(1);
+  });
+
+  it('doesn’t count a taco because the shop is called Taco Bell', () => {
+    expect(describeMeal('taco bell crunchwrap supreme')).toMatchObject({ items: [], unknown: ['crunchwrap supreme'] });
+    expect(read('taco bell bean burrito').join()).toMatch(/bean burrito/i);
+  });
+
+  it('knows a sub by its length or its shop', () => {
+    expect(kcal('subway 6 inch turkey')).toBeGreaterThan(240);
+    expect(kcal('footlong tuna')).toBeGreaterThan(kcal('6 inch tuna'));
+    expect(read('6 inch turkey and cheese on wheat')).toHaveLength(1);
+    expect(read('subway ham and cheese on white with mayo')).toHaveLength(2);
+    expect(read('turkey on rye')).toEqual(['Turkey sandwich']);
+    expect(read('chicken on white rice')).toContain('White rice');
+    expect(read('12 inch pepperoni pizza').join()).toMatch(/pizza/i);
+    expect(read('subway cookie').join()).not.toMatch(/sub\b/i);
+  });
+
+  it('counts measured pasta without a sauce', () => {
+    expect(describeMeal('pasta 1 cup').items[0].name).toBe('Plain pasta');
+    expect(describeMeal('200g pasta').items[0].name).toBe('Plain pasta');
+    expect(describeMeal('pasta').items[0].name).toBe('Pasta with tomato sauce');
+  });
+
+  it('puts a sprinkle of granola on yogurt, not a bowl', () => {
+    const [, granola] = describeMeal('greek yogurt with granola').items;
+    expect(granola.grams).toBeLessThan(40);
+    expect(describeMeal('greek yogurt with 80g granola').items[1].grams).toBe(80);
+    expect(describeMeal('granola').items[0].grams).toBeGreaterThan(50);
+  });
+});
