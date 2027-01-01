@@ -75,6 +75,8 @@ export default function BarcodeScreen() {
     if (step === 'scanning' && r.data) lookup(r.data);
   };
 
+  const toLabel = () => router.replace({ pathname: '/label', params: day ? { day } : {} });
+
   const rescan = () => {
     setFood(null);
     setItems([]);
@@ -143,11 +145,12 @@ export default function BarcodeScreen() {
             ? error
             : `Barcode ${code} isn’t in Open Food Facts yet (or has no nutrition info).`}
         </Notice>
+        <Button title="Photograph the nutrition label" onPress={toLabel} />
         <Button
           title="Type in the numbers from the pack"
+          variant="secondary"
           onPress={() => router.replace({ pathname: '/my-food', params: { kind: 'food', ...(day ? { day } : null) } })}
         />
-        <Button title="Photograph the nutrition label" variant="secondary" onPress={() => router.replace({ pathname: '/label', params: day ? { day } : {} })} />
         <Button title="Scan again" variant="ghost" onPress={rescan} />
       </Screen>
     );
@@ -155,6 +158,7 @@ export default function BarcodeScreen() {
 
   const manualEntry = (
     <>
+      <Button title="Photograph the nutrition label" variant="secondary" onPress={toLabel} />
       <ThemedText type="small" themeColor="textSecondary">
         Won’t scan? Type the numbers under the barcode:
       </ThemedText>

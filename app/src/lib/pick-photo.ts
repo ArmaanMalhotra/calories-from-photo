@@ -4,7 +4,7 @@ import { Alert } from './alert';
 import { prepareImage } from './image';
 
 /** Opens the camera or photo library. Returns null if nothing was chosen. Must be called straight from a tap (browsers require it). */
-export async function pickPhoto(source: 'camera' | 'library'): Promise<{ uri: string; base64: string } | null> {
+export async function pickPhoto(source: 'camera' | 'library', maxSide?: number): Promise<{ uri: string; base64: string } | null> {
   try {
     if (source === 'camera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -16,7 +16,7 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<{ uri: st
     const open = source === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
     const result = await open({ mediaTypes: ['images'], quality: 0.9 });
     const asset = result.canceled ? null : result.assets[0];
-    return asset ? await prepareImage(asset.uri, asset.width, asset.height) : null;
+    return asset ? await prepareImage(asset.uri, asset.width, asset.height, maxSide) : null;
   } catch (e: any) {
     Alert.alert('Couldn’t open that photo', `Try a different one. (${String(e?.message ?? e)})`);
     return null;

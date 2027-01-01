@@ -16,7 +16,7 @@ export async function prepareImage(uri: string, width?: number, height?: number,
     context.resize({ width: maxSide });
   }
   const rendered = await context.renderAsync();
-  const result = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+  const result = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: maxSide > MAX_SIDE ? 0.92 : 0.7, base64: true });
   if (!result.base64) throw new Error('Could not read the photo.');
   return { uri: result.uri, base64: result.base64 };
 }

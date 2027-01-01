@@ -60,7 +60,7 @@ export function LogSheet({ visible, day, onClose, onLogged }: { visible: boolean
     ...(hasCamera ? [{ icon: 'camera' as const, label: 'Take a photo', onPress: () => photo('camera') }] : []),
     { icon: 'image', label: hasCamera ? 'Upload a photo' : 'Choose a photo', onPress: () => photo('library') },
     { icon: 'search', label: 'Search or describe', onPress: () => go('/food') },
-    { icon: 'barcode', label: 'Scan a barcode', onPress: () => go('/barcode') },
+    { icon: 'barcode', label: 'Barcode or label', onPress: () => go('/barcode') },
   ];
 
   return (

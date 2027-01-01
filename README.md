@@ -15,6 +15,7 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 - **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away. Other foods it sees on the plate are offered to add with a tap.
 - **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can adjust.
 - **Search or scan a barcode:** 5,241 foods with household portions, and packaged products from Open Food Facts with sensible amounts.
+- **Photograph a nutrition label:** the numbers are read on your device and shown beside the label for you to check before they're logged.
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
 - **Quick add:** what you usually have around this time, one tap away on Today. Foods start from the amount you had last time.
 - **Your day:** calories and macros left, a week strip, streaks, weight and calorie charts.
@@ -31,7 +32,9 @@ Mixed plates are harder. On 97 of them, also unseen, the app named or offered 20
 
 Typed meals are read by rules, not AI. On 88 everyday phrases kept aside for testing, 53 (60%) had every food right, none counted twice and the calories in a sensible range, up from 43. When a phrase leaves a big gap, such as the size of "half a pizza", the app asks.
 
-That is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), shows a likely range and asks you to check the amount.
+Nutrition labels are read on the device too. On 74 kept aside for testing, every number was right on 60 (81%), or 58 in the website itself. Missing or doubtful numbers are pointed out, and you confirm them before anything is saved.
+
+For food photos, that is about naming the food, **not** its weight. A photo can't show how much is on the plate, so the app starts from [what US adults typically eat](docs/PORTIONS.md), shows a likely range and asks you to check the amount.
 
 ## Privacy
 
@@ -41,7 +44,7 @@ For an AI service's breakdown of the whole plate, you can add your own Gemini, C
 
 ## Status
 
-An early release. Every change is tested in Chrome's engine and in WebKit, the engine behind Safari and iPhone browsers, but not yet on a physical phone. The iPhone app shares the same code and hasn't been run on a device; built-in photo recognition is website-only for now. The key-based AI options haven't been tried with a real key. This project is independent of other calorie-tracking products.
+An early release. Every change is tested in Chrome's engine and in WebKit, the engine behind Safari and iPhone browsers, but not yet on a physical phone. The iPhone app shares the same code and hasn't been run on a device; built-in photo and label reading is website-only for now. The key-based AI options haven't been tried with a real key. This project is independent of other calorie-tracking products.
 
 ## How a photo becomes a number
 
@@ -55,7 +58,7 @@ An early release. Every change is tested in Chrome's engine and in WebKit, the e
 ```bash
 cd app
 npm install
-npm run recogniser     # download the photo recogniser (once)
+npm run recogniser     # download the photo and label readers (once)
 npx expo start --web   # run the website
 npm run build:web      # build it, ready for any static host
 npx expo start         # or scan the QR code with Expo Go on an iPhone
@@ -71,6 +74,7 @@ The app is React Native with Expo. Web-only versions of a file end in `.web.ts` 
 |---|---|
 | `app/src/app/` | Screens |
 | `app/src/lib/recognise.web.ts`, `app/public/recogniser/` | On-device photo recognition |
+| `app/src/lib/label-text.ts`, `read-label.web.ts` | Reads nutrition labels on the device |
 | `app/src/lib/describe.ts` | Turns typed meals into foods |
 | `app/src/lib/foods.ts` | Food search and portions |
 | `app/src/lib/my-foods.ts` | Saved meals, own foods, recipes and quick add |
@@ -90,6 +94,7 @@ There's also a small [portion playground](https://armaanmalhotra.github.io/calor
 - Plate sizes: What We Eat in America, NHANES 2021–2023 (public domain)
 - Exercise: 2024 Adult [Compendium of Physical Activities](https://pacompendium.com)
 - Photo recognition: SigLIP 2 by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
+- Label reading: PP-OCRv5 mobile by PaddlePaddle (Apache-2.0), also run with ONNX Runtime Web
 - Barcode data: Open Food Facts (ODbL)
 - Example photos: Renee Comet, Paulo O ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0)) and Andy Li, via Wikimedia Commons ([details](NOTICE))
 

@@ -18,7 +18,7 @@ export interface AiSettings {
   consented: boolean;
   /** True when scanning can work: built in, the free AI, or a service with a key saved. */
   ready: boolean;
-  /** True when an online AI will be used (needed for nutrition labels and detailed estimates). */
+  /** True when an online AI will be used (for detailed estimates; on iPhone also for nutrition labels). */
   online: boolean;
 }
 
