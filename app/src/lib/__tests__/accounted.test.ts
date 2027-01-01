@@ -108,7 +108,7 @@ describe('the second review', () => {
 
   it('counts an ingredient once', () => {
     expect(read('omelette with 2 eggs').kcal).toBe(read('2 egg omelette').kcal);
-    expect(read('2 egg omelette').kcal).toBe(read('omelette').kcal);
+    expect(read('2 egg omelette').items.map((i) => i.name)).toEqual(['Omelette']);
     expect(read('sandwich with 2 slices bread').kcal).toBe(read('sandwich').kcal);
     expect(read('sandwich with two slices of brown bread').items).toHaveLength(1);
     expect(read('omelette with 2 eggs and cheese').items.filter((i) => /cheese/i.test(i.name))).toHaveLength(1);
@@ -132,4 +132,33 @@ it.each([
   ['ham and cheese sandwich', ['Ham and cheese sandwich']],
 ])('%s: nothing twice, nothing extra', (text, names) => {
   expect(describeMeal(text).items.map((i) => i.name.replace(/^Dry oats$/, 'Oats'))).toEqual(names);
+});
+
+it.each(['diet coke 330ml', '330ml diet coke', 'diet coke, 330ml', 'coke zero 500ml', 'pepsi max 330ml', 'coke 330ml no sugar', 'sprite zero 1 can', 'burger, sugar free lemonade 250ml'])(
+  '%s stays sugar-free with its amount', (text) => {
+    const drink = describeMeal(text).items.at(-1)!;
+    expect(drink.name).toMatch(/^Sugar-free/);
+    expect(totalMacros([drink]).kcal).toBeLessThan(15);
+  });
+
+it.each([
+  ['omelette', ['Omelette']],
+  ['omelette no cheese', ['Omelette']],
+  ['omelette with 3 eggs and ham', ['Omelette', 'Ham']],
+  ['150g frozen peas', ['Peas']],
+  ['soup and a roll', ['Vegetable soup', 'Dinner roll']],
+  ['overnight oats with 50g oats and 200ml milk', ['Oats', 'Milk']],
+  ['protein shake with 30g whey and 250ml milk', ['Whey, sweet, dry', 'Milk']],
+])('%s: only what was typed', (text, names) => {
+  expect(describeMeal(text).items.map((i) => i.name)).toEqual(names);
+});
+
+it.each([
+  ['2 x 330ml beer', [['Beer', 660]]],
+  ['3 x 25g crisps', [['Crisps', 75]]],
+  ['tin of tuna 145g drained', [['Tuna', 145]]],
+  ['half a tin of beans', [['Baked beans', 200]]],
+  ['spaghetti 75g dry with bolognese sauce 150g', [['Pasta, uncooked', 75], ['Bolognese sauce', 150]]],
+])('%s: the amounts typed', (text, want) => {
+  expect(describeMeal(text).items.map((i) => [i.name, Math.round(i.grams)])).toEqual(want);
 });

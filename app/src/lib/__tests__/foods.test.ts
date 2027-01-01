@@ -59,7 +59,7 @@ describe('describeMeal', () => {
     ['sushi 8 pieces', ['Sushi:240']],
     ['3 slices of leftover pizza', ['Cheese pizza:357']],
     ['large fries', ['French fries:180']],
-    ['3 egg omelette', ['Scrambled eggs:180', 'Cheese:42']],
+    ['3 egg omelette', ['Omelette:165']],
     ['cheeseburger, fries and a coke', ['Cheeseburger:165', 'French fries:110', 'Coke:372']],
     ['chicken burrito bowl', ['Chicken burrito bowl:315']],
     ['chicken caesar salad', ['Caesar salad:150', 'Grilled chicken breast:100', 'Caesar dressing:30']],

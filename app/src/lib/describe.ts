@@ -65,7 +65,7 @@ const MEASURES: Record<string, [string, number]> = {
 };
 const SIZES: Record<string, 'small' | 'medium' | 'large'> = { small: 'small', little: 'small', medium: 'medium', regular: 'medium', large: 'large', big: 'large', huge: 'large', xl: 'large', venti: 'large', footlong: 'large', grande: 'medium', tall: 'small', jumbo: 'large', giant: 'large', lg: 'large', sm: 'small', personal: 'small', mini: 'small' };
 const BREAKS = new Set(['and', 'with', 'plus', 'then', 'on', 'in', 'topped', '&', 'w', 'over', 'n', 'alongside', 'served']);
-const FILLER = new Set(['of', 'the', 'some', 'my', 'i', 'had', 'ate', 'for', 'breakfast', 'lunch', 'dinner', 'snack', 'side', 'x', 'about', 'around', 'fresh', 'homemade', 'plain', 'very', 'today', 'drank', 'just', 'also', 'it', 'was', 'leftover', 'cooked', 'a', 'bit', 'whole', 'entire', 'full', 'extra', 'hot', 'got', 'subway', 'size', 'sized', 'inch', 'inche', 'in', 'um', 'like', 'maybe', 'another', 'made', 'we', 'me', 'split', 'shared', 'please', 'to', 'at', 'drink', 'steamed', 'sliced', 'good', 'nice', 'usual', 'morning', 'afternoon', 'evening', 'night', 'yesterday', 'lot', 'rest', 'lol', 'jus', 'brekkie', 'brekky', 'supper', 'order', 'ordered', 'grabbed', 'off', 'friend', 'wife', 'husband', 'im', 'ive', 'only', 'bite', 'all', 'think', 'probably', 'roughly', 'approx', 'ish', 'sharing', 'single', 'serve', 'meal', 'salted', 'unsalted', 'roasted', 'toasted', 'baked', 'creamy', 'style', 'this', 'that', 'so', 'then']);
+const FILLER = new Set(['of', 'the', 'some', 'my', 'i', 'had', 'ate', 'for', 'breakfast', 'lunch', 'dinner', 'snack', 'side', 'x', 'about', 'around', 'fresh', 'homemade', 'plain', 'very', 'today', 'drank', 'just', 'also', 'it', 'was', 'leftover', 'cooked', 'a', 'bit', 'whole', 'entire', 'full', 'extra', 'hot', 'got', 'subway', 'size', 'sized', 'inch', 'inche', 'in', 'um', 'like', 'maybe', 'another', 'made', 'we', 'me', 'split', 'shared', 'please', 'to', 'at', 'drink', 'steamed', 'sliced', 'good', 'nice', 'usual', 'morning', 'afternoon', 'evening', 'night', 'yesterday', 'lot', 'rest', 'lol', 'jus', 'brekkie', 'brekky', 'supper', 'order', 'ordered', 'grabbed', 'off', 'friend', 'wife', 'husband', 'im', 'ive', 'only', 'bite', 'all', 'think', 'probably', 'roughly', 'approx', 'ish', 'sharing', 'single', 'serve', 'meal', 'salted', 'unsalted', 'roasted', 'toasted', 'baked', 'creamy', 'style', 'this', 'that', 'so', 'then', 'drained', 'peeled', 'skinless', 'boneless']);
 
 /** "Lunch 650 kcal" keeps its name. */
 const MEAL_WORD = /^(breakfast|brunch|lunch|dinner|supper|snack)$/;
@@ -101,6 +101,8 @@ function split(text: string): string[] {
   return plainWords(text.toLowerCase().replace(/[½¼¾⅓⅔]/g, (c) => FRACTIONS[c]))
     .replace(/(\d+)\s*\/\s*(\d+)/g, (_, a, b) => String(Number(a) / Number(b || 1)))
     .replace(/(\d),(\d)/g, '$1.$2')
+    // "2 x 330ml"
+    .replace(/\b(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)(?=\s*(?:ml|cl|l|g|kg|oz)\b)/g, (_, n, each) => String(Number(n) * Number(each)))
     .replace(/(\d)([a-z])/g, '$1 $2')
     .replace(/\bx(\d)/g, 'x $1')
     .replace(/(\d)\s*["”″]/g, '$1 inch ')
@@ -198,6 +200,8 @@ function gramsFor(food: CommonFood['parts'][number], a: Amount): number {
       const unit = unitPortion(food.food);
       if (unit) return n * unit.grams;
     }
+    // A tin of beans is about 400 g, much more than one of tuna.
+    if (word === 'can' && /bean|lentil|tomato|pasta|spaghetti|chili/i.test(food.food.name)) return n * 400;
     if (fallback) return n * fallback;
     // A bowl of fruit or cereal is about a cup; dishes have their own bowl sizes below.
     const bowl = word === 'bowl' && !food.food.sizes ? measurePortion(food.food, 'cup') : null;
@@ -275,6 +279,8 @@ interface Last {
   counted: boolean;
   plural: boolean;
   version?: Version;
+  /** Its name, when it isn't the food's own: "Sugar-free coke". */
+  name?: string;
 }
 
 const known = { words: null as Set<string> | null };
@@ -340,10 +346,19 @@ export function describeMeal(text: string): Described {
     if (w !== a) notes.push(`Read as ${a.count!.toLocaleString()} grams of ${food.name.toLowerCase()}.`);
     return w;
   };
+  /** The sugar-free or plant-milk food that took a food's place, so an amount typed after it goes on that one. */
+  let swapped: { food: CommonFood; name?: string } | null = null;
+  const keepSwap = (to: Last) => void (swapped && Object.assign(to, swapped));
   const put = (at: number, food: CommonFood, a: Amount, extra?: Partial<MealItem>, typed?: string) => {
     // Weighed oats are weighed dry; "oats" alone is a bowl of porridge.
     if (a.weight && raw[wordAt] === 'oats' && raw[wordAt - 1] !== 'overnight') food = commonFoods().find((c) => c.name === 'Dry oats') ?? food;
     const isVersion = !!version;
+    swapped = null;
+    // "Omelette" is eggs; the filling is counted when it's typed.
+    if (food.name === 'Omelette') {
+      food = { ...food, parts: food.parts.slice(0, 1) };
+      typed ??= 'Omelette';
+    }
     // Cereal comes with milk, unless it was weighed or the milk is typed too.
     if (food.name === 'Cereal with milk' && !/milk/.test(raw.slice(wordFrom, wordAt + 1).join(' ')) && (a.weight || version || stems.includes('milk'))) {
       food = { ...food, parts: food.parts.slice(0, 1) };
@@ -366,6 +381,7 @@ export function describeMeal(text: string): Described {
       if (swap.note) notes.push(swap.note);
       food = swap.food;
       typed = swap.name;
+      swapped = { food, name: typed };
     }
     if (sugarFree) {
       sugarFree = false;
@@ -374,6 +390,7 @@ export function describeMeal(text: string): Described {
       food = swap.food;
       typed = swap.name ?? typed;
       if (swap.name) extra = undefined;
+      swapped = { food, name: typed };
     }
     const before = items[at - 1];
     if (before && /^(with|on|in)$/.test(joiner) && HAS_BREAD.test(before.name) && /^(bread|whole wheat bread|sourdough bread|dinner roll)$/i.test(food.name)) {
@@ -412,7 +429,7 @@ export function describeMeal(text: string): Described {
     if (group) {
       for (const x of items.slice(partAt)) Object.assign(x, { grams: Math.round(x.grams * group), confidence: 'high', note: undefined });
       notes.push(altogether((amount.count ?? 1) * amount.weight!));
-    } else if (last && alone && (!last.counted || amount.weight)) put(last.at, last.food, amount.weight ? amount : weigh(last.food, amount, last.plural));
+    } else if (last && alone && (!last.counted || amount.weight)) put(last.at, last.food, amount.weight ? amount : weigh(last.food, amount, last.plural), undefined, last.name);
     // "pad thai, had half"
     else if (!last && alone && items.length && !amount.measure && !amount.weight && amount.count != null && amount.count < 1) items[items.length - 1].grams = Math.round(items[items.length - 1].grams * amount.count);
     if (previous && alone) Object.assign(previous, { counted: true, amount });
@@ -527,7 +544,8 @@ export function describeMeal(text: string): Described {
       if ((joined || reordered || amount.extra.length) && items[at] && !covers(`${amount.extra.join(' ')} ${words}`, `${hit.tokens.join(' ')} ${base} ${items[at].usdaName}`)) notes.push(`“${sentence(`${amount.extra.join(' ')} ${words}`.trim())}” is counted as ${base.toLowerCase()}.`);
       if (!assumed && (amount.count != null || amount.measure || amount.weight)) partCounted = true;
       lastAmount = amount;
-      last = items.length === at ? null : { food: hit.food, at, counted: (amount.count != null && !assumed) || !!amount.measure || !!amount.weight || amount.whole, plural: /[^s]s$/.test(raw[end - 1] ?? ''), version: kind };
+      const now = swapped as { food: CommonFood; name?: string } | null;
+      last = items.length === at ? null : { food: now?.food ?? hit.food, name: now?.name, at, counted: (amount.count != null && !assumed) || !!amount.measure || !!amount.weight || amount.whole, plural: /[^s]s$/.test(raw[end - 1] ?? ''), version: kind };
       if (last) previous = { ...last, amount, partAt };
       amount = none();
       i = end;
@@ -552,6 +570,7 @@ export function describeMeal(text: string): Described {
       if (last && !amount.extra.length && (!next || next === '|' || BREAKS.has(next) || /^[\d.]+$/.test(next))) {
         version = v;
         put(last.at, last.food, own ?? lastAmount, undefined, items[last.at].name);
+        keepSwap(last);
         last.version = v;
         if (previous) previous.version = v;
         if (own) {
@@ -572,6 +591,7 @@ export function describeMeal(text: string): Described {
       if (last && !amount.extra.length && (!next || next === '|' || BREAKS.has(next))) {
         sugarFree = true;
         put(last.at, last.food, lastAmount, undefined, items[last.at].name);
+        keepSwap(last);
       } else sugarFree = true;
       continue;
     }
@@ -643,7 +663,7 @@ export function describeMeal(text: string): Described {
     for (let i = items.length - 1; i >= 0; i--) if (i === oats || (/^milk$/i.test(items[i].name) && !/\d\S*\s*(ml|g|cups?|glass(es)?)?\s*(of )?milk/i.test(text))) items.splice(i, 1);
   }
   // "Porridge made with 40g oats", "smoothie with a banana and milk": what went in is typed, so that's what is counted.
-  const made = items.findIndex((i, at) => (/^(oatmeal|porridge)$/i.test(i.name) && items.some((o) => o !== i && /^Oats\b/.test(o.usdaName ?? ''))) || (/smoothie$/i.test(i.name) && / with |made (from|with|of)/i.test(text) && items.length - at > 2));
+  const made = items.findIndex((i, at) => (/^(oatmeal|porridge|overnight oats)$/i.test(i.name) && items.some((o) => o !== i && /^Oats\b/.test(o.usdaName ?? ''))) || (/(smoothie|shake)$/i.test(i.name) && / with |made (from|with|of)/i.test(text) && items.length - at > 2));
   if (made >= 0) {
     notes.push(`${items[made].name} is counted from what you said went in it.`);
     items.splice(made, 1);
