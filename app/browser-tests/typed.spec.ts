@@ -11,7 +11,7 @@ test('half a pizza asks for the size, then counts half of it', async ({ page, lo
   await expect(page.getByRole('radio', { name: /^Large/ })).toHaveAttribute('aria-checked', 'true');
   await look('typed-answer');
   await button(page, /^Review · 1,?[2-5]\d\d kcal/).click();
-  await expect(page.getByText('½ large pizza')).toBeVisible();
+  await expect(button(page, /^Pepperoni pizza, ½ large pizza/)).toBeVisible();
   await look('typed-review');
   await button(page, /^Save/).click();
   await expect(tab(page, 'Today')).toBeVisible();
