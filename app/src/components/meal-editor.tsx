@@ -11,8 +11,9 @@ import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { foodById, measurePortion, portionChoices, sizesFor, sizeSource, unitPortion, type CommonFood } from '@/lib/foods';
-import { itemAmount, LAST_TIME, PHOTO_NOTE } from '@/lib/my-foods';
+import { besideGrams, foodById, measurePortion, portionChoices, sizesFor, sizeSource, unitPortion, type CommonFood } from '@/lib/foods';
+import { itemAmount, LAST_TIME, PHOTO_NOTE, unchecked } from '@/lib/my-foods';
+import { shared } from '@/lib/shared-plate';
 import { pressedState } from '@/lib/pressed';
 import { itemMacros, kcalRange, roundMacros, totalMacros, type MealItem } from '@/lib/nutrition';
 
@@ -113,7 +114,18 @@ function Chip({ label, selected, plus, onPress }: { label: string; selected?: bo
   );
 }
 
-function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next: MealItem[]) => void; onRemove: () => void }) {
+function ItemRow({
+  item,
+  besideOthers,
+  onChange,
+  onRemove,
+}: {
+  item: MealItem;
+  /** Seen in a photo with other foods, which makes its usual amount smaller. */
+  besideOthers: boolean;
+  onChange: (next: MealItem[]) => void;
+  onRemove: () => void;
+}) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [swapping, setSwapping] = useState(false);
@@ -131,12 +143,13 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
   // Beside the name "Cheeseburger", "1" says as much as "1 cheeseburger" and always fits.
   const [count, ...words] = amount.split(' ');
   const sameWord = words.join(' ').replace(/s$/, '').toLowerCase() === item.name.replace(/s$/, '').toLowerCase();
-  const source = item.note === LAST_TIME ? '' : food && !own ? sizeSource(food, item.grams) : '';
+  const beside = besideOthers ? besideGrams(item.usdaId) : undefined;
+  const source = item.note === LAST_TIME ? '' : food && !own ? sizeSource(food, item.grams, beside) : '';
   const unsure = (!!item.guess || item.note === PHOTO_NOTE) && !item.dish && (!!food || !!own);
-  const unchecked = item.note === PHOTO_NOTE && item.confidence === 'low';
+  const guessed = unchecked(item);
   // Where USDA's servings come from is in the details; a pack's own serving is worth seeing straight away.
   const why = own || item.note === LAST_TIME ? (item.note ?? '') : '';
-  const sizes = own ?? (food ? (open ? portionChoices(food) : sizesFor(food)) : []);
+  const sizes = own ?? (food ? (open ? portionChoices(food) : sizesFor(food, beside)) : []);
 
   // A new amount is no longer last time's, or the pack's.
   const setGrams = (g: number, confidence = item.confidence) => {
@@ -198,9 +211,9 @@ function ItemRow({ item, onChange, onRemove }: { item: MealItem; onChange: (next
 
       {unsure && !open && (
         <View style={{ gap: Spacing.two }}>
-          {unchecked && (
+          {guessed && (
             <ThemedText type="small" style={{ fontWeight: 600 }}>
-              How much was there? This is a usual serving, not measured.
+              How much was there? This is a usual amount{beside ? ' beside other foods' : ''}, not measured.
             </ThemedText>
           )}
           <View style={styles.chips}>
@@ -321,6 +334,7 @@ export function MealEditor({
   };
 
   const offers = also === 'looking' ? [] : also;
+  const together = shared(items);
   return (
     <>
       {offers.length > 0 && (
@@ -338,7 +352,7 @@ export function MealEditor({
       <Card style={{ gap: 0, paddingVertical: Spacing.one }}>
       {items.map((it, i) => (
         <View key={keys[i] ?? `extra-${i}`} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-          <ItemRow item={it} onChange={(n) => replace(i, n)} onRemove={() => remove(i)} />
+          <ItemRow item={it} besideOthers={together && it.note === PHOTO_NOTE} onChange={(n) => replace(i, n)} onRemove={() => remove(i)} />
         </View>
       ))}
       {also === 'looking' ? (

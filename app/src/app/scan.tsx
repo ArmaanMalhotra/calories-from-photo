@@ -30,6 +30,7 @@ import { mealNameFor } from '@/lib/meal-name';
 import { makeMeal, newId, PHOTO_NOTE, withLastAmount, type LastAmounts } from '@/lib/my-foods';
 import type { MealItem } from '@/lib/nutrition';
 import { pickPhoto } from '@/lib/pick-photo';
+import { settle } from '@/lib/shared-plate';
 import { askBeforeDownload, recognisePhoto } from '@/lib/recognise';
 import { RECOGNISER_MB, type Recognised, type RecogniserProgress } from '@/lib/recognise-types';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
@@ -410,7 +411,7 @@ export default function ScanScreen() {
   const chosen = items.find((i) => i.guess);
   const change = (next: MealItem[]) => {
     touch(true);
-    setItems(next);
+    setItems(settle(next, items));
   };
   const pick = (food: CommonFood) => {
     const at = items.findIndex((i) => i.guess);

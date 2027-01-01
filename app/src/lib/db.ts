@@ -6,8 +6,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Profile, Targets } from './goals';
 import { dayKey } from './dates';
 import { withDefaults, type Extras } from './extras';
-import type { LastAmounts, PastMeal } from './my-foods';
-import { kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type Macros, type MealItem } from './nutrition';
+import { unchecked, type LastAmounts, type PastMeal } from './my-foods';
+import { kcalRange, MAX_KCAL, mealProblem, roundMacros, totalMacros, type Confidence, type Macros, type MealItem } from './nutrition';
 
 export const DB_NAME = 'calai.db';
 const DB_VERSION = 3;
@@ -364,14 +364,14 @@ export async function getPastMeals(db: SQLiteDatabase, from: string): Promise<Pa
   return db.getAllAsync<PastMeal>('SELECT id, name, day, eaten_at AS eatenAt, kcal FROM meals WHERE day >= ?', from);
 }
 
-/** The latest amount of each USDA food, over the last few months. */
+/** The latest amount of each USDA food, over the last few months. The app's own guesses don't count. */
 export async function getLastAmounts(db: SQLiteDatabase, from: string): Promise<LastAmounts> {
-  const rows = await db.getAllAsync<{ id: number; grams: number; extra: string | null }>(
-    `SELECT i.usda_id AS id, i.grams, i.extra FROM meal_items i JOIN meals m ON m.id = i.meal_id
+  const rows = await db.getAllAsync<{ id: number; grams: number; extra: string | null; note: string | undefined; confidence: Confidence }>(
+    `SELECT i.usda_id AS id, i.grams, i.extra, i.note, i.confidence FROM meal_items i JOIN meals m ON m.id = i.meal_id
      WHERE m.day >= ? AND i.usda_id IS NOT NULL AND i.grams > 0 ORDER BY m.eaten_at`,
     from
   );
-  return Object.fromEntries(rows.filter((r) => !r.extra?.includes('"dish"')).map((r) => [r.id, r.grams]));
+  return Object.fromEntries(rows.filter((r) => !r.extra?.includes('"dish"') && !unchecked(r)).map((r) => [r.id, r.grams]));
 }
 
 /** Every food eaten on a day. */

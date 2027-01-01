@@ -2,7 +2,7 @@
 
 This page covers what's built into the website and works with no key. It was measured on 31 December 2026 and 1 January 2027.
 
-[Single dishes](#result) · [Mixed plates](#mixed-plates) · [Calories on weighed plates](#calories-on-weighed-plates) · [Typed meals](#typed-meals) · [Nutrition labels](#nutrition-labels)
+[Single dishes](#result) · [Mixed plates](#mixed-plates) · [Calories on weighed plates](#calories-on-weighed-plates) · [Starting amounts](#starting-amounts) · [Typed meals](#typed-meals) · [Nutrition labels](#nutrition-labels)
 
 ## Result
 
@@ -53,7 +53,7 @@ How it was done: the number and size of the parts, how they are combined and the
 
 ## Calories on weighed plates
 
-The sections above are about naming foods. This one is about the number you end up with, and it's the weakest part. We took the 64 Nutrition5k plates, whose food was weighed item by item, and compared the app's calories with theirs. The middle plate held 299 kcal and 247 g.
+The sections above are about naming foods. This one is about the number you end up with, and it's the weakest part. We took the 64 Nutrition5k plates, whose food was weighed item by item, and compared the app's calories with theirs. The middle plate held 299 kcal and 247 g. This was measured before the [smaller starting amounts](#starting-amounts) below.
 
 | If you… | Typical (median) error | Within 20% | Right answer inside the "likely" range |
 |---|---|---|---|
@@ -68,6 +68,31 @@ The sections above are about naming foods. This one is about the number you end 
 - **These are buffet plates** with small amounts of several things, photographed from above. A single dish, such as a burger or a bowl of pasta, should do better, but that hasn't been measured.
 
 How it was done: each photo went through the built website in Chromium, and the other rows were worked out with the app's own code from the foods it showed. These are the same plates as the held-out test of [mixed plates](#mixed-plates), so they had been seen once; nothing was adjusted to this calorie result. Ingredients that don't show, such as oil and dressing, hold 16% of the plates' calories and count against the app in every row. Every plate is in [accuracy-calories.csv](accuracy-calories.csv).
+
+## Starting amounts
+
+The amount is the largest error, so we looked for a better one to start from. The rule for shipping was written down first: the typical calorie error on plates we had never used had to fall by at least 3 points. We then measured once, on 301 other Nutrition5k plates, with every food named correctly and nobody adjusting anything.
+
+| Start from… | Typical (median) error | Within half | |
+|---|---|---|---|
+| USDA's usual servings, as before | 105 kcal (41%) | 58% | |
+| what people eat of it beside other foods | 39% | | fell short, not used |
+| **the same, less a tenth** | **99 kcal (37%)** | 66% | in the app now |
+
+**This is a small gain, and it could be chance.** The fall was 3.8 points, with a 95% interval from 0.7 worse to 8.5 better. Slightly fewer plates came within 20% (29%, from 31%). Answering "273 kcal", the middle plate, every time would have been about as good (39%). No starting amount can know what's on one plate, which is why the app asks.
+
+**Answering helps far more.** Below small there is now a fourth size, **A little**. We worked out what would happen if someone tapped the size nearest the real weight, and if 4 taps in 10 were one size off:
+
+| On the same 301 plates | Nearest size | 4 in 10 taps one size off |
+|---|---|---|
+| Three sizes, as before | 30% | 33% |
+| **Four sizes and the new amounts** | **22%** | **25%** |
+
+These taps are simulated. How well people judge a size from their own plate hasn't been tested, and neither have fists or palms as a measure, so the app doesn't offer them or claim anything for them.
+
+The "likely" range was reset on the 80 tuning plates and then held the right answer on 257 of these 301.
+
+How it was done: the amounts come from half the people in a national survey ([details](PORTIONS.md#beside-other-foods)). Taking off a tenth was chosen on the 80 tuning plates. On the other half of the survey, at 560 sittings with two or more foods, the typical error went from 32% to 28%. The fresh plates were photographed at least 15 minutes apart from each other, and use only foods the app knows. Every plate is in [accuracy-amounts.csv](accuracy-amounts.csv).
 
 ## Typed meals
 

@@ -47,3 +47,29 @@ test('a food chosen while it’s still looking stays chosen', async ({ page }) =
   await expect(page.getByRole('radio', { name, exact: true })).toHaveAttribute('aria-checked', 'true');
   await expect(button(page, `More ${name}`)).toBeVisible();
 });
+
+test('foods that share a plate start smaller, and "A little" is one tap away', async ({ page, look }) => {
+  await page.goto('');
+  await upload(page, 'thanksgiving');
+  await expect(button(page, 'Add Corn on the cob')).toBeVisible({ timeout: 120_000 });
+  const kcal = async () => Number((await button(page, /^Save ·/).innerText()).replace(/\D/g, ''));
+  await expect(page.getByText('How much was there? This is a usual amount, not measured.')).toBeVisible();
+  const alone = await kcal();
+  const beside = page.getByText('How much was there? This is a usual amount beside other foods, not measured.');
+  await button(page, 'Add Corn on the cob').click();
+  await expect(beside).toHaveCount(2);
+  // Taken off again, the food that's left goes back to its usual serving.
+  await button(page, /^Corn on the cob,/).click();
+  await button(page, 'Remove Corn on the cob').click();
+  await expect(beside).toHaveCount(0);
+  expect(await kcal()).toBe(alone);
+  await button(page, 'Add Corn on the cob').click();
+  await expect(beside).toHaveCount(2);
+  const both = await kcal();
+  await button(page, 'A little').first().click();
+  await expect(button(page, 'A little').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(beside).toHaveCount(1);
+  expect(await kcal()).toBeLessThan(both);
+  await button(page, 'A little').first().scrollIntoViewIfNeeded();
+  await look('plate-sizes');
+});

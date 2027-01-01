@@ -1,7 +1,7 @@
 import { mealsCsv, readBackup, writeBackup } from '../backup';
 import * as web from '../db.web';
 import { commonFoods, commonHit, commonItems, typicalGrams } from '../foods';
-import { findMine, itemAmount, LAST_TIME, makeFood, makeMeal, makeRecipe, moreFor, myFoodHit, quickMeals, toForm, totalMore, withLastAmount, withUsualAmount, type PastMeal } from '../my-foods';
+import { findMine, itemAmount, LAST_TIME, makeFood, makeMeal, makeRecipe, moreFor, myFoodHit, PHOTO_NOTE, quickMeals, toForm, totalMore, withLastAmount, withUsualAmount, type PastMeal } from '../my-foods';
 import { kcalUsed } from '../activity';
 import { emptyExtras } from '../extras';
 import { totalMacros, type MealItem } from '../nutrition';
@@ -93,6 +93,14 @@ describe('last time’s amount', () => {
     await save(10, 50);
     expect(await web.getLastAmounts(db, '2026-12-01')).toEqual({ [id]: 100 });
     expect(await web.getLastAmounts(db, '2026-12-13')).toEqual({});
+  });
+  it('isn’t an amount the app guessed from a photo and nobody looked at', async () => {
+    const db = new web.WebDb(web.emptyState());
+    const save = (extra: Partial<MealItem>) => web.saveMeal(db, { name: 'Egg', items: [{ ...commonItems(egg, 1, 'low', PHOTO_NOTE)[0], grams: 40, ...extra }], eatenAt: new Date(2026, 11, 12, 9) });
+    await save({});
+    expect(await web.getLastAmounts(db, '2026-12-01')).toEqual({});
+    await save({ confidence: 'medium' });
+    expect(await web.getLastAmounts(db, '2026-12-01')).toEqual({ [id]: 40 });
   });
 });
 

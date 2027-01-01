@@ -9,6 +9,7 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Opens on Today; the daily target is optional and comes after the first meal
 - [x] Example photos for a first try
 - [x] Plate, bowl and restaurant sizes ([where they come from](PORTIONS.md))
+- [x] Smaller starting amounts for foods that share a plate, and "A little" as a size ([measured](ACCURACY.md#starting-amounts))
 - [x] Save and restore the whole log; spreadsheets of meals and weight
 - [x] Saved meals, own foods, recipes, quick add on Today, and last time's amounts
 - [x] Packaged foods start from a real serving, not 100 g
@@ -108,7 +109,7 @@ The app hides this option until a real server address is set in `app/src/lib/ai/
 - [ ] App Store submission
 
 ## Known limitations
-- Portion size from a single photo is the hardest problem in this category. On [weighed plates](ACCURACY.md#calories-on-weighed-plates) this app's starting amounts were typically 42% off. Asking how much there was, honest ranges and easy editing are how we handle it.
+- Portion size from a single photo is the hardest problem in this category. On [weighed plates](ACCURACY.md#calories-on-weighed-plates) this app's starting amounts are typically 37% off, even with every food right. Asking how much there was, honest ranges and easy editing are how we handle it.
 - USDA SR Legacy data dates from 2018 and has few branded or restaurant items. Open Food Facts barcode lookup fills the packaged-food gap, but it's community data, so check it against the pack.
 - The new screens (barcode, label, log again, Progress) have passed type-checks, lint and unit tests, and the iOS bundle builds. They haven't been tried on a phone yet.
 - **The AI calls haven't yet been tested with a real key.** The request formats follow each provider's December 2026 docs and are covered by tests with faked network calls. The **Test** button in Settings confirms everything works end-to-end.
