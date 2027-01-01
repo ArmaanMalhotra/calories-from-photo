@@ -235,7 +235,8 @@ Hot dog | hot dogs, hotdog, frankfurter in a bun | Hot dog sandwich, NFS, on whi
 Sandwich | sandwiches, deli sandwich | Sandwich, NFS
 Submarine sandwich | sub, sub sandwich, hoagie, banh mi, subway sandwich, hero, hoagie roll, ham and cheese sub, ham and cheese hoagie | Ham sandwich or sub, with cheese, restaurant
 Grilled cheese sandwich | grilled cheese, toastie, panini, cheese toastie | Grilled cheese sandwich, NFS
-Ham and cheese sandwich | ham sandwich, croque monsieur, ham and cheese, ham and cheese toastie | Ham sandwich on white, with cheese
+Ham sandwich | ham sandwiches | Ham sandwich on white | ~
+Ham and cheese sandwich | croque monsieur, ham and cheese, ham and cheese toastie | Ham sandwich on white, with cheese
 BLT sandwich | blt | Bacon, lettuce, tomato sandwich on white
 Tuna sandwich | | Tuna salad sandwich on white
 Peanut butter and jelly sandwich | pb&j, pbj, pb and j | Peanut butter and jelly sandwich, NFS

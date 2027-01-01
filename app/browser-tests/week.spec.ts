@@ -73,7 +73,8 @@ test('calories typed on their own never show as 0 g of anything', async ({ page,
   await expect(page.getByText(/\b0 g/)).toHaveCount(0);
   await look('calories-only-today');
   await tab(page, 'Progress').click();
-  await expect(page.getByText('Protein not known')).toBeVisible();
+  await expect(page.getByText('Average 650 kcal on 1 day')).toBeVisible();
+  await expect(page.getByText('Protein not known').last()).toBeVisible();
   await button(page, 'Share as a picture').click();
   await expect(page.getByRole('img', { name: /^Picture: My week/ })).toBeVisible();
   await look('calories-only-share');

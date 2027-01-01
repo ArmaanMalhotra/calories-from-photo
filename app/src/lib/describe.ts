@@ -634,6 +634,14 @@ export function describeMeal(text: string): Described {
       if (question && question.item > i) question = { ...question, item: question.item - 1 };
       items.splice(i, 1);
     }
+  // "Porridge with oats and milk" is one bowl: "oats" is porridge made with milk here.
+  const bowl = items.findIndex((i) => /^(oatmeal|porridge)$/i.test(i.name));
+  const oats = items.findIndex((i, at) => at !== bowl && /^(porridge )?oats$/i.test(i.name) && /^Oatmeal/.test(i.usdaName ?? ''));
+  if (bowl >= 0 && oats >= 0) {
+    items[bowl] = { ...items[oats], name: items[bowl].name };
+    notes.push(`${items[bowl].name} is counted once, made with milk.`);
+    for (let i = items.length - 1; i >= 0; i--) if (i === oats || (/^milk$/i.test(items[i].name) && !/\d\S*\s*(ml|g|cups?|glass(es)?)?\s*(of )?milk/i.test(text))) items.splice(i, 1);
+  }
   // "Porridge made with 40g oats", "smoothie with a banana and milk": what went in is typed, so that's what is counted.
   const made = items.findIndex((i, at) => (/^(oatmeal|porridge)$/i.test(i.name) && items.some((o) => o !== i && /^Oats\b/.test(o.usdaName ?? ''))) || (/smoothie$/i.test(i.name) && / with |made (from|with|of)/i.test(text) && items.length - at > 2));
   if (made >= 0) {
