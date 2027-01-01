@@ -27,6 +27,23 @@ describe('a number in an unexpected place', () => {
     expect(r.grams).toBe(grams);
   });
 
+  it('takes an amount written after its food, one or several', () => {
+    expect(read('eggs 3').grams).toBe(read('3 eggs').grams);
+    expect(read('tacos 3').grams).toBe(read('3 tacos').grams);
+    const grams = (text: string) => describeMeal(text).items.map((i) => i.grams);
+    expect(grams('chicken 200g rice 150g broccoli 100')).toEqual([200, 150, 100]);
+    expect(grams('oats 50g milk 200ml banana').slice(0, 2)).toEqual([50, 200]);
+    expect(grams('rice 1 cup beans half cup')).toEqual([...grams('1 cup rice'), ...grams('half a cup of beans')]);
+    expect(read('50g oats').kcal).toBeGreaterThan(170); // dry, not as porridge
+    expect(read('overnight oats 300g').kcal).toBeLessThan(500);
+    expect(grams('nuggets 20')).toEqual(grams('20 nuggets'));
+    expect(grams('strawberries 150')).toEqual([150]);
+    expect(grams('broccoli 100')).toEqual([100]);
+    expect(grams('chicken 200g, rice 150g')).toEqual([200, 150]);
+    expect(grams('200g chicken 150g rice')).toEqual([200, 150]);
+    expect(grams('chicken with 150g rice')[1]).toBe(150);
+  });
+
   it('still counts small things', () => {
     expect(read('20 grapes').grams).toBeLessThan(200);
     expect(read('almonds 20').grams).toBeLessThan(40);
