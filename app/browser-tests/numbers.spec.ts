@@ -18,6 +18,20 @@ test('numbers in odd places give sensible totals', async ({ page, look }) => {
   await look('numbers-impossible');
 });
 
+test('wordings the last unseen test got wrong', async ({ page, look }) => {
+  await page.goto('food');
+  const box = page.getByPlaceholder(BOX);
+  await box.fill('burger with salad instead of fries');
+  await expect(page.getByText('Green salad', { exact: true })).toBeVisible();
+  await expect(page.getByText(/fries/i)).toBeHidden();
+  await box.fill('vodka soda');
+  await expect(page.getByText('1 drink · 133 kcal')).toBeVisible();
+  await box.fill('egg whites x5');
+  await expect(button(page, /^Save · \d\d kcal/)).toBeVisible();
+  await expect(page.getByText(/rice/i)).toBeHidden();
+  await look('numbers-egg-whites');
+});
+
 test('"no sugar" and "without" are followed, or the page says they weren’t', async ({ page, look }) => {
   await page.goto('food');
   const box = page.getByPlaceholder(BOX);

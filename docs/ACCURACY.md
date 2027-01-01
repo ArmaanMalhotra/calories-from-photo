@@ -98,18 +98,22 @@ How it was done: the amounts come from half the people in a national survey ([de
 
 Typing "chicken burrito bowl" or "2 eggs and toast" is read by rules and USDA's food list, with no AI. We checked it against everyday phrases, each with the foods it should contain and a sensible calorie range. A phrase is right only if every food is there, nothing is counted twice and the total is in range.
 
-| 88 phrases never used while building it | Before | After |
-|---|---|---|
-| **Right** | 43 (49%) | **53 (60%)** |
-| A food wrong, missing or counted twice | 21 (24%) | 12 (14%) |
-| Foods right, calories out of range | 24 | 23 |
+| 101 phrases nobody had tried on the app | First try |
+|---|---|
+| **Right** | **69 (68%)** |
+| A food wrong, missing or counted twice | 11 |
+| Foods right, calories out of range | 21 |
 
-- **Calories outside the range are mostly too low** (15 of the 23). The app starts from USDA's usual servings, which are smaller than many restaurant ones. Check the amount, or tap "Restaurant" where it's offered.
+That is the number to go by. The misses were then used for fixes, which bring these same phrases to 80 right, but they no longer count as unseen. The worst was "egg whites x5", read as an egg and a large helping of white rice. Others were "vodka soda" counted with a sugary soda and "avo toast" without the avocado. Trying similar wordings turned up more, such as "salad instead of fries" counting the fries.
+
+An earlier set of 88, scored the same way, went from 43 right (49%) to 53 (60%) with the first round of work.
+
+- **Calories outside the range are mostly too low** (11 of the 21). The app starts from USDA's usual servings, which are smaller than many restaurant ones. Check the amount, or tap "Restaurant" where it's offered.
 - **When the words leave a big gap, it asks.** "Half a pizza" can be 230 or 1,270 calories, so one tap picks the size. Small, medium and large come from USDA's weight for a slice of each, at 6, 8 and 8 slices.
 - **Words it doesn't know are listed as not found**, not swapped for the nearest thing.
 - **It understands English only**, and everyday dishes better than regional ones.
 
-How it was done: an AI assistant wrote the phrases, foods and ranges from general knowledge. The unseen ones were written by a separate assistant that was told not to look at the app. The ranges are judgement, not measurement. 277 other phrases were used to find and fix mistakes, and those went from 150 right to 209. They include a first set of 110 that was meant to be held out: it scored 43 before and 55 after the first round of work, and was then used for more fixes. The unseen set was scored once, after that; 32 of its 120 phrases had already appeared in the earlier sets and are left out. It then showed a few more mistakes, now fixed, which bring it to 55 of 88. That last number isn't an unseen result. Every phrase is in [accuracy-typed.csv](accuracy-typed.csv), and the tests stop these scores from falling.
+How it was done: an AI assistant wrote the phrases, foods and ranges from general knowledge. The unseen ones were written by separate assistants that were told not to look at the app. The second wrote 130; 29 had already appeared in the earlier sets and are left out. The ranges are judgement, not measurement. 277 other phrases were used to find and fix mistakes, and those went from 150 right to 209. They include a first set of 110 that was meant to be held out: it scored 43 before and 55 after the first round of work, and was then used for more fixes. The first unseen set was scored once, after that; 32 of its 120 phrases had already appeared in the earlier sets and are left out. It then showed a few more mistakes, now fixed, which bring it to 55 of 88. That last number isn't an unseen result. Every phrase is in [accuracy-typed.csv](accuracy-typed.csv), and the tests stop these scores from falling.
 
 ## Nutrition labels
 

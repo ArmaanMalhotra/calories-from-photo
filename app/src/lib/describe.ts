@@ -244,7 +244,7 @@ const FAST_FOOD_FRIES = 2709461;
 
 /** Dishes that already include what's named before them: "prawn biryani" is one dish, not prawns and biryani. */
 const DISH =
-  /burger|sandwich|\bsub\b|wrap|taco|burrito|quesadilla|enchilada|fajita|nachos|pizza|calzone|soup|ramen|pho|udon|stew|chili|curry|gumbo|biryani|risotto|paella|fried rice|lo mein|pad thai|stir fry|casserole|\bpie|cake|\bbread|muffin|cookie|brownie|waffle|bagel|croissant|toastie|rolls?$|dumpling|samosa|empanada|smoothie|shake|yogurt|ice cream|pudding|omelette|quiche|kebab|gyro|shawarma|lasagna|ravioli|macaroni|carbonara|alfredo|dosa|tamale|doughnut|bar$|powder|jerky|latte|juice|hot dog|falafel|meatball|spring roll|sushi|sashimi|gravy|sauce|dressing|cereal|oatmeal|noodle|chips$|crackers|nuts|milk$|tea$|coffee|beer|pierogi/i;
+  /burger|sandwich|\bsub\b|wrap|taco|burrito|quesadilla|enchilada|fajita|nachos|pizza|calzone|soup|ramen|pho|udon|stew|chili|curry|gumbo|biryani|risotto|paella|fried rice|lo mein|pad thai|stir fry|casserole|\bpie|cake|\bbread|muffin|cookie|brownie|waffle|bagel|croissant|toastie|rolls?$|dumpling|samosa|empanada|smoothie|shake|yogurt|ice cream|pudding|omelette|quiche|kebab|gyro|shawarma|lasagna|ravioli|macaroni|carbonara|alfredo|dosa|tamale|doughnut|bar$|powder|jerky|latte|juice|hot dog|falafel|meatball|spring roll|pop tart|sushi|sashimi|gravy|sauce|dressing|cereal|oatmeal|noodle|chips$|crackers|nuts|milk$|tea$|coffee|beer|pierogi/i;
 /** Fillings joined to a sandwich by "and": "turkey and avocado sandwich". */
 const FILLED = /sandwich|wrap|quesadilla|omelette|\bsub\b|\bpie$|taco|burrito|calzone|bagel$|roll$|toastie|pizza|croissant|dumpling|ravioli|soup|curry|stew|biscuit|muffin|salad|crisps|chips$/i;
 const FILLING = /ham|turkey|chicken|beef|bacon|sausage|egg|cheese|cheddar|mozzarella|feta|tuna|salmon|shrimp|avocado|tomato|lettuce|mushroom|spinach|onion|pepper|bean|hummus|pesto|butter|jam|steak|pork|salami|pineapple|parmesan|lamb|chive|salt|garlic|ginger|leek|potato|vegetable|veg|veggie|apple|banana|berry|blueberry|strawberry|chocolate|vanilla|cinnamon|fish|prawn|seafood|cream|honey/i;
@@ -286,7 +286,7 @@ export function describeMeal(text: string): Described {
 
   let lastAmount = none();
 
-  const nameAt = (i: number) => getLexicon().get(stems[i])?.find((e) => e.tokens.every((t, k) => stems[i + k] === t));
+  const nameAt = (i: number) => getLexicon().get(stems[i])?.find((e) => e.tokens.every((t, k) => stems[i + k] === t) && !(raw[i] === 'sweet' && e.tokens.length === 1));
   /** Scales what's there from `at` on to the calories someone gave. */
   const setCalories = (at: number, kcal: number, name: string) => {
     const now = items.slice(at).reduce((sum, i) => sum + itemMacros(i).kcal, 0);
@@ -305,6 +305,8 @@ export function describeMeal(text: string): Described {
   const put = (at: number, food: CommonFood, a: Amount, extra?: Partial<MealItem>, typed?: string) => {
     // Weighed oats are weighed dry; "oats" alone is a bowl of porridge.
     if (a.weight && raw[wordAt] === 'oats' && raw[wordAt - 1] !== 'overnight') food = commonFoods().find((c) => c.name === 'Dry oats') ?? food;
+    // "Pasta, 1 cup" is an ingredient; "pasta" alone is a plate of it with sauce.
+    if ((a.weight || a.measure?.[0] === 'cup') && /^(pasta|penne|rigatoni|linguine)$/.test(raw[wordAt]) && food.name === 'Pasta with tomato sauce') food = commonFoods().find((c) => c.name === 'Plain pasta') ?? food;
     a = weigh(food, a, /[^s]s$/.test(raw[wordAt] ?? ''));
     if (plantMilk) {
       const swap = withPlantMilk(food, plantMilk);
@@ -323,9 +325,11 @@ export function describeMeal(text: string): Described {
     }
     const before = items[at - 1];
     const splash = before && SPLASH.test(food.name) && /coffee|tea$/i.test(before.name) && a.count == null && !a.measure && !a.weight;
+    const sprinkle = before && food.name === 'Granola' && /yogurt|smoothie|a[cç]ai/i.test(before.name) && a.count == null && !a.measure && !a.weight && !a.size;
+    const cup = sprinkle ? measurePortion(food.parts[0].food, 'cup') : null;
     const whole = wholeAmount(food, a);
     if (whole?.ask && !question) question = { ...whole.ask, item: at };
-    const made = splash ? [toItem(food.parts[0].food, 30, { name: food.name, confidence: 'low', note: 'A splash' })] : (whole?.items ?? build(food, a));
+    const made = splash ? [toItem(food.parts[0].food, 30, { name: food.name, confidence: 'low', note: 'A splash' })] : cup ? [toItem(food.parts[0].food, cup.grams / 4, { name: food.name, confidence: 'low', note: 'A sprinkle, about ¼ cup' })] : (whole?.items ?? build(food, a));
     items.splice(at, items.length, ...made.map((x) => ({ ...x, ...(made.length === 1 && typed ? { name: typed } : null), ...extra })));
     if (a.kcal) setCalories(at, a.kcal * (a.count ?? 1), made.length === 1 ? items[at].name : food.name);
   };
@@ -536,12 +540,16 @@ function isPlural(word: string, food: CommonFood): boolean {
   return !!unit && Math.abs(unit.grams - food.parts[0].grams) < 1 && !/slice|serving|order/.test(unit.label);
 }
 
+/** Words that say what a food is like, and aren't one by themselves: "white" isn't white rice. */
+const LIKE = /^(white|brown|black|red|green|yellow|orange|dark|light|sweet|spicy|sour|hot|cold|mixed|dried|frozen|crispy|crunchy|soft|hard|raw|low|high|fat|free|lean|wild|american|italian|chinese|mexican|indian|thai|french|greek|korean|japanese)s?$/;
+
 /** First words USDA files foods under: "Fish, mackerel", "Cheese, Brie". */
 const KIND = /^(fish|beef|pork|lamb|game|cheese|bread|soup|cookie|candy|cereal|nut|cake|pie|sausage|bean|squash|seed|snack|roll|tea|juice|beverage|liquor)$/;
 const COOKED = /\b(grilled|baked|fried|roast|roasted|steamed|boiled|poached|smoked|raw|pan|seared|bbq|barbecued|sauteed)\b/g;
 
 /** A USDA food that has every word as typed and is mainly that food: never a near miss like "lot" for "lotus root". */
 function exactFood(phrase: string) {
+  if (phrase.split(' ').every((w) => LIKE.test(w))) return undefined;
   const find = (text: string) => {
     const want = normalise(text);
     return findFoods(text, 8).find((h) => {

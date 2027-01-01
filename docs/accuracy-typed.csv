@@ -72,7 +72,7 @@ unseen,45g muesli w/ 1/2 cup milk,muesli + milk,200-270,"Granola 45g + Milk, NFS
 unseen,2 parathas x2 tbsp curd,paratha + curd,350-650,Chapati 80g = 239 kcal,foods,Paratha 80g + Curd 31g = 263 kcal,calories,Paratha 80g + Curd 31g = 263 kcal,calories
 unseen,iced caramel latte,latte,150-380,Latte 360g = 155 kcal,right,Iced caramel latte 372g = 205 kcal,right,Iced caramel latte 372g = 205 kcal,right
 unseen,brown sugar boba,boba,300-600,"Sugar, brown 9g + Bubble tea 435g = 273 kcal",foods,Sugar boba 435g = 239 kcal,calories,Sugar boba 435g = 239 kcal,calories
-unseen,can of coke zero,coke zero,0-5,Diet soda 360g = 7 kcal,calories,Coke zero 360g = 7 kcal,calories,Coke zero 360g = 7 kcal,calories
+unseen,can of coke zero,coke zero,0-5,Diet soda 360g = 7 kcal,calories,Coke zero 360g = 7 kcal,calories,Sugar-free coke 360g = 7 kcal,calories
 unseen,chai with sugar,chai,50-160,"SILK Chai, soymilk 243g + Sugar 8g = 161 kcal",foods,Chai latte 360g + Sugar 8g = 216 kcal,foods,Chai latte 360g + Sugar 8g = 216 kcal,foods
 unseen,slice of cheesecake,cheesecake,300-650,Cheesecake 175g = 698 kcal,calories,Cheesecake 175g = 698 kcal,calories,Cheesecake 175g = 698 kcal,calories
 unseen,2 scoops vanilla ice cream,ice cream,220-380,"Ice cream, vanilla 240g = 497 kcal",calories,Vanilla ice cream 240g = 497 kcal,calories,Vanilla ice cream 240g = 497 kcal,calories
@@ -344,7 +344,7 @@ development,pint of lager,lager,170-260,Beer 473g = 203 kcal,right,Lager 473g = 
 development,two glasses of red wine,wine,220-400,Red wine 360g = 306 kcal,right,Red wine 360g = 306 kcal,right,Red wine 360g = 306 kcal,right
 development,mango lassi,lassi,200-420,Fruit smoothie 324g = 214 kcal,foods,Mango lassi 324g = 214 kcal,right,Mango lassi 324g = 214 kcal,right
 development,brown sugar boba milk tea large,boba,350-700,"Sugar, brown 9g + Bubble tea 435g + Bubble tea 435g = 513 kcal",foods,Brown sugar boba milk tea 435g = 239 kcal,calories,Brown sugar boba milk tea 435g = 239 kcal,calories
-development,can of diet coke,diet coke,0-10,Diet soda 360g = 7 kcal,right,Diet soda 360g = 7 kcal,right,Diet soda 360g = 7 kcal,right
+development,can of diet coke,diet coke,0-10,Diet soda 360g = 7 kcal,right,Diet soda 360g = 7 kcal,right,Sugar-free coke 360g = 7 kcal,right
 development,horchata,horchata,150-350,"Horchata, made with milk 248g = 226 kcal",right,"Horchata, made with milk 248g = 226 kcal",right,"Horchata, made with milk 248g = 226 kcal",right
 development,venti caramel frappuccino,frappuccino,380-550, = 0 kcal,foods,Frappuccino 620g = 422 kcal,right,Frappuccino 620g = 422 kcal,right
 development,chocolate digestives x3,digestive,220-280,Dark chocolate 45g = 248 kcal,foods,Chocolate digestives 90g = 418 kcal,calories,Chocolate digestives 90g = 418 kcal,calories
@@ -364,3 +364,104 @@ development,coffee,coffee,0-250,Black coffee 360g = 4 kcal,right,Black coffee 36
 development,protien shake after gym,protein shake,110-400, = 0 kcal,foods,Protein shake 248g = 260 kcal,right,Protein shake 248g = 260 kcal,right
 development,jus a cpl tacos n a marg,taco + margarita,500-900,"Tacos 105g + Margarine, NFS 14g = 339 kcal",calories,Tacos 210g + Marg 225g = 717 kcal,right,Tacos 210g + Marg 225g = 717 kcal,right
 development,pizza last nite,pizza,400-2200,Cheese pizza 238g = 633 kcal,right,Cheese pizza 238g = 633 kcal,right,Cheese pizza 238g = 633 kcal,right
+"unseen, second set",two slices of sourdough,sourdough/bread,170-340,,,Sourdough bread 62g = 169 kcal,calories,Sourdough bread 62g = 169 kcal,calories
+"unseen, second set",caesar salad without croutons,caesar,150-500,,,Caesar salad 150g + Caesar dressing 30g = 278 kcal,right,Caesar salad 150g + Caesar dressing 30g = 278 kcal,right
+"unseen, second set",slice of apple pie,apple pie/pie,270-480,,,Apple pie 150g = 444 kcal,right,Apple pie 150g = 444 kcal,right
+"unseen, second set","chicken burrito bowl, chips and guac",burrito bowl/chicken bowl/burrito + chips/tortilla chip + guac/avocado,850-1700,,,Chicken burrito bowl 315g + Tortilla chips 50g + Guacamole 60g = 786 kcal,calories,Chicken burrito bowl 315g + Tortilla chips 50g + Guacamole 60g = 786 kcal,calories
+"unseen, second set","pasta with marinara, no cheese",pasta/spaghetti/penne,270-600,,,Pasta with tomato sauce 375g = 398 kcal,right,Pasta with tomato sauce 375g = 398 kcal,right
+"unseen, second set","chicken breast 150g, sweet potato 200g, green beans 100g",chicken + sweet potato + green bean/beans,370-545,,,Grilled chicken breast 150g + Sweet potato 200g + Green beans 100g = 549 kcal,calories,Grilled chicken breast 150g + Sweet potato 200g + Green beans 100g = 549 kcal,calories
+"unseen, second set","shrimp 4 oz, pasta 1 cup, parmesan 2 tbsp",shrimp/prawn + pasta/spaghetti/penne/macaroni + parmesan,290-440,,,Shrimp 113g + Pasta with tomato sauce 250g + Parmesan 10g = 471 kcal,calories,Shrimp 113g + Plain pasta 140g + Parmesan 10g = 426 kcal,right
+"unseen, second set",1/2 cup oats,oat,125-195,,,Oats 120g = 154 kcal,right,Oats 120g = 154 kcal,right
+"unseen, second set",tuna sandwich + apple,tuna + apple,350-700,,,Tuna sandwich 180g + Apple 200g = 514 kcal,right,Tuna sandwich 180g + Apple 200g = 514 kcal,right
+"unseen, second set",margarita,margarita,150-480,,,Margarita 225g = 200 kcal,right,Margarita 225g = 200 kcal,right
+"unseen, second set",banana,banana,80-135,,,Banana 126g = 122 kcal,right,Banana 126g = 122 kcal,right
+"unseen, second set",greggs sausage roll,sausage roll,275-400,,,Greggs sausage roll 85g = 264 kcal,calories,Greggs sausage roll 85g = 264 kcal,calories
+"unseen, second set",strawberries 150g,strawberry/strawberries,38-60,,,Strawberries 150g = 54 kcal,right,Strawberries 150g = 54 kcal,right
+"unseen, second set",black coffee no sugar,coffee,0-10,,,Black coffee 360g = 4 kcal,right,Black coffee 360g = 4 kcal,right
+"unseen, second set",fish and chips with mushy peas,fish/cod/haddock + peas,700-1500,,,Fried fish 150g + French fries 150g + Peas 83g = 822 kcal,right,Fried fish 150g + French fries 150g + Peas 83g = 822 kcal,right
+"unseen, second set",2 frosted strawberry pop tarts,pop tart/pop-tart/toaster pastry/toaster pastries,310-435,,,Strawberries 36g + Pop tart 70g = 293 kcal,foods,Frosted strawberry pop tarts 108g = 416 kcal,right
+"unseen, second set",1 tablespoon olive oil,olive oil,100-140,,,Olive oil 14g = 126 kcal,right,Olive oil 14g = 126 kcal,right
+"unseen, second set",bec on a roll,bacon/bec,400-720,,,Sausage roll 85g = 264 kcal,foods,"Bacon, egg and cheese sandwich 180g = 500 kcal",right
+"unseen, second set",4 boiled eggs,egg,265-350,,,Boiled egg 200g = 286 kcal,right,Boiled egg 200g = 286 kcal,right
+"unseen, second set",3 carne asada street tacos,taco/carne asada,390-750,,,Carne asada street tacos 315g = 775 kcal,calories,Beef tacos 315g = 784 kcal,calories
+"unseen, second set",3 slices cheese pizza,pizza,640-1000,,,Cheese pizza 357g = 950 kcal,right,Cheese pizza 357g = 950 kcal,right
+"unseen, second set",quarter cup of hummus,hummus/houmous,90-180,,,Hummus 60g = 146 kcal,right,Hummus 60g = 146 kcal,right
+"unseen, second set","miso soup, california roll, edamame",miso + california roll/sushi + edamame/soybean,340-670,,,Miso soup 245g + California roll 180g + Edamame 80g = 340 kcal,right,Miso soup 245g + California roll 180g + Edamame 80g = 340 kcal,right
+"unseen, second set",pint of guinness,guinness/stout/beer,155-245,,,nothing found = 0 kcal,foods,Guinness 473g = 203 kcal,right
+"unseen, second set",cup of tea and biscuits,tea + biscuit/cookie,80-420,,,Tea 240g + Biscuit 90g = 335 kcal,right,Tea 240g + Biscuit 90g = 335 kcal,right
+"unseen, second set",pancakes with syrup and butter,pancake + syrup + butter,400-950,,,Pancakes 100g + Maple syrup 40g + Butter 14g = 492 kcal,right,Pancakes 100g + Maple syrup 40g + Butter 14g = 492 kcal,right
+"unseen, second set",beans on toast with cheese,bean + toast/bread + cheese,330-680,,,Baked beans 200g + Toast 56g + Cheese 21g = 454 kcal,right,Baked beans 200g + Toast 56g + Cheese 21g = 454 kcal,right
+"unseen, second set",1 medium baked potato,potato,130-200,,,Baked potato 285g = 265 kcal,calories,Baked potato 285g = 265 kcal,calories
+"unseen, second set",steak mashed potatoes asparagus,steak/beef/sirloin/ribeye + potato + asparagus,500-1100,,,Steak 160g + Mashed potatoes 125g + Asparagus 93g = 551 kcal,right,Steak 160g + Mashed potatoes 125g + Asparagus 93g = 551 kcal,right
+"unseen, second set",chicken thighs 300g,chicken,370-760,,,Chicken thigh 300g = 534 kcal,right,Chicken thigh 300g = 534 kcal,right
+"unseen, second set",12 chicken wings,wing,650-1500,,,Chicken wings 420g = 1079 kcal,right,Chicken wings 420g = 1079 kcal,right
+"unseen, second set",5 pieces of salmon nigiri,nigiri/salmon/sushi,190-350,,,Salmon sushi roll 150g = 155 kcal,calories,Salmon sushi roll 150g = 155 kcal,calories
+"unseen, second set",chiken parm,chicken parm/parmigiana,400-1050,,,Chicken parmesan 209g = 364 kcal,calories,Chicken parmesan 209g = 364 kcal,calories
+"unseen, second set","grilled chicken, brown rice, broccoli",chicken + rice + broccoli,340-680,,,Grilled chicken breast 120g + Brown rice 147g + Broccoli 80g = 442 kcal,right,Grilled chicken breast 120g + Brown rice 147g + Broccoli 80g = 442 kcal,right
+"unseen, second set",plain bagel,bagel,220-360,,,Bagel 105g = 277 kcal,right,Bagel 105g = 277 kcal,right
+"unseen, second set","hummus, pita and olives",hummus/houmous + pita/pitta + olive,270-640,,,Hummus 60g + Pita bread 57g + Olives 15g = 320 kcal,right,Hummus 60g + Pita bread 57g + Olives 15g = 320 kcal,right
+"unseen, second set",chx tendies w ranch,tender/chicken strip/chicken finger/chicken goujon + ranch,380-1000,,,Ranch dressing 30g = 129 kcal,foods,Chicken tenders 100g + Ranch dressing 30g = 400 kcal,right
+"unseen, second set",grande caramel frappuccino,frappuccino,300-450,,,Frappuccino 496g = 337 kcal,right,Frappuccino 496g = 337 kcal,right
+"unseen, second set",brocolli and chedder soup,broccoli,170-450,,,Broccoli cheddar soup 255g = 209 kcal,right,Broccoli cheddar soup 255g = 209 kcal,right
+"unseen, second set","grilled lamb kebab, tabbouleh, tzatziki",lamb/kebab/kabob + tabbouleh/tabouli/tabouleh + tzatziki,370-820,,,Grilled lamb kebab 115g + Tabbouleh 80g + Tzatziki 60g = 297 kcal,calories,Grilled lamb kebab 115g + Tabbouleh 80g + Tzatziki 60g = 297 kcal,calories
+"unseen, second set","oatmeal with almond milk, no sugar",oat/porridge + almond milk,150-290,,,Oatmeal 240g + Sugar-free almond milk 244g = 219 kcal,right,Oatmeal 240g + Sugar-free almond milk 244g = 219 kcal,right
+"unseen, second set",kung pao chicken with fried rice,kung pao + fried rice,580-1350,,,Chicken stir fry 252g + Fried rice 297g = 842 kcal,right,Chicken stir fry 252g + Fried rice 297g = 842 kcal,right
+"unseen, second set",200g cooked rice,rice,220-300,,,White rice 200g = 258 kcal,right,White rice 200g = 258 kcal,right
+"unseen, second set",6oz grilled chicken breast,chicken,230-335,,,Grilled chicken breast 170g = 299 kcal,right,Grilled chicken breast 170g = 299 kcal,right
+"unseen, second set",sugar free jello,jello/jell-o/gelatin/jelly,5-25,,,Sugar-free jello 120g = 24 kcal,right,Sugar-free jello 120g = 24 kcal,right
+"unseen, second set",burger and fries,burger + fries/french fries/chips,600-1350,,,Hamburger 145g + French fries 110g = 665 kcal,right,Hamburger 145g + French fries 110g = 665 kcal,right
+"unseen, second set",salmon fillet 150g,salmon,240-370,,,Grilled salmon 150g = 411 kcal,calories,Grilled salmon 150g = 411 kcal,calories
+"unseen, second set",1.5 cups cooked pasta,pasta/spaghetti/macaroni/penne,260-370,,,Plain pasta 210g = 330 kcal,right,Plain pasta 210g = 330 kcal,right
+"unseen, second set",snickers bar,snickers,205-295,,,Snickers 45g = 218 kcal,right,Snickers 45g = 218 kcal,right
+"unseen, second set",diet pepsi,diet pepsi/diet cola/pepsi/diet soda,0-5,,,Sugar-free pepsi 372g = 7 kcal,calories,Sugar-free pepsi 372g = 7 kcal,calories
+"unseen, second set",ham and cheese omelette with hash browns,omelet + hash brown,450-950,,,Ham and cheese omelette 170g + Hash browns 80g = 526 kcal,right,Ham and cheese omelette 170g + Hash browns 80g = 526 kcal,right
+"unseen, second set",a pint of vanilla ice cream,ice cream,480-1150,,,Vanilla ice cream 473g = 979 kcal,right,Vanilla ice cream 473g = 979 kcal,right
+"unseen, second set",eggs bacon and toast,egg + bacon + toast/bread,300-650,,,Egg 100g + Bacon 16g + Toast 25g = 327 kcal,right,Egg 100g + Bacon 16g + Toast 25g = 327 kcal,right
+"unseen, second set",2 scoops whey protein,whey/protein powder/protein shake,200-300,,,Protein powder 52g = 183 kcal,calories,Protein powder 52g = 183 kcal,calories
+"unseen, second set",10 pc mcnuggets,nugget,340-490,,,nothing found = 0 kcal,foods,Chicken nuggets 160g = 491 kcal,calories
+"unseen, second set",avo toast,avocado toast/avo toast/avocado,170-450,,,Toast 25g = 73 kcal,foods,Toast 30g + Avocado 50g = 168 kcal,calories
+"unseen, second set","turkey sandwich, chips and a pickle",turkey + chips/crisps + pickle/gherkin,400-800,,,Turkey sandwich 135g + Potato chips 28g + Pickles 30g = 443 kcal,right,Turkey sandwich 135g + Potato chips 28g + Pickles 30g = 443 kcal,right
+"unseen, second set",burrito bowl without rice,burrito bowl/burrito,350-780,,,Burrito bowl 270g = 392 kcal,right,Burrito bowl 270g = 392 kcal,right
+"unseen, second set",chick fil a chicken sandwich,chicken sandwich/chick-fil-a/chick fil a,370-520,,,Chick fil chicken sandwich 140g = 393 kcal,right,Chick fil chicken sandwich 140g = 393 kcal,right
+"unseen, second set",popeyes spicy chicken sandwich,chicken sandwich/popeyes,570-830,,,Popeyes spicy chicken sandwich 140g = 393 kcal,calories,Popeyes spicy chicken sandwich 140g = 393 kcal,calories
+"unseen, second set",subway 6 inch turkey,turkey/subway,240-450,,,Roast turkey 85g = 118 kcal,calories,Turkey sandwich 135g = 290 kcal,right
+"unseen, second set",vodka soda,vodka,64-140,,,Vodka 42g + Soda 372g = 253 kcal,foods,Vodka soda 225g = 133 kcal,right
+"unseen, second set",500ml whole milk,milk,260-365,,,Whole milk 500g = 305 kcal,right,Whole milk 500g = 305 kcal,right
+"unseen, second set",pho,pho,330-750,,,Pho 440g = 339 kcal,right,Pho 440g = 339 kcal,right
+"unseen, second set","pulled pork sandwich, baked beans, potato chips, sweet tea",pulled pork/pork + baked bean/beans + chips/crisps + tea,800-1500,,,Pulled pork sandwich 180g + Baked beans 130g + Potato chips 28g + Sweet tea 372g = 833 kcal,right,Pulled pork sandwich 180g + Baked beans 130g + Potato chips 28g + Sweet tea 372g = 833 kcal,right
+"unseen, second set",turkey club no mayo,turkey/club,350-720,,,Club sandwich 155g = 374 kcal,right,Club sandwich 155g = 374 kcal,right
+"unseen, second set",hot dog,hot dog/hotdog/frankfurter,200-420,,,Hot dog 102g = 302 kcal,right,Hot dog 102g = 302 kcal,right
+"unseen, second set",cheeseburger no bun,cheeseburger/burger/hamburger/beef patty,180-560,,,Cheeseburger 165g = 488 kcal,right,Cheeseburger 165g = 488 kcal,right
+"unseen, second set",1 cup blueberries,blueberry/blueberries,68-102,,,Blueberries 150g = 96 kcal,right,Blueberries 150g = 96 kcal,right
+"unseen, second set",latte with oat milk,latte,110-290,,,Oat milk latte 360g = 101 kcal,calories,Oat milk latte 360g = 101 kcal,calories
+"unseen, second set",mcdonalds large fries,fries/french fries,390-560,,,French fries 180g = 562 kcal,calories,French fries 180g = 562 kcal,calories
+"unseen, second set",oatmeal with banana and peanut butter,oat/porridge + banana + peanut butter,310-620,,,Oatmeal 240g + Banana 126g + Peanut butter 32g = 496 kcal,right,Oatmeal 240g + Banana 126g + Peanut butter 32g = 496 kcal,right
+"unseen, second set",side of potato salad,potato salad,150-370,,,Potato salad 138g = 217 kcal,right,Potato salad 138g = 217 kcal,right
+"unseen, second set",nature valley oats and honey bar,nature valley/granola bar/oats and honey/oats 'n honey,85-230,,,Nature valley oats 240g + Honey 7g = 328 kcal,foods,Granola bar 43g = 203 kcal,right
+"unseen, second set",8 oz ribeye steak,ribeye/rib eye/steak,480-720,,,Ribeye steak 227g = 520 kcal,right,Ribeye steak 227g = 520 kcal,right
+"unseen, second set",tomato soup and grilled cheese sandwich,tomato soup + grilled cheese/cheese sandwich,400-820,,,Tomato soup 525g + Grilled cheese sandwich 116g = 498 kcal,right,Tomato soup 525g + Grilled cheese sandwich 116g = 498 kcal,right
+"unseen, second set",spagetti bolognaise,bolognese/bolognaise/spaghetti/meat sauce,400-850,,,Spaghetti bolognese 375g = 469 kcal,right,Spaghetti bolognese 375g = 469 kcal,right
+"unseen, second set",2 rotis,roti/chapati/chapatti,140-300,,,Roti 80g = 239 kcal,right,Roti 80g = 239 kcal,right
+"unseen, second set",fat free greek yogurt with sugar free syrup,yogurt/yoghurt + syrup,80-190,,,Fat free greek yogurt 150g + Sugar-free maple syrup 40g = 157 kcal,right,Fat free greek yogurt 150g + Sugar-free maple syrup 40g = 157 kcal,right
+"unseen, second set",orange juice 8oz,orange juice,92-132,,,Orange juice 227g = 107 kcal,right,Orange juice 227g = 107 kcal,right
+"unseen, second set",quesadila,quesadilla,330-950,,,Quesadilla 140g = 442 kcal,right,Quesadilla 140g = 442 kcal,right
+"unseen, second set",greek yogurt w/ granola & berries,yogurt/yoghurt + granola + berries/berry,230-540,,,Greek yogurt 150g + Granola 110g + Berries 75g = 632 kcal,calories,Greek yogurt 150g + Granola 28g + Berries 75g = 287 kcal,right
+"unseen, second set",biscuits and gravy,biscuits and gravy/biscuit/biscuits & gravy,380-900,,,Biscuits and gravy 220g = 493 kcal,right,Biscuits and gravy 220g = 493 kcal,right
+"unseen, second set","salmon, quinoa, roasted brussels sprouts",salmon + quinoa + brussels/sprout,430-820,,,Grilled salmon 140g + Quinoa 170g + Brussels sprouts 80g = 685 kcal,right,Grilled salmon 140g + Quinoa 170g + Brussels sprouts 80g = 685 kcal,right
+"unseen, second set",iced coffee with cream and sugar,coffee,50-240,,,Iced coffee 360g + Cream 30g + Sugar 8g = 169 kcal,foods,Coffee 360g + Cream 30g + Sugar 8g = 75 kcal,right
+"unseen, second set",1 lb ground beef 80/20,beef/mince,950-1350,,,Ground beef 454g = 1185 kcal,right,Ground beef 454g = 1185 kcal,right
+"unseen, second set",whopper with cheese,whopper,620-880,,,Whopper with cheese 290g = 777 kcal,right,Whopper with cheese 290g = 777 kcal,right
+"unseen, second set",egg whites x5,egg white/white,70-103,,,Egg 50g + White rice 815g = 1139 kcal,foods,Egg whites 165g = 86 kcal,right
+"unseen, second set",beef chili,chili/chilli,230-520,,,Beef chili 300g = 354 kcal,right,Beef chili 300g = 354 kcal,right
+"unseen, second set",10 tortilla chips,tortilla chip/chips/nacho/corn chip,90-185,,,Tortilla chips 30g = 142 kcal,right,Tortilla chips 30g = 142 kcal,right
+"unseen, second set",8 pork dumplings,dumpling/potsticker/gyoza/jiaozi,320-650,,,Pork dumplings 200g = 226 kcal,calories,Pork dumplings 200g = 226 kcal,calories
+"unseen, second set",greek yogurt,yogurt/yoghurt,80-240,,,Greek yogurt 150g = 137 kcal,right,Greek yogurt 150g = 137 kcal,right
+"unseen, second set","2 eggs, 3 strips bacon, 1 slice wheat toast",egg + bacon + toast/bread,290-470,,,Egg 100g + Bacon 24g + Toast 25g = 365 kcal,right,Egg 100g + Bacon 24g + Toast 25g = 365 kcal,right
+"unseen, second set",blueberry muffin,muffin,230-520,,,Muffin 130g = 488 kcal,right,Muffin 130g = 488 kcal,right
+"unseen, second set","dal, rice and 2 chapatis",dal/daal/dahl/lentil + rice + chapati/chapatti/roti,460-880,,,Dal 270g + White rice 163g + Chapati 80g = 749 kcal,right,Dal 270g + White rice 163g + Chapati 80g = 749 kcal,right
+"unseen, second set",a couple of clementines,clementine/mandarin/tangerine/orange,55-110,,,Clementine 218g = 116 kcal,calories,Clementine 218g = 116 kcal,calories
+"unseen, second set",oatmeal,oatmeal/porridge/oats,130-320,,,Oatmeal 240g = 182 kcal,right,Oatmeal 240g = 182 kcal,right
+"unseen, second set",taco bell crunchwrap supreme,crunchwrap,440-630,,,Tacos 105g = 258 kcal,foods,nothing found = 0 kcal,foods
+"unseen, second set","rotisserie chicken, coleslaw, cornbread, mac n cheese",chicken + coleslaw/slaw + cornbread/corn bread + mac n cheese/mac and cheese/macaroni/mac & cheese,700-1500,,,Roast chicken 85g + Coleslaw 110g + Cornbread 60g + Macaroni and cheese 230g = 927 kcal,right,Roast chicken 85g + Coleslaw 110g + Cornbread 60g + Macaroni and cheese 230g = 927 kcal,right
+"unseen, second set",protein shake with soy milk instead of regular,protein shake/protein powder/whey/shake + soy milk/soymilk/soya milk,180-340,,,Protein shake 248g + Soy milk 244g = 390 kcal,calories,Protein shake 248g + Soy milk 244g = 390 kcal,calories
+"unseen, second set","cottage cheese 1 cup, pineapple 1/2 cup",cottage cheese + pineapple,195-300,,,Cottage cheese 210g + Pineapple 83g = 222 kcal,right,Cottage cheese 210g + Pineapple 83g = 222 kcal,right

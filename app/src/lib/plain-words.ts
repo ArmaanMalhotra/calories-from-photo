@@ -60,6 +60,13 @@ export function withPlantMilk(food: CommonFood, milk: string): { food: CommonFoo
   return { food, name: food.name, note: `Counted with ordinary milk: there’s no ${food.name.toLowerCase()} with ${milk} milk in the list.` };
 }
 
+const SUB_FILLING = 'turkey|ham|tuna|meatball|chicken|steak|italian|blt|veggie|roast beef|club|cheesesteak|salami';
+const SUB = new RegExp(`\\b(subway|foot ?long|(?:6|12|six|twelve)(?: |-)?(?:inch|in\\b|["”″])).*?\\b(?:${SUB_FILLING})s?\\b(?:(?: and)? (?:${SUB_FILLING}|breast|teriyaki|cheese)\\b)*`);
+const NOT_SUB = /\b(?:subs?|sandwich(?:es)?|hoagie|melt|roll|wrap|salad|bowl|pizza|soup|pie|cake|cookies?|hot ?dog|quesadilla)\b/;
+/** "Subway 6 inch turkey", "footlong tuna": a sub, though nobody says so. */
+const asSub = (part: string) => (NOT_SUB.test(part) ? part : part.replace(SUB, (all) => `${all} sub`)).replace(/\b((?:ham|turkey|tuna|chicken|egg|roast beef|pastrami)(?: salad)?) on (?:wheat|white|rye)(?: bread| toast)?\b(?! (?:rolls?|rice))/, '$1 sandwich')
+    .replace(/(\b(?:sub|sandwich|blt|and cheese)) on (?:wheat|white|rye)\b(?! (?:bread|toast|rolls?|rice))/, '$1');
+
 /** In lower case. Calories become one word, "kcal300"; anything meaning sugar-free becomes "nosugar". */
 export function plainWords(text: string): string {
   let t = inDigits(text)
@@ -69,6 +76,19 @@ export function plainWords(text: string): string {
     .replace(/\b(?:alcohol[ -]?free|non[ -]?alcoholic|no alcohol|zero alcohol|0(?:\.0)?% (?=beer|lager|wine))/g, 'nonalcoholic ')
     .replace(/\b(?:soda|sparkling|fizzy|carbonated) water\b|\bclub soda\b|\bseltzer\b/g, 'water')
     .replace(/\b7[ -]?up\b/g, 'soda')
+    .replace(/\bavo\b/g, 'avocado')
+    .replace(/\bchx\b/g, 'chicken')
+    .replace(/\btendies\b/g, 'tenders')
+    // "Salad instead of fries": the fries weren't eaten.
+    .replace(/\b(?:instead|in place) of (?:an? |the |my |any )?[a-z]+(?: (?:milk|fries|chips|bread|rice|potatoes|sauce|cheese))?/g, ' ')
+    // A shop's name isn't a food.
+    .replace(/\btaco bell(?:['’]?s)?(?= [a-z\d])/g, '')
+    .replace(/\btaco bell\b/g, 'tacobell')
+    // Street tacos are made on the small tortillas.
+    .replace(/\b((?:[a-z]+ ){0,2})street (tacos?)\b/g, 'small $1$2')
+    .split(/([,;+|\n])/)
+    .map(asSub)
+    .join('')
     .replace(/\bsugar snap peas?\b/g, 'peas')
     // "cheese-free pizza" is a pizza without cheese, and as hard to count.
     .replace(/\b(bun|bread|cheese|rice|meat|mayo|egg|bacon)[ -]free ([a-z]+)/g, '$2 without $1');
