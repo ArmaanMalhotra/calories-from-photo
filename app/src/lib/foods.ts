@@ -182,9 +182,9 @@ export function unitPortion(food: Food, size?: 'small' | 'medium' | 'large'): Po
 
 /** "1 slice", "1 cup" etc. as USDA measured it for this food. */
 export function measurePortion(food: Food, unit: string): Portion | null {
-  const re = new RegExp(`\\b${unit}`, 'i');
+  const re = new RegExp(`\\b${unit}s?\\b`, 'i');
   const hits = food.portions.filter((p) => /^1\b/.test(p.label) && re.test(p.label));
-  return hits.find((p) => /NFS|any size/i.test(p.label)) ?? hits.find((p) => /medium|regular/i.test(p.label)) ?? hits[0] ?? null;
+  return hits.find((p) => /NFS|any size/i.test(p.label)) ?? hits.find((p) => /medium|regular|standard/i.test(p.label)) ?? hits[0] ?? null;
 }
 
 /** Shortens USDA's wording for buttons: '1 medium (7" long)' → '1 medium'. */
@@ -315,6 +315,13 @@ const words = (s: string) =>
 
 /** Words as people type them, singular, accents removed. */
 export const normalise = (s: string) => words(s).map(stem);
+
+let foodWords: Set<string> | null = null;
+/** Whether any USDA food has this word (singular) in its name. */
+export function isFoodWord(word: string): boolean {
+  foodWords ??= new Set([...allFoods().values()].flatMap((f) => normalise(f.name)));
+  return foodWords.has(word);
+}
 
 let searchIndex: { food: Food; tokens: string[] }[] | null = null;
 

@@ -1,4 +1,4 @@
-import { describeMeal } from '../describe';
+import { answer, describeMeal } from '../describe';
 import { commonFoods, commonItems, describeAmount, findFoods, foodById, portionChoices, sizesFor, sizeSource } from '../foods';
 import { totalMacros } from '../nutrition';
 
@@ -58,15 +58,44 @@ describe('describeMeal', () => {
     ['peanut butter and jelly sandwich', ['Peanut butter and jelly sandwich:112']],
     ['sushi 8 pieces', ['Sushi:240']],
     ['3 slices of leftover pizza', ['Cheese pizza:357']],
-    ['large fries', ['French fries:154']],
+    ['large fries', ['French fries:180']],
     ['3 egg omelette', ['Scrambled eggs:180', 'Cheese:42']],
-    ['cheeseburger, fries and a coke', ['Cheeseburger:165', 'French fries:110', 'Cola:372']],
+    ['cheeseburger, fries and a coke', ['Cheeseburger:165', 'French fries:110', 'Coke:372']],
+    ['chicken burrito bowl', ['Chicken burrito bowl:315']],
+    ['chicken caesar salad', ['Caesar salad:150', 'Grilled chicken breast:100', 'Caesar dressing:30']],
+    ['half a large pepperoni pizza', ['Pepperoni pizza:496']],
+    ['2 pizza slices', ['Cheese pizza:238']],
+    ['quarter of a 9 inch cheesecake', ['Cheesecake:350']],
+    ['half a rotisserie chicken', ['Roast chicken:300']],
+    ['three quarters of a large cheese pizza', ['Cheese pizza:714']],
+    ['nachos with chicken', ['Chicken nachos:125']],
+    ['turkey and avocado sandwich', ['Turkey and avocado sandwich:115']],
+    ['soup and a sandwich', ['Vegetable soup:525', 'Sandwich:115']],
+    ['burger without cheese', ['Hamburger:145']],
+    ['sphagetti and meetballs', ['Spaghetti and meatballs:375']],
+    ['bacon and eggs', ['Bacon:16', 'Egg:100']],
+    ['coffee with oat milk', ['Black coffee:360', 'Oat milk:30']],
+    ['flat white', ['Flat white:360']],
   ])('“%s”', (text, expected) => expect(summary(text)).toEqual(expected));
 
   it('reports words it can’t find instead of guessing', () => {
     const r = describeMeal('a banana and some florbnax');
     expect(r.items).toHaveLength(1);
     expect(r.unknown).toEqual(['florbnax']);
+  });
+  it('asks how big a pizza was instead of guessing', () => {
+    const d = describeMeal('half a pepperoni pizza');
+    expect(d.question?.text).toBe('How big was the pizza?');
+    const labels = d.question!.options.map((o) => o.label);
+    expect(labels).toEqual(['Personal (6″)', 'Small (10″)', 'Medium (12″)', 'Large (14″)']);
+    const large = answer(d, d.question!.options[3]);
+    expect(large.question).toBeUndefined();
+    expect(Math.round(totalMacros(large.items).kcal)).toBeGreaterThan(1200);
+    expect(describeMeal('2 slices of pizza').question).toBeUndefined();
+    expect(describeMeal('half a large pizza').question).toBeUndefined();
+  });
+  it('never fills a gap with a near miss', () => {
+    expect(describeMeal('rice and the lot').items.map((i) => i.name)).toEqual(['White rice']);
   });
   it('handles empty text', () => expect(describeMeal('   ')).toEqual({ items: [], unknown: [] }));
   it('gives believable totals', () => {

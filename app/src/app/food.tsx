@@ -9,7 +9,7 @@ import { Button, Card } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
-import { describeMeal } from '@/lib/describe';
+import { answer, describeMeal, type Question } from '@/lib/describe';
 import { setDraft } from '@/lib/draft';
 import { commonFoods, commonHit, findFoods, type FoodHit } from '@/lib/foods';
 import { findMine, itemAmount, myFoodHit, withUsualAmount } from '@/lib/my-foods';
@@ -34,9 +34,14 @@ export default function FoodScreen() {
   const own = useMemo(() => (text ? findMine(mine, text) : mine.slice(0, 5).map(myFoodHit)), [text, mine]);
   const results = useMemo(() => (text ? findFoods(text, 25).map((h) => withUsualAmount(h, last)) : []), [text, last]);
   const popular = useMemo(() => commonFoods().filter((c) => POPULAR.includes(c.name)).map((c) => withUsualAmount(commonHit(c), last)), [last]);
-  const described = useMemo(() => describeMeal(text), [text]);
+  const [choice, setChoice] = useState<{ text: string; option: Question['options'][number] } | null>(null);
+  const read = useMemo(() => describeMeal(text), [text]);
+  const { question } = read;
+  const chosen = choice?.text === text ? choice.option : null;
+  const described = question && chosen ? answer(read, chosen) : read;
+  const waiting = !!question && !chosen;
   // A plain food name is a search; amounts or several foods make it a description.
-  const isDescription = described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four)\s/i.test(text) || !results.length);
+  const isDescription = described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third)\s/i.test(text) || !!question || !results.length);
 
   const params = day ? { day } : {};
   const review = (items: MealItem[]) => {
@@ -94,16 +99,40 @@ export default function FoodScreen() {
               <View key={i} style={styles.line}>
                 <ThemedText style={{ flex: 1, fontWeight: 600 }}>{it.name}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {itemAmount(it)} · {Math.round(itemMacros(it).kcal)} kcal
+                  {waiting && question.item === i ? '? kcal' : `${itemAmount(it)} · ${Math.round(itemMacros(it).kcal)} kcal`}
                 </ThemedText>
               </View>
             ))}
+            {question && (
+              <View style={{ gap: Spacing.two }}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {question.text}
+                </ThemedText>
+                <View style={styles.examples} accessibilityRole="radiogroup" accessibilityLabel={question.text}>
+                  {question.options.map((o) => {
+                    const on = chosen?.label === o.label;
+                    return (
+                      <Pressable
+                        key={o.label}
+                        accessibilityRole="radio"
+                        aria-checked={on}
+                        onPress={() => setChoice({ text, option: o })}
+                        style={[styles.example, { borderColor: on ? theme.text : theme.border, backgroundColor: on ? theme.text : theme.background }]}>
+                        <ThemedText type="small" style={{ fontWeight: 600, color: on ? theme.background : theme.text }}>
+                          {o.label}
+                        </ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
             {described.unknown.length > 0 && (
               <ThemedText type="small" themeColor="warning">
                 Not found: {described.unknown.join(', ')}. You can add it on the next screen.
               </ThemedText>
             )}
-            <Button title={`Review · ${kcal} kcal`} onPress={() => review(described.items)} />
+            <Button title={waiting ? 'Choose a size to continue' : `Review · ${kcal} kcal`} disabled={waiting} onPress={() => review(described.items)} />
           </Card>
         )}
 
