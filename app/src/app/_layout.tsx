@@ -44,6 +44,7 @@ function RootStack() {
       <Stack.Screen name="meal/[id]" options={{ presentation: 'modal', title: 'Meal' }} />
       <Stack.Screen name="barcode" options={{ title: 'Scan barcode' }} />
       <Stack.Screen name="label" options={{ title: 'Nutrition label' }} />
+      <Stack.Screen name="share" options={{ title: 'Share' }} />
       <Stack.Screen name="onboarding" options={{ title: 'Your daily target', headerTitle: '' }} />
     </Stack>
   );

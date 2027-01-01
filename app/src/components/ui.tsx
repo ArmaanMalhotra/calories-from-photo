@@ -168,6 +168,26 @@ export function Choice<T extends string>({
   );
 }
 
+/** A labelled on/off switch. */
+export function Switch({ label, hint, on, onPress }: { label: string; hint?: string; on: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} onPress={onPress} style={styles.switchRow}>
+      <View style={{ flex: 1 }}>
+        <ThemedText style={{ fontWeight: 600 }}>{label}</ThemedText>
+        {hint ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {hint}
+          </ThemedText>
+        ) : null}
+      </View>
+      <View style={[styles.track, { backgroundColor: on ? theme.accent : theme.textSecondary, alignItems: on ? 'flex-end' : 'flex-start' }]}>
+        <View style={styles.thumb} />
+      </View>
+    </Pressable>
+  );
+}
+
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionTitle}>
@@ -237,4 +257,7 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.two,
     paddingVertical: Spacing.one,
   },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 32 },
+  track: { width: 48, height: 28, borderRadius: 14, padding: 3, justifyContent: 'center' },
+  thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' },
 });

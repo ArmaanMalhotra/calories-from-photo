@@ -17,9 +17,10 @@ The web and iPhone clients share a React Native project (Expo SDK 58), a bundled
 - [x] Other foods on the plate offered to add with a tap ([measured on mixed plates](ACCURACY.md#mixed-plates))
 - [x] Typed meals count a dish once, know whole and half pizzas, and ask when the size matters ([measured](ACCURACY.md#typed-meals))
 - [x] Nutrition labels read on the device and checked before saving ([measured](ACCURACY.md#nutrition-labels))
+- [x] A weekly summary, and a picture of a day or week to share
 - [x] Our own icon
 - [x] Browser tests in Chromium and WebKit on every change
-- [ ] Try it on a physical phone
+- [ ] Try it on a physical phone ([five-minute test](PHONE_TEST.md))
 
 ## Next
 - [ ] Built-in recognition in the iPhone app

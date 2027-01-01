@@ -8,7 +8,7 @@ Everything is stored **only on your iPhone**, in the app's private storage:
 - your food log, including meal photos you choose to save;
 - weights you log on the Progress tab.
 
-**Website version:** the same data is stored in your browser's own storage on that device (IndexedDB), and your AI key in the browser's localStorage. It isn't sent to the website's host (GitHub Pages serves the app's files and never sees your data). Anyone using your browser profile could see it, so avoid shared computers. Clearing your browser's site data erases it. A copy you save from Settings holds your meals, photos, weights and target (never your AI key), unencrypted, so keep the file somewhere private.
+**Website version:** the same data is stored in your browser's own storage on that device (IndexedDB), and your AI key in the browser's localStorage. It isn't sent to the website's host (GitHub Pages serves the app's files and never sees your data). Anyone using your browser profile could see it, so avoid shared computers. Clearing your browser's site data erases it. A copy you save from Settings holds your meals, photos, weights and target (never your AI key), unencrypted, so keep the file somewhere private. Pictures you make to share are drawn on your device and go only where you send them. They never include your weight, and leave out details hidden in photos, such as where they were taken.
 
 There are **no accounts, no cloud database, no analytics, no advertising and no tracking**. The developers never receive your profile or food log.
 

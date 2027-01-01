@@ -277,13 +277,15 @@ export interface DayTotal {
   day: string;
   kcal: number;
   protein: number;
+  carbs: number;
+  fat: number;
   meals: number;
 }
 
 /** Per-day calorie totals between two YYYY-MM-DD days (inclusive). Days with no meals are omitted. */
 export async function getDailyTotals(db: SQLiteDatabase, from: string, to: string): Promise<DayTotal[]> {
   return db.getAllAsync<DayTotal>(
-    `SELECT day, SUM(kcal) AS kcal, SUM(protein) AS protein, COUNT(*) AS meals
+    `SELECT day, SUM(kcal) AS kcal, SUM(protein) AS protein, SUM(carbs) AS carbs, SUM(fat) AS fat, COUNT(*) AS meals
      FROM meals WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day`,
     from,
     to
