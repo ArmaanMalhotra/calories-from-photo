@@ -9,7 +9,7 @@ test('screen readers hear what is chosen, on or open', async ({ page }) => {
   await button(page, 'Log a meal').first().click();
   await page.getByText('Search or describe').click();
   await page.getByPlaceholder(/describe your meal/).fill('1 banana');
-  await page.getByText(/^Review ·/).click();
+  await page.getByText('Change amounts or foods').click();
   const heart = button(page, 'Keep in My foods');
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
   await heart.click();

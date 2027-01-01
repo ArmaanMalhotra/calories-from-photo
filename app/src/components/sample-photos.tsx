@@ -23,7 +23,7 @@ export function SamplePhotos() {
   const open = async (uri: string) => {
     prepareRecogniser();
     try {
-      setDraft({ photo: await prepareImage(uri) });
+      setDraft({ photo: await prepareImage(uri), example: true });
       router.push('/scan');
     } catch {
       Alert.alert('Couldn’t load that example', 'Check your connection and try again.');

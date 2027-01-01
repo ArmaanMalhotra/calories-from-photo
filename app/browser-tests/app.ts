@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { expect, test as base, type Page } from '@playwright/test';
 
 /** A page that fails its test if anything goes wrong in the console, and saves named pictures to look at. */
@@ -26,9 +28,17 @@ export async function describeMeal(page: Page, text: string) {
   await button(page, 'Log a meal').first().click();
   await page.getByText('Search or describe').click();
   await page.getByPlaceholder(/describe your meal/).fill(text);
-  await page.getByText(/^Review ·/).click();
-  await button(page, /^Save/).click();
+  await button(page, /^Save ·/).click();
   await expect(tab(page, 'Today')).toBeVisible();
+}
+
+/** Logs one of our example photos the way someone logs their own, since the examples themselves are never saved. */
+export async function upload(page: Page, file: 'cheeseburger' | 'thanksgiving' | 'pad-thai') {
+  await button(page, 'Log a meal').first().click();
+  const chooser = page.waitForEvent('filechooser');
+  await button(page, /^(Upload|Choose) a photo$/).click();
+  await (await chooser).setFiles(path.join(__dirname, `../public/samples/${file}.jpg`));
+  await agree(page);
 }
 
 /** Phones are asked before the big download; computers aren't. */

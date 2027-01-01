@@ -10,6 +10,7 @@ import { WeekCard } from '@/components/week-card';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
+import { offerUndo } from '@/hooks/use-undo';
 import {
   computeStreak,
   dayKey,
@@ -65,18 +66,17 @@ export default function ProgressScreen() {
     load();
   };
 
-  const remove = (w: WeightEntry) =>
-    Alert.alert('Delete this weigh-in?', `${prettyDay(w.day)}: ${toDisplay(w.kg).toFixed(1)} ${unit}`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          await deleteWeight(db, w.day);
-          load();
-        },
+  const remove = async (w: WeightEntry) => {
+    await deleteWeight(db, w.day);
+    load();
+    offerUndo({
+      text: `Deleted ${toDisplay(w.kg).toFixed(1)} ${unit}, ${prettyDay(w.day)}`,
+      undo: async () => {
+        await logWeight(db, w.kg, w.day);
+        load();
       },
-    ]);
+    });
+  };
 
   const first = weights[0];
   const last = weights[weights.length - 1];
@@ -167,19 +167,22 @@ export default function ProgressScreen() {
       {weights.length > 0 && (
         <Card style={{ paddingVertical: Spacing.one }}>
           {(showAll ? recentFirst : recentFirst.slice(0, 5)).map((w, i) => (
-            <Pressable
+            <View
               key={w.day}
-              onLongPress={() => remove(w)}
-              accessibilityHint="Long press to delete"
               style={[
                 styles.row,
                 i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
               ]}>
               <ThemedText>{prettyDay(w.day)}</ThemedText>
-              <ThemedText>
-                {toDisplay(w.kg).toFixed(1)} {unit}
-              </ThemedText>
-            </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+                <ThemedText>
+                  {toDisplay(w.kg).toFixed(1)} {unit}
+                </ThemedText>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Delete the weigh-in of ${prettyDay(w.day)}`} onPress={() => remove(w)} hitSlop={12}>
+                  <Icon name="close" color={theme.textSecondary} size={18} />
+                </Pressable>
+              </View>
+            </View>
           ))}
           {weights.length > 5 && (
             <Pressable onPress={() => setShowAll((s) => !s)} style={styles.row} accessibilityRole="button">
@@ -190,7 +193,7 @@ export default function ProgressScreen() {
       )}
       {weights.length > 0 && (
         <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
-          Long-press a weigh-in to delete it. If your weight changes a lot, update your goals in Settings.
+          If your weight changes a lot, update your goals in Settings.
         </ThemedText>
       )}
     </Screen>

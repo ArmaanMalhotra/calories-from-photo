@@ -13,6 +13,7 @@ import { MealReview } from '@/components/meal-review';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { openLog } from '@/hooks/use-log';
 import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
 import { getUnsaved, useUnsaved } from '@/hooks/use-unsaved';
@@ -38,6 +39,7 @@ type Step = 'loading' | 'pick' | 'download' | 'recognising' | 'consent' | 'analy
 /** What's kept of an unsaved meal if the page is reloaded. Foods from the list are kept by name. */
 interface Unsaved {
   photo?: { uri: string };
+  example?: boolean;
   items: MealItem[];
   name: string | null;
   source: string;
@@ -72,6 +74,7 @@ export default function ScanScreen() {
   const [items, setItems] = useState<MealItem[]>([]);
   const [source, setSource] = useState('search');
   const [saving, setSaving] = useState(false);
+  const [example, setExample] = useState(!!peekDraft()?.example);
   const [favourite, setFavourite] = useState(false);
   const { keep, last, mine } = useMyFoods();
   const runId = useRef(0);
@@ -163,6 +166,7 @@ export default function ScanScreen() {
       if (!active) return;
       setSettings(s);
       const kept = draft ? null : getUnsaved<Unsaved>('scan');
+      if (kept?.example) setExample(true);
       if (kept?.items.length) {
         setItems(kept.items);
         setPhoto(kept.photo ? { uri: kept.photo.uri, base64: kept.photo.uri.split(',')[1] ?? '' } : null);
@@ -210,6 +214,7 @@ export default function ScanScreen() {
       (step === 'review' && items.length) || photo
         ? {
             photo: photo ? { uri: photo.uri } : undefined,
+            example,
             items,
             name: ownName,
             source,
@@ -219,7 +224,7 @@ export default function ScanScreen() {
             plate: plate === 'looking' ? [] : plate.map((g) => g.name),
           }
         : null,
-    [step, items, photo, ownName, source, message, sure, guesses, plate]
+    [step, items, photo, example, ownName, source, message, sure, guesses, plate]
   );
   useUnsaved('scan', unsaved);
 
@@ -435,9 +440,17 @@ export default function ScanScreen() {
         wait={plate === 'looking' && !sure && !touched ? 'Looking closer…' : undefined}
         saveTitle="Save"
         onSave={save}
+        onRealMeal={
+          example
+            ? () => {
+                router.dismissAll();
+                openLog();
+              }
+            : undefined
+        }
         saving={saving}
         favourite={favourite}
-        onFavourite={mine.some((f) => f.name === (ownName ?? mealNameFor(items)).trim()) ? undefined : () => setFavourite(!favourite)}
+        onFavourite={example || mine.some((f) => f.name === (ownName ?? mealNameFor(items)).trim()) ? undefined : () => setFavourite(!favourite)}
         below={
           settings?.online && source.includes(':') ? (
             <Card>

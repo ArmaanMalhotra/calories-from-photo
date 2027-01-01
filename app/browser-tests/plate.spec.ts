@@ -1,11 +1,10 @@
-import { agree, button, expect, test } from './app';
+import { button, expect, test, upload } from './app';
 
 const LOOKING = 'Looking for other foods in the photo…';
 
 test('other foods on the plate can be added with a tap', async ({ page, look }) => {
   await page.goto('');
-  await button(page, 'Try the Thanksgiving plate photo').click();
-  await agree(page);
+  await upload(page, 'thanksgiving');
   await expect(page.getByText(LOOKING)).toBeVisible({ timeout: 75_000 });
   await look('plate-looking');
   await expect(page.getByText('Is any of this there too?')).toBeVisible({ timeout: 60_000 });
@@ -24,8 +23,7 @@ test('other foods on the plate can be added with a tap', async ({ page, look }) 
 
 test('a food chosen while it’s still looking stays chosen', async ({ page }) => {
   await page.goto('');
-  await button(page, 'Try the Thanksgiving plate photo').click();
-  await agree(page);
+  await upload(page, 'thanksgiving');
   await expect(page.getByText(LOOKING)).toBeVisible({ timeout: 75_000 });
   const second = page.getByRole('radio').nth(1);
   const name = await second.innerText();

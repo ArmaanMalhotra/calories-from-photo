@@ -1,4 +1,4 @@
-import { agree, button, expect, tab, test } from './app';
+import { button, expect, tab, test, upload } from './app';
 
 const BOX = /describe your meal/;
 
@@ -6,12 +6,12 @@ test('numbers in odd places give sensible totals', async ({ page, look }) => {
   await page.goto('food');
   const box = page.getByPlaceholder(BOX);
   await box.fill('chicken breast 200');
-  await expect(button(page, /^Review · 3\d\d kcal/)).toBeVisible();
+  await expect(button(page, /^Save · 3\d\d kcal/)).toBeVisible();
   await box.fill('500 calories');
-  await expect(button(page, 'Review · 500 kcal')).toBeVisible();
+  await expect(button(page, 'Save · 500 kcal')).toBeVisible();
   await box.fill('50 lb of steak');
   await expect(page.getByText(/more than anyone eats in a day/)).toBeVisible();
-  await expect(button(page, /^Review/)).toBeHidden();
+  await expect(button(page, /save ·/i)).toBeHidden();
   await look('numbers-impossible');
 });
 
@@ -19,9 +19,9 @@ test('"no sugar" and "without" are followed, or the page says they weren’t', a
   await page.goto('food');
   const box = page.getByPlaceholder(BOX);
   await box.fill('coke no sugar');
-  await expect(button(page, /^Review · \d kcal/)).toBeVisible();
+  await expect(button(page, /^Save · \d kcal/)).toBeVisible();
   await box.fill('toast without butter');
-  await expect(button(page, /^Review/)).toBeVisible();
+  await expect(button(page, /^Save ·/)).toBeVisible();
   await expect(page.getByText(/tahini/i)).toBeHidden();
   await box.fill('sugar free cheesecake');
   await expect(page.getByText(/There’s no sugar-free cheesecake in the list/)).toBeVisible();
@@ -31,7 +31,7 @@ test('"no sugar" and "without" are followed, or the page says they weren’t', a
 test('an amount that can’t be right isn’t saved', async ({ page, look }) => {
   await page.goto('food');
   await page.getByPlaceholder(BOX).fill('2 eggs');
-  await button(page, /^Review/).click();
+  await button(page, 'Change amounts or foods').click();
   await button(page, /^Egg/).first().click();
   await page.getByLabel(/in grams$/).fill('90000');
   await expect(button(page, /^Save ·/)).toBeDisabled();
@@ -42,8 +42,7 @@ test('an amount that can’t be right isn’t saved', async ({ page, look }) => 
 
 test('a reload on "Check and save" keeps the meal, and leaving lets it go', async ({ page }) => {
   await page.goto('');
-  await button(page, 'Try the Thanksgiving plate photo').click();
-  await agree(page);
+  await upload(page, 'thanksgiving');
   await expect(page.getByText('Is any of this there too?')).toBeVisible({ timeout: 120_000 });
   await button(page, 'Add Corn on the cob').click();
   await page.getByLabel('Meal name').fill('Dinner at home');
@@ -61,8 +60,7 @@ test('a reload on "Check and save" keeps the meal, and leaving lets it go', asyn
 
 test('a partly counted plate says so, and gives no range until it’s complete', async ({ page, look }) => {
   await page.goto('');
-  await button(page, 'Try the Thanksgiving plate photo').click();
-  await agree(page);
+  await upload(page, 'thanksgiving');
   await expect(page.getByText('Is any of this there too?')).toBeVisible({ timeout: 120_000 });
   await expect(page.getByText(/^Only .+ counted$/)).toBeVisible();
   await expect(page.getByText('Likely', { exact: true })).toBeHidden();
@@ -76,7 +74,6 @@ test('a partly counted plate says so, and gives no range until it’s complete',
 test('a meal saved before there were limits is pointed out, and can be corrected', async ({ page, look }) => {
   await page.goto('food');
   await page.getByPlaceholder(BOX).fill('2 eggs');
-  await button(page, /^Review/).click();
   await button(page, /^Save ·/).click();
   await expect(tab(page, 'Today')).toBeVisible();
   await page.waitForTimeout(500);

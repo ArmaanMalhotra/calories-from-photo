@@ -16,11 +16,18 @@ import { makeFood, newId, toForm, type MyFood } from '@/lib/my-foods';
 import type { MoreNutrients } from '@/lib/nutrition';
 
 /** Save buttons: a new food is usually wanted right away. */
-export function Finish({ old, make, disabled }: { old?: MyFood; make: () => MyFood; disabled: boolean }) {
+export function Finish({ old, make, disabled, doubt }: { old?: MyFood; make: () => MyFood; disabled: boolean; /** Asked before saving, when the numbers can hardly be right. */ doubt?: string }) {
   const { keep, forget } = useMyFoods();
   const { day } = useLocalSearchParams<{ day?: string }>();
   const [busy, setBusy] = useState(false);
-  const save = (log: boolean) => async () => {
+  const save = (log: boolean) => () =>
+    doubt
+      ? Alert.alert('Is that right?', doubt, [
+          { text: 'Change it', style: 'cancel' },
+          { text: 'Yes, save', onPress: () => void go(log) },
+        ])
+      : void go(log);
+  const go = async (log: boolean) => {
     setBusy(true);
     const f = make();
     await keep(f);
@@ -166,7 +173,7 @@ export function FoodForm({ old, suggestedName, label, top, bottom, onChecked }: 
         <Notice tone="warning">The calories don’t quite fit the protein, carbs and fat, so one of these may be misread. Fibre and sweeteners can also cause it.</Notice>
       ) : odd ? <Notice tone="warning">Those macros add up to about {Math.round(fromMacros)} kcal, not {Math.round(kcal)}. Worth a second look.</Notice> : null}
       {label && nameField}
-      {onChecked ? <Button title="These match the label" onPress={() => onChecked(make())} disabled={!complete || !!problem} /> : <Finish old={old} make={make} disabled={!complete || !!problem} />}
+      {onChecked ? <Button title="These match the label" onPress={() => onChecked(make())} disabled={!complete || !!problem} /> : <Finish old={old} make={make} disabled={!complete || !!problem} doubt={fromMacros > kcal * 2 + 100 ? `The protein, carbs and fat add up to about ${Math.round(fromMacros)} kcal, far more than ${Math.round(kcal)}.` : undefined} />}
       {bottom}
     </Screen>
   );

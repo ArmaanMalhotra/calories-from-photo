@@ -113,7 +113,7 @@ export default function TodayScreen() {
             <SamplePhotos />
           </Card>
         )}
-        <DaySummary compact={firstVisit} totals={totals} range={range} targets={profile?.targets ?? null} exercise={track.exercise && track.eatBack ? exercise.reduce((s, x) => s + x.kcal, 0) : 0} />
+        <DaySummary compact={firstVisit} today={isToday} totals={totals} range={range} targets={profile?.targets ?? null} exercise={track.exercise && track.eatBack ? exercise.reduce((s, x) => s + x.kcal, 0) : 0} />
         {!firstVisit && track.more && <MoreNutrientsCard items={items} />}
         {!firstVisit && track.water && (
           <WaterCard
@@ -127,20 +127,6 @@ export default function TodayScreen() {
         )}
         {isToday && !firstVisit && <QuickLog after={meals} onChange={load} />}
         <LogNotices show="reminder" after={meals} />
-
-        {!profile && logged.length > 0 && (
-          <Pressable accessibilityRole="button" onPress={() => router.push('/onboarding')} style={({ pressed }) => pressed && { opacity: 0.6 }}>
-            <Card style={styles.goal}>
-              <View style={{ flex: 1 }}>
-                <ThemedText style={{ fontWeight: 700 }}>How much should you eat?</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Get a daily target from 5 quick questions.
-                </ThemedText>
-              </View>
-              <Icon name="right" color={theme.text} />
-            </Card>
-          </Pressable>
-        )}
 
         {ready && !firstVisit && (
           <View style={{ gap: Spacing.two + 2 }}>
@@ -157,13 +143,6 @@ export default function TodayScreen() {
           </View>
         )}
 
-        {!firstVisit && !track.more && !track.water && !track.exercise && (
-          <Pressable accessibilityRole="button" onPress={() => router.navigate('/settings')} hitSlop={8} style={{ alignSelf: 'center' }}>
-            <ThemedText type="smallBold" themeColor="textSecondary">
-              Also track water, exercise or fibre
-            </ThemedText>
-          </Pressable>
-        )}
         <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
           Estimates, not medical advice.
         </ThemedText>
@@ -223,7 +202,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 },
   title: { fontSize: 30, lineHeight: 38, fontWeight: 800, letterSpacing: -0.5 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   section: { fontSize: 20, fontWeight: 700, marginTop: Spacing.two },
   meal: { flexDirection: 'row', padding: 0, gap: 0, overflow: 'hidden', minHeight: 92 },
   thumb: { width: 96, alignSelf: 'stretch' },

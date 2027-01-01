@@ -42,7 +42,7 @@ export function Ring({ value, target, color, size, stroke, children }: { value: 
 }
 
 /** The day at a glance. Without goals it counts up; with goals it counts down. */
-export function DaySummary({ totals, range, targets, compact, exercise = 0 }: { compact?: boolean; /** Calories to add to the target. */ exercise?: number; totals: Macros; range: { low: number; high: number } | null; targets: Targets | null }) {
+export function DaySummary({ totals, range, targets, compact, today = true, exercise = 0 }: { compact?: boolean; /** False for other days. */ today?: boolean; /** Calories to add to the target. */ exercise?: number; totals: Macros; range: { low: number; high: number } | null; targets: Targets | null }) {
   const theme = useTheme();
   const small = useWindowDimensions().width < 360;
   const goal = targets ? targets.kcal + exercise : 0;
@@ -59,9 +59,9 @@ export function DaySummary({ totals, range, targets, compact, exercise = 0 }: { 
       <Card style={styles.hero}>
         <View style={{ flex: 1 }}>
           <ThemedText style={[styles.big, small && { fontSize: 42, lineHeight: 48 }]}>{Math.abs(targets ? left : Math.round(totals.kcal))}</ThemedText>
-          <ThemedText style={{ fontWeight: 600 }}>{targets ? (over ? 'calories over' : 'calories left') : 'calories today'}</ThemedText>
+          <ThemedText style={{ fontWeight: 600 }}>{targets ? (over ? 'calories over' : 'calories left') : today ? 'calories today' : 'calories'}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {targets ? `${Math.round(totals.kcal)} of ${targets.kcal}${exercise ? ` + ${exercise}` : ''} eaten${range ? `\nLikely ${range.low}–${range.high}` : ''}` : range ? `Likely ${range.low}–${range.high}` : 'Nothing logged yet'}
+            {targets ? `${Math.round(totals.kcal)} of ${targets.kcal}${exercise ? ` + ${exercise}` : ''} eaten${range ? `\nLikely ${range.low}–${range.high}` : ''}` : range ? `Likely ${range.low}–${range.high}` : today ? 'Nothing logged yet' : 'Nothing logged'}
           </ThemedText>
         </View>
         {targets ? (
@@ -74,7 +74,8 @@ export function DaySummary({ totals, range, targets, compact, exercise = 0 }: { 
           </Pressable>
         )}
       </Card>
-      {!compact && <View style={{ flexDirection: 'row', gap: Spacing.two + 2 }}>
+      {/* Nothing eaten and nothing to aim for: three empty rings would say nothing. */}
+      {!compact && (targets || totals.kcal > 0) && <View style={{ flexDirection: 'row', gap: Spacing.two + 2 }}>
         {macros.map((m) => {
           const eaten = Math.round(totals[m.key]);
           // Without a target, the ring shows each macro's share of the calories.

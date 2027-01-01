@@ -9,6 +9,10 @@ import { Button, Card, Notice } from '@/components/ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
+import { Alert } from '@/lib/alert';
+import { eatenAtFor, saveMeal } from '@/lib/db';
+import { useDb } from '@/lib/db-provider';
+import { mealNameFor } from '@/lib/meal-name';
 import { answer, describeMeal, type Question } from '@/lib/describe';
 import { setDraft } from '@/lib/draft';
 import { commonFoods, commonHit, findFoods, type FoodHit } from '@/lib/foods';
@@ -29,6 +33,9 @@ export default function FoodScreen() {
   useEffect(() => {
     loadAiSettings().then(setSettings);
   }, []);
+
+  const [saving, setSaving] = useState(false);
+  const db = useDb();
 
   const text = q.trim();
   const { mine, last } = useMyFoods();
@@ -56,13 +63,25 @@ export default function FoodScreen() {
   const spelledOut = noSugar || /\b(no|without|w\/o|hold|minus|free|diet|calories?|k?cals?|kj)\b/i.test(text);
   const isDescription =
     !!described.problem ||
-    (described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third)\s/i.test(text) || !!question || spelledOut || !results.length));
+    (described.items.length > 0 && (described.items.length > 1 || /\d|^(an?|half|two|three|four|quarter|whole|third|small|medium|large|big|pint|glass|cup|bowl|slice)\s/i.test(text) || !!question || spelledOut || !results.length));
   const problem = described.problem ? { stop: true, text: described.problem } : waiting ? null : mealProblem(described.items);
 
   const params = day ? { day } : {};
   const review = (items: MealItem[]) => {
     setDraft({ items });
     router.push({ pathname: '/scan', params });
+  };
+  const ready = isDescription && !waiting && !problem?.stop && described.items.length > 0;
+  const save = async () => {
+    setSaving(true);
+    try {
+      await saveMeal(db, { name: mealNameFor(described.items), items: described.items, eatenAt: eatenAtFor(day), provider: 'search' });
+      router.dismissAll();
+    } catch (e: any) {
+      Alert.alert('Couldn’t save', String(e?.message ?? e));
+    } finally {
+      setSaving(false);
+    }
   };
   const askAi = () => {
     setDraft({ note: text });
@@ -80,7 +99,7 @@ export default function FoodScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <View style={styles.top}>
-        <SearchBox value={q} onChangeText={setQ} placeholder="Search, or describe your meal" autoFocus />
+        <SearchBox value={q} onChangeText={setQ} placeholder="Search, or describe your meal" autoFocus onSubmit={ready ? () => review(described.items) : undefined} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {!text && (
@@ -154,7 +173,17 @@ export default function FoodScreen() {
               </ThemedText>
             ))}
             {problem && <Notice tone={problem.stop ? 'danger' : 'warning'}>{problem.text}</Notice>}
-            {!problem?.stop && <Button title={waiting ? 'Choose a size to continue' : `Review · ${kcal} kcal`} disabled={waiting} onPress={() => review(described.items)} />}
+            {waiting ? <Button title="Choose a size to continue" disabled onPress={() => {}} /> : ready && (
+              <>
+                {/* Something missing, or a doubtful total, is worth the longer way round. */}
+                {!described.unknown.length && !problem && <Button title={`Save · ${kcal} kcal`} onPress={save} loading={saving} />}
+                <Button
+                  title={described.unknown.length || problem ? `Check and save · ${kcal} kcal` : 'Change amounts or foods'}
+                  variant={described.unknown.length || problem ? 'primary' : 'secondary'}
+                  onPress={() => review(described.items)}
+                />
+              </>
+            )}
           </Card>
         )}
 
