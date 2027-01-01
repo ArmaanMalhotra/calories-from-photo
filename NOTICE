@@ -14,6 +14,12 @@ Photo recognition on the website uses:
 - SigLIP 2 base patch16 224 (Google), Apache License 2.0; 4-bit ONNX conversion by onnx-community.
 - ONNX Runtime Web (Microsoft), MIT License.
 
+Nutrition label reading on the website uses PP-OCRv5 mobile text detection and English text recognition
+(PaddlePaddle authors), Apache License 2.0, official ONNX files, unchanged. public/recogniser/letters.json is the
+recognition model's own character list.
+Label photos used to measure it came from Open Food Facts (photos CC BY-SA 3.0, data ODbL). They are not included
+here; docs/accuracy-labels.csv lists their barcodes.
+
 Example photos on the Today screen (app/public/samples), from Wikimedia Commons, resized:
 - cheeseburger.jpg: "Cheeseburger.jpg" by Renee Comet, public domain.
   https://commons.wikimedia.org/wiki/File:Cheeseburger.jpg

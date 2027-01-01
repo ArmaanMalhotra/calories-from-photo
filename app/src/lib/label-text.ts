@@ -98,6 +98,7 @@ const tidy = (s: string) =>
   s
     .replace(/[‹≤＜«]/g, '<')
     .replace(/less than\s*/gi, '<')
+    .replace(/\bnil\b/gi, '0g')
     .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
     .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
     .replace(/(\d)\s?\.\s?(\d|[OoD]{1,2}\s?[gk])/g, '$1.$2')
@@ -232,6 +233,8 @@ interface Heading {
   x: number;
   y: number;
   ml: boolean;
+  /** Says "per" on the same line. */
+  per: boolean;
 }
 
 /** Where "100 g" heads a column. */
@@ -239,7 +242,7 @@ function findHundred(lines: Spot[]): Heading[] {
   return lines.flatMap((l) => {
     const m = /(?:\b|^|[a-z])(?:1[0oO]{2}|[tTiIl][oO0][0oOq])\s*(?:g|9|q|6|m[ltI1]|gm|gms|grams?)(?![a-z0-9])/i.exec(l.text);
     if (!m || /kcal|\bkj/.test(l.plain.slice(0, m.index)) || /size|satisf/.test(l.plain)) return [];
-    return [{ x: left(l) + (m.index + m[0].length / 2) * (l.width / l.text.length), y: l.y, ml: /m[lti1]/i.test(m[0].toLowerCase()) && !/gm|gram/i.test(m[0]) }];
+    return [{ x: left(l) + (m.index + m[0].length / 2) * (l.width / l.text.length), y: l.y, per: /\bper?\b/.test(l.plain), ml: /m[lti1]/i.test(m[0].toLowerCase()) && !/gm|gram/i.test(m[0]) }];
   });
 }
 
@@ -367,6 +370,7 @@ function readAs(lines: Spot[], layout: Layout, hundred: Heading[], perServing: b
   ];
   let kcal: Value | null = null;
   for (const s of sources) kcal ??= choose(s, reach * 1.2);
+  if (per100 && kcal && kcal.options[0] > 950) kcal = null; // more than pure fat
   const { values, plain } = settle({ kcal, carbs: choose(weights[0]), protein: choose(weights[1]), fat: choose(weights[2]) }, per100);
   return { values, plain, per100, names: new Set(rows.map((r) => r.field)).size };
 }
@@ -402,7 +406,8 @@ export function readPrintedLabel(input: TextLine[]): PrintedLabel | null {
   const top = Math.min(...lines.map((l) => l.y));
   const tall = Math.max(1, Math.max(...lines.map((l) => l.y)) - top);
   const american = lines.some((l) => /\bcalorie/.test(l.plain) && !ADVICE.test(l.plain));
-  const hundred = findHundred(lines);
+  // US labels are per serving; a stray "100g" on one is a misread percentage.
+  const hundred = findHundred(lines).filter((h) => !american || h.per);
   const serving = findServing(lines, slope, hundred);
   // Tables with kJ must give values per 100 g, so one column without a heading is that.
   const european = !american && !hundred.length && serving.size == null && lines.some((l) => /\bkj\b|\dkj/.test(l.plain)) && !lines.some((l) => /serv|portion/.test(l.plain));
@@ -469,34 +474,39 @@ export interface Seen {
 
 const merit = (l: PrintedLabel | null) => (l ? LABEL_FIELDS.filter((f) => l.values[f] != null).length + (addsUp(l.values) ? (l.plain ? 2 : 1.5) : 0) : 0);
 
+/** What a photo of a label says, and where in the photo the table is. */
+export interface LabelPhoto {
+  label: PrintedLabel | null;
+  panel: { window: PhotoWindow; turns: number } | null;
+}
+
 /** Reads the label in a photo. If the numbers don't all make sense, it looks closer at the table and keeps the better answer. */
-export async function readLabelPhoto(look: (at: Look) => Promise<Seen | null>, onCloser?: () => void): Promise<PrintedLabel | null> {
+export async function readLabelPhoto(look: (at: Look) => Promise<Seen>): Promise<LabelPhoto> {
   const first = await look({});
-  if (!first) return null;
-  let best = readPrintedLabel(first.lines);
-  if (merit(best) === 6) return best;
-  onCloser?.();
   const panel = panelIn(first.lines, first);
+  const where = panel && { window: panel, turns: first.turns };
+  let best = readPrintedLabel(first.lines);
+  if (merit(best) === 6) return { label: best, panel: where };
   const at: Look = { window: panel ?? undefined, turns: first.turns };
   const tries: Look[] = [panel ? at : { ...at, side: 1600 }, { ...at, side: 1440, stretch: 1.6 }];
   const answers = [best];
   for (const next of tries) {
-    const seen = await look(next);
-    const label = seen && readPrintedLabel(seen.lines);
+    const label = readPrintedLabel((await look(next)).lines);
     if (!label) continue;
     answers.push(label);
     if (merit(label) > merit(best) || (merit(label) === merit(best) && !next.stretch)) best = label;
     if (merit(best) === 6) break;
   }
-  if (!best) return null;
+  if (!best) return { label: null, panel: where };
   // What one look missed, another may have seen.
   const rest = answers.filter((l): l is PrintedLabel => !!l && l !== best);
   const values = { ...best.values };
   for (const f of LABEL_FIELDS) values[f] ??= rest.find((l) => l.per === best!.per && l.values[f] != null)?.values[f] ?? null;
-  return {
+  const label = {
     ...best,
     values,
     servingSize: best.servingSize ?? rest.find((l) => l.servingSize != null)?.servingSize ?? null,
     servingText: best.servingText || (rest.find((l) => l.servingText)?.servingText ?? ''),
   };
+  return { label, panel: where };
 }

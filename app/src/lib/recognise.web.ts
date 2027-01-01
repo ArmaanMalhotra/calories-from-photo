@@ -5,6 +5,7 @@
 import Constants from 'expo-constants';
 
 import { WINDOWS } from '../../public/recogniser/plate.js';
+import { downloadMayCost } from './connection';
 import { toFoods, toGuesses, type RawScore } from './guesses';
 import type { Recognised, RecogniserProgress } from './recognise-types';
 
@@ -100,10 +101,7 @@ export async function recogniserSaved(): Promise<boolean> {
  */
 export async function askBeforeDownload(): Promise<boolean> {
   if (!canRecognise || latest) return false;
-  const c = (navigator as { connection?: { saveData?: boolean; type?: string } }).connection;
-  const phone = matchMedia('(pointer: coarse)').matches;
-  const mayCost = c?.saveData || c?.type === 'cellular' || (phone && c?.type !== 'wifi');
-  return !!mayCost && !(await recogniserSaved());
+  return downloadMayCost() && !(await recogniserSaved());
 }
 
 /** The whole photo at twice the size the recogniser needs, so half-size windows of it are sharp too. */

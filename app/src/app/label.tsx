@@ -1,234 +1,254 @@
+/**
+ * Log packaged food from a photo of its nutrition label.
+ * The website reads it on the device; elsewhere, or if an online AI is chosen in Settings, that reads it.
+ * Either way the numbers are shown beside the label to be checked before anything is logged.
+ */
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ConsentScreen, NeedsKeyScreen } from '@/components/consent';
-import { MealEditor, MealTotals } from '@/components/meal-editor';
+import { FoodForm } from '@/components/food-form';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useMyFoods } from '@/hooks/use-my-foods';
 import { useTheme } from '@/hooks/use-theme';
-import { Alert } from '@/lib/alert';
-import { labelToItem, readLabel, type LabelReading } from '@/lib/ai/label';
+import { readLabel } from '@/lib/ai/label';
 import { AiError } from '@/lib/ai/providers';
-import { eatenAtFor, saveMeal } from '@/lib/db';
-import { useDb } from '@/lib/db-provider';
-import { persistPhoto, prepareImage } from '@/lib/image';
-import type { MealItem } from '@/lib/nutrition';
+import { setDraft } from '@/lib/draft';
+import { prepareImage } from '@/lib/image';
+import type { PrintedLabel } from '@/lib/label-text';
+import type { MyFood } from '@/lib/my-foods';
+import { pickPhoto } from '@/lib/pick-photo';
+import { askBeforeLabelReader, canReadLabels, closeLabelReader, readLabelHere } from '@/lib/read-label';
+import { LABEL_READER_MB, type LabelProgress } from '@/lib/read-label-types';
 import { loadAiSettings, type AiSettings } from '@/lib/settings';
 
-type Step = 'pick' | 'consent' | 'reading' | 'review' | 'error';
+type Step = 'pick' | 'download' | 'consent' | 'reading' | 'check' | 'error';
+type Photo = { uri: string; base64: string };
 
-const SERVING_STEPS = [0.5, 1, 1.5, 2, 3];
+const EMPTY: PrintedLabel = { per: 'serving', unit: 'g', servingSize: null, servingText: '', values: { kcal: null, carbs: null, protein: null, fat: null }, plain: true };
 
 export default function LabelScreen() {
-  const db = useDb();
   const theme = useTheme();
+  const { keep } = useMyFoods();
   const { day } = useLocalSearchParams<{ day?: string }>();
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [step, setStep] = useState<Step>('pick');
-  const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(null);
-  const [reading, setReading] = useState<LabelReading | null>(null);
-  const [servings, setServings] = useState(1);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [closeUp, setCloseUp] = useState<string | null>(null);
+  const [progress, setProgress] = useState<LabelProgress>(null);
+  const [label, setLabel] = useState<PrintedLabel>(EMPTY);
   const [name, setName] = useState('');
-  const [items, setItems] = useState<MealItem[]>([]);
-  const [error, setError] = useState<{ message: string; kind?: string } | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const runId = useRef(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadAiSettings().then(setSettings);
-    }, [])
-  );
+  useEffect(() => {
+    const runs = runId;
+    loadAiSettings().then(setSettings);
+    return () => {
+      runs.current++; // ignore an answer that arrives after leaving
+      closeLabelReader();
+    };
+  }, []);
 
-  const run = async (img: { uri: string; base64: string }) => {
-    if (!settings?.online) return;
+  const here = canReadLabels && !settings?.online;
+
+  const read = useCallback(async (img: Photo, ai: AiSettings | null) => {
     const id = ++runId.current;
     setStep('reading');
+    setProgress(null);
+    setCloseUp(null);
+    setName('');
     try {
-      const r = await readLabel({
-        provider: settings.provider,
-        model: settings.model,
-        apiKey: settings.apiKey ?? '',
-        imageBase64: img.base64,
-      });
+      let found: PrintedLabel | null;
+      if (ai) {
+        const r = await readLabel({ provider: ai.provider, model: ai.model, apiKey: ai.apiKey ?? '', imageBase64: img.base64 });
+        if (id !== runId.current) return;
+        found = {
+          per: r.per100Only ? '100' : 'serving',
+          unit: 'g',
+          servingSize: r.servingGrams || null,
+          servingText: r.servingDescription,
+          values: { kcal: r.kcal, carbs: r.carbs, protein: r.protein, fat: r.fat },
+          plain: true,
+        };
+        setName(r.productName);
+      } else {
+        const r = await readLabelHere(img.uri, (p) => id === runId.current && setProgress(p));
+        if (id !== runId.current) return;
+        found = r.label;
+        setCloseUp(r.closeUp);
+      }
+      if (!found || Object.values(found.values).every((v) => v == null)) {
+        setError('We couldn’t find a nutrition label in this photo. Get close, hold steady and avoid glare.');
+        setStep('error');
+        return;
+      }
+      setLabel(found);
+      setStep('check');
+    } catch (e) {
       if (id !== runId.current) return;
-      setReading(r);
-      setName(r.productName);
-      setServings(1);
-      setItems([labelToItem(r, 1)]);
-      setStep('review');
-    } catch (e: any) {
-      if (id !== runId.current) return;
-      setError({ message: e instanceof AiError ? e.message : `Something went wrong: ${e?.message ?? e}`, kind: e?.kind });
+      setError(e instanceof AiError ? e.message : 'The label reader didn’t load. Check your connection and try again.');
       setStep('error');
     }
+  }, []);
+
+  const start = async (img: Photo) => {
+    if (!here) {
+      if (settings?.consented) read(img, settings);
+      else setStep('consent');
+    } else if (await askBeforeLabelReader()) setStep('download');
+    else read(img, null);
   };
 
-  const pick = async (source: 'camera' | 'library') => {
-    try {
-      let result: ImagePicker.ImagePickerResult;
-      if (source === 'camera') {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) {
-          Alert.alert('Camera access needed', 'Allow camera access in iPhone Settings, or choose a photo instead.');
-          return;
-        }
-        result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
-      } else {
-        result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
-      }
-      if (result.canceled || !result.assets[0]) return;
-      const a = result.assets[0];
-      // Labels have small print, so keep a little more resolution than meal photos.
-      const img = await prepareImage(a.uri, a.width, a.height, 1400);
-      setPhoto(img);
-      if (!settings?.consented) setStep('consent');
-      else run(img);
-    } catch (e: any) {
-      Alert.alert('Couldn’t open that photo', String(e?.message ?? e));
-    }
+  const pick = async (from: 'camera' | 'library') => {
+    // Small print needs more detail than a meal does.
+    const img = await pickPhoto(from, here ? 2000 : 1400);
+    if (!img) return;
+    setPhoto(img);
+    start(img);
   };
 
-  const changeServings = (s: number) => {
-    if (!reading) return;
-    setServings(s);
-    const fresh = labelToItem(reading, s);
-    setItems((prev) => (prev.length ? [{ ...prev[0], grams: fresh.grams }, ...prev.slice(1)] : [fresh]));
+  const typeIt = () => {
+    runId.current++;
+    router.replace({ pathname: '/my-food', params: { kind: 'food', ...(day ? { day } : null) } });
   };
 
-  const save = async () => {
-    if (items.length === 0) return;
-    setSaving(true);
-    try {
-      await saveMeal(db, {
-        name: name.trim() || 'Packaged food',
-        items: items.filter((i) => i.grams > 0),
-        photoUri: photo ? persistPhoto(photo.uri) : null,
-        eatenAt: eatenAtFor(day),
-        provider: settings ? `${settings.provider}:${settings.model}` : undefined,
-      });
-      router.dismissAll();
-    } catch (e: any) {
-      Alert.alert('Couldn’t save', String(e?.message ?? e));
-    } finally {
-      setSaving(false);
-    }
+  const checked = async (food: MyFood) => {
+    const named = food.name || 'Packaged food';
+    const items = food.items.map((i) => ({
+      ...i,
+      name: named,
+      source: 'label' as const,
+      sourceLabel: 'its label, checked by you',
+      ...(label.servingText ? { note: `1 serving is ${label.servingText}.` } : null),
+      ...(i.grams === 100 && !label.servingSize ? { portions: [{ label: '100 g', grams: 100 }] } : null),
+      guess: true, // shows the sizes without opening the row
+    }));
+    if (food.name) await keep(food);
+    const small = photo && (await prepareImage(closeUp ?? photo.uri).catch(() => null));
+    setDraft({ items, photo: small ?? undefined });
+    router.replace({ pathname: '/scan', params: day ? { day } : {} });
   };
 
-  if (settings && !settings.online) return <NeedsKeyScreen />;
+  const title = <Stack.Screen options={{ title: step === 'check' ? 'Check the numbers' : 'Nutrition label' }} />;
+
+  if (settings && !here && !settings.online) return <NeedsKeyScreen />;
 
   if (step === 'consent' && settings) {
     return (
       <ConsentScreen
         provider={settings.provider}
         onAgree={() => {
-          setSettings({ ...settings, consented: true });
-          if (photo) run(photo);
+          const s = { ...settings, consented: true };
+          setSettings(s);
+          if (photo) read(photo, s);
         }}
-        onDecline={() => {
-          setPhoto(null);
-          setStep('pick');
-        }}
+        onDecline={() => setStep('pick')}
       />
+    );
+  }
+
+  const preview = photo && <Image source={{ uri: photo.uri }} style={styles.preview} contentFit="cover" accessibilityLabel="Your photo" />;
+
+  if (step === 'download' && photo) {
+    return (
+      <Screen edges={['bottom']}>
+        {title}
+        {preview}
+        <View style={{ gap: Spacing.one }}>
+          <ThemedText style={styles.heading}>Set up label reading?</ThemedText>
+          <ThemedText themeColor="textSecondary">
+            It’s a one-time download of about {LABEL_READER_MB} MB. After that, labels are read on this device, even offline, and never uploaded.
+          </ThemedText>
+        </View>
+        <Button title={`Download (${LABEL_READER_MB} MB)`} onPress={() => read(photo, null)} />
+        <Button title="Type the numbers instead" variant="secondary" onPress={typeIt} />
+      </Screen>
     );
   }
 
   if (step === 'reading') {
     return (
       <Screen edges={['bottom']}>
-        {photo && <Image source={{ uri: photo.uri }} style={styles.preview} contentFit="cover" />}
-        <View style={{ alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three }}>
-          <ActivityIndicator size="large" />
-          <ThemedText>Reading the label…</ThemedText>
+        {title}
+        {preview}
+        <View style={styles.status} accessibilityLiveRegion="polite">
+          {progress && progress.loaded < progress.total ? (
+            <>
+              <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
+                <View style={[styles.bar, { backgroundColor: theme.accent, width: `${(100 * progress.loaded) / progress.total}%` }]} />
+              </View>
+              <ThemedText style={{ fontWeight: 600 }}>
+                Setting up label reading · {Math.round(progress.loaded / 1e6)} of {Math.round(progress.total / 1e6)} MB
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                First time only.
+              </ThemedText>
+            </>
+          ) : (
+            <>
+              <ActivityIndicator size="large" color={theme.accent} />
+              <ThemedText style={{ fontWeight: 600 }}>Reading the label…</ThemedText>
+            </>
+          )}
         </View>
-        <Button
-          title="Cancel"
-          variant="ghost"
-          onPress={() => {
-            runId.current++;
-            setStep('pick');
-          }}
-        />
+        <Button title="Type the numbers instead" variant="secondary" onPress={typeIt} />
       </Screen>
     );
   }
 
-  if (step === 'error' && error) {
+  if (step === 'error') {
     return (
       <Screen edges={['bottom']}>
-        {photo && <Image source={{ uri: photo.uri }} style={styles.previewSmall} contentFit="cover" />}
-        <Notice tone="danger">{error.message}</Notice>
-        {photo && <Button title="Try again" onPress={() => run(photo)} />}
-        <Button title="Take a new photo" variant="secondary" onPress={() => setStep('pick')} />
+        {title}
+        {preview}
+        <Notice tone="warning">{error}</Notice>
+        <Button title="Try another photo" onPress={() => setStep('pick')} />
+        <Button title="Type the numbers instead" variant="secondary" onPress={typeIt} />
       </Screen>
     );
   }
 
-  if (step === 'review' && reading) {
-    const servingText = reading.per100Only
-      ? '100 g'
-      : reading.servingDescription || (reading.servingGrams ? `${Math.round(reading.servingGrams)} g` : 'serving size not printed');
+  if (step === 'check' && photo) {
     return (
-      <Screen edges={['bottom']}>
-        {photo && <Image source={{ uri: photo.uri }} style={styles.previewSmall} contentFit="cover" />}
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          style={[styles.name, { color: theme.text }]}
-          accessibilityLabel="Food name"
+      <>
+        {title}
+        <FoodForm
+          label={label}
+          suggestedName={name}
+          onChecked={checked}
+          top={
+            <>
+              <Image source={{ uri: closeUp ?? photo.uri }} style={[styles.closeUp, { backgroundColor: theme.backgroundElement }]} contentFit="contain" accessibilityLabel="The label in your photo" />
+              <ThemedText themeColor="textSecondary">Compare these with the label and fix anything that’s off.</ThemedText>
+            </>
+          }
+          bottom={<Button title="Try another photo" variant="ghost" onPress={() => setStep('pick')} />}
         />
-        <ThemedText type="small" themeColor="textSecondary">
-          Label: {Math.round(reading.kcal)} kcal per {servingText}
-        </ThemedText>
-        <ThemedText type="smallBold">{reading.per100Only ? 'How many 100 g portions?' : 'How many servings?'}</ThemedText>
-        <View style={styles.stepRow}>
-          {SERVING_STEPS.map((s) => {
-            const selected = servings === s;
-            return (
-              <Button
-                key={s}
-                title={`${s}`}
-                variant={selected ? 'primary' : 'secondary'}
-                onPress={() => changeServings(s)}
-                style={{ flex: 1, paddingHorizontal: 0 }}
-              />
-            );
-          })}
-        </View>
-        <MealTotals items={items} />
-        {reading.servingGrams === 0 && !reading.per100Only && (
-          <Notice tone="warning">
-            The label didn’t show a serving weight, so grams below are approximate — the calories per serving are right.
-          </Notice>
-        )}
-        <MealEditor items={items} onChange={setItems} />
-        <Button title="Save" onPress={save} loading={saving} />
-        <Button title="Retake photo" variant="ghost" onPress={() => setStep('pick')} />
-      </Screen>
+      </>
     );
   }
 
-  // pick
   return (
     <Screen edges={['bottom']}>
-      <ThemedText>
-        Photograph the <ThemedText style={{ fontWeight: 700 }}>Nutrition Facts</ThemedText> panel on the pack. Labels
-        are printed facts, so this is much more accurate than a meal photo.
-      </ThemedText>
-      <Notice>Fill the frame with the label, hold steady, and avoid glare.</Notice>
-      <Button title="📷  Take a photo of the label" onPress={() => pick('camera')} disabled={!settings} />
-      <Button title="🖼️  Choose from library" variant="secondary" onPress={() => pick('library')} disabled={!settings} />
+      {title}
+      <ThemedText themeColor="textSecondary">Fill the frame with the nutrition table, hold steady and avoid glare.</ThemedText>
+      <Button title="Take a photo" onPress={() => pick('camera')} disabled={!settings} />
+      <Button title="Choose a photo" variant="secondary" onPress={() => pick('library')} disabled={!settings} />
+      <Button title="Type the numbers instead" variant="ghost" onPress={typeIt} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  preview: { width: '100%', aspectRatio: 3 / 4, borderRadius: 16 },
-  previewSmall: { width: '100%', height: 140, borderRadius: 16 },
-  name: { fontSize: 24, fontWeight: 700 },
-  stepRow: { flexDirection: 'row', gap: Spacing.two },
+  preview: { width: '100%', aspectRatio: 4 / 3, maxHeight: 340, borderRadius: 20 },
+  closeUp: { width: '100%', height: 300, borderRadius: 16 },
+  heading: { fontSize: 22, fontWeight: 700 },
+  status: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.three },
+  track: { width: '100%', height: 8, borderRadius: 4, overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 4 },
 });

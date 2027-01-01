@@ -1,5 +1,6 @@
 // Recognises food in a photo, entirely on this device. Runs in a Web Worker so the page stays smooth.
 // Files next to this one: the model and ONNX Runtime (see scripts/recogniser/), and foods.json (one vector per food).
+import { fetchPart, here } from './download.js';
 import * as ort from './ort.wasm.min.mjs';
 import { foodVectors, plateFoods, similarities } from './plate.js';
 
@@ -8,38 +9,6 @@ const CACHE = 'recogniser-dc9431e8';
 
 ort.env.wasm.wasmPaths = new URL('./', import.meta.url).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-
-const here = (file) => new URL(file, import.meta.url).href;
-const digest = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((x) => x.toString(16).padStart(2, '0')).join('');
-
-/** One part of the model: from this site, or from the model's original host if this site can't serve it. */
-async function fetchPart(part, source, onBytes) {
-  let problem;
-  for (const from of ['site', 'site', 'source']) {
-    let got = 0;
-    try {
-      const res =
-        from === 'site' ? await fetch(here(part.file)) : await fetch(source, { headers: { Range: `bytes=${part.at}-${part.at + part.bytes - 1}` } });
-      if (!res.ok || !res.body || (from === 'source' && res.status !== 206)) throw new Error(`download ${res.status}`);
-      const bytes = new Uint8Array(part.bytes);
-      const reader = res.body.getReader();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (got + value.length > part.bytes) throw new Error('unexpected size');
-        bytes.set(value, got);
-        got += value.length;
-        onBytes(value.length);
-      }
-      if (got !== part.bytes || (await digest(bytes)) !== part.sha256) throw new Error('the download was damaged');
-      return bytes;
-    } catch (e) {
-      onBytes(-got);
-      problem = e;
-    }
-  }
-  throw problem;
-}
 
 /** Downloads the model once, reporting progress, and keeps each part for next time, so a dropped connection carries on where it stopped. */
 async function getModel() {

@@ -145,6 +145,7 @@ export default function ScanScreen() {
       setSettings(s);
       if (draft?.items) {
         setItems(draft.items);
+        setPhoto(draft.photo ?? null);
         setStep('review');
       } else if (draft?.photo || draft?.note) {
         setPhoto(draft.photo ?? null);

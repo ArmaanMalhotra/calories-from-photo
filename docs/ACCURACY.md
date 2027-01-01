@@ -63,6 +63,25 @@ Typing "chicken burrito bowl" or "2 eggs and toast" is read by rules and USDA's 
 
 How it was done: an AI assistant wrote the phrases, foods and ranges from general knowledge. The unseen ones were written by a separate assistant that was told not to look at the app. The ranges are judgement, not measurement. 277 other phrases were used to find and fix mistakes, and those went from 150 right to 209. They include a first set of 110 that was meant to be held out: it scored 43 before and 55 after the first round of work, and was then used for more fixes. The unseen set was scored once, after that; 32 of its 120 phrases had already appeared in the earlier sets and are left out. It then showed a few more mistakes, now fixed, which bring it to 55 of 88. That last number isn't an unseen result. Every phrase is in [accuracy-typed.csv](accuracy-typed.csv), and the tests stop these scores from falling.
 
+## Nutrition labels
+
+A photo of a nutrition label is read on the device. The app shows the calories, protein, carbs and fat it read beside a close-up of the label, and logs them only after you say they match. A label counts as right only if every one of those numbers on it was read correctly.
+
+| 74 labels never used while building it | Every number right |
+|---|---|
+| The reader with everything fixed, outside the browser | **60 of 74 (81%)** |
+| The same reader in the website, in Chromium | 58 of 74 (78%) |
+| US and Canadian "Nutrition Facts" (outside the browser) | 35 of 41 (85%) |
+| UK, Irish, Australian and New Zealand tables (outside the browser) | 25 of 33 (76%) |
+
+- **About one label in five needs a number fixed.** Most of those are caught: the app says so when it couldn't read a number, or when the calories don't fit the protein, carbs and fat. That leaves 3 of the 74 (5 in the website) where a number was wrong and nothing looked off, so do compare them.
+- **Usual causes:** shiny or crumpled packs, pale print, and labels that fill only a small part of the photo.
+- **English labels only.** Tables in several languages work if English is one of them.
+- **Fibre, sugar, salt and sodium aren't read yet.** You can type them in.
+- **It takes 3 to 12 seconds** in the website, with two running at once on a busy Apple-silicon Mac. It hasn't been timed on a phone.
+
+How it was done: 160 products with an English label photo were picked at random from [Open Food Facts](https://world.openfoodfacts.org), 90 sold in the US or Canada and 70 in the UK, Ireland, Australia or New Zealand, and split in half. The rules were written and adjusted on one half (64 of 72 usable labels right at the end). Before reading the other half, 6 of its 80 photos were left out by eye: two show no table, two have numbers cut off or hidden, and two aren't in English. The reader was then fixed and run once. Where its numbers matched the product's entry in Open Food Facts they were taken as right; every mismatch was settled by an AI assistant reading the photo. The website's run came after, with one small fix ("nil" now means 0) that one of these labels needed. Two other small fixes made since aren't counted. Every label is in [accuracy-labels.csv](accuracy-labels.csv).
+
 ## Method
 
 For the photo results at the top:

@@ -1,5 +1,4 @@
-import { labelToItem, parseLabel, readLabel } from '../ai/label';
-import { itemMacros } from '../nutrition';
+import { parseLabel, readLabel } from '../ai/label';
 
 const US_LABEL = {
   isLabel: true,
@@ -28,33 +27,6 @@ describe('parseLabel', () => {
     expect(r.kcal).toBe(0);
     expect(r.fat).toBe(0);
     expect(r.servingGrams).toBe(2000);
-  });
-});
-
-describe('labelToItem', () => {
-  it('1 serving reproduces the label exactly', () => {
-    const item = labelToItem(US_LABEL, 1);
-    expect(item.grams).toBe(55);
-    expect(item.source).toBe('label');
-    const m = itemMacros(item);
-    expect(m.kcal).toBeCloseTo(240, 5);
-    expect(m.protein).toBeCloseTo(5, 5);
-  });
-
-  it('scales with servings', () => {
-    const m = itemMacros(labelToItem(US_LABEL, 2));
-    expect(m.kcal).toBeCloseTo(480, 5);
-  });
-
-  it('per-100 g labels (EU) use 100 g portions', () => {
-    const item = labelToItem({ ...US_LABEL, per100Only: true, kcal: 436, servingGrams: 0 }, 0.5);
-    expect(item.grams).toBe(50);
-    expect(itemMacros(item).kcal).toBeCloseTo(218, 5);
-  });
-
-  it('unknown serving weight still gives correct calories per serving', () => {
-    const item = labelToItem({ ...US_LABEL, servingGrams: 0, servingDescription: '1 bar' }, 1);
-    expect(itemMacros(item).kcal).toBeCloseTo(240, 5);
   });
 });
 

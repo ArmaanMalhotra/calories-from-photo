@@ -13,7 +13,7 @@ Everything is stored **only on your iPhone**, in the app's private storage:
 There are **no accounts, no cloud database, no analytics, no advertising and no tracking**. The developers never receive your profile or food log.
 
 ## What leaves your phone
-**On the website, by default, your photos and meal descriptions are never sent anywhere.** Photos are recognised, and foods are looked up, inside your browser. The recogniser itself (about 59 MB) is downloaded from this website the first time you use it. If this website can't supply it, the missing parts come from the model's original host, Hugging Face, which then sees your internet address as any website does. No photo or other information is sent. The rest of this section applies only if you choose an online AI service in Settings.
+**On the website, by default, your photos and meal descriptions are never sent anywhere.** Photos are recognised, nutrition labels are read, and foods are looked up, inside your browser. The photo recogniser (about 59 MB) and the label reader (about 17 MB) are each downloaded from this website the first time you use them. If this website can't supply it, the missing parts come from the model's original host, Hugging Face, which then sees your internet address as any website does. No photo or other information is sent. The rest of this section applies only if you choose an online AI service in Settings.
 
 When you scan or describe a meal, or photograph a nutrition label, the app sends **only that photo and any note you type** to the AI service you picked in Settings:
 
