@@ -124,3 +124,12 @@ describe('the second review', () => {
     expect(read('half a bottle of wine').kcal).toBeLessThan(330);
   });
 });
+
+it.each([
+  ['porridge with oats and milk', ['Porridge']],
+  ['porridge made with 40g oats and 200ml milk', ['Oats', 'Milk']],
+  ['ham sandwich', ['Ham sandwich']],
+  ['ham and cheese sandwich', ['Ham and cheese sandwich']],
+])('%s: nothing twice, nothing extra', (text, names) => {
+  expect(describeMeal(text).items.map((i) => i.name.replace(/^Dry oats$/, 'Oats'))).toEqual(names);
+});

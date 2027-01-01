@@ -7,13 +7,13 @@
 import { emptyExtras, type Extras } from './extras';
 import { ACTIVITY_FACTORS, calculateTargets, GOAL_LABELS, MIN_KCAL, noDeficitReason, validateProfile, type Profile } from './goals';
 import { totalMore, type MyFood } from './my-foods';
-import { itemMacros, kcalRange, roundMacros, totalMacros, UNCERTAINTY, type MealItem, type MoreNutrients } from './nutrition';
+import { CALORIES_ONLY, itemMacros, kcalRange, roundMacros, totalMacros, UNCERTAINTY, type MealItem, type MoreNutrients } from './nutrition';
 import type { Meal, StoredProfile, WeightEntry } from './db';
 
 export const BACKUP_FORMAT = 1;
 const APP = 'calories-from-photo';
 
-export interface BackupMeal extends Omit<Meal, 'id'> {
+export interface BackupMeal extends Omit<Meal, 'id' | 'kcalOnly' | 'partly'> {
   provider: string | null;
   createdAt: string;
 }
@@ -88,6 +88,7 @@ export function readItem(v: unknown): MealItem | null {
   if (typeof v.usdaId === 'number' && Number.isInteger(v.usdaId)) item.usdaId = v.usdaId;
   if (v.isHiddenFat === true) item.isHiddenFat = true;
   if (v.noWeight === true) item.noWeight = true;
+  if (Array.isArray(v.maybeAlso)) item.maybeAlso = v.maybeAlso.flatMap((n) => text(n, 80) ?? []).slice(0, 12);
   const portions = list(v.portions).flatMap((p) => {
     const label = text(p.label, 60);
     const g = num(p.grams, MOST);
@@ -231,7 +232,8 @@ export function mealsCsv(meals: Pick<BackupMeal, 'day' | 'eatenAt' | 'name' | 'i
         m.items.map((i) => {
           const x = itemMacros(i);
           const more = totalMore([i]);
-          return [m.day, time(m.eatenAt), m.name, i.name, i.noWeight ? '' : Math.round(i.grams), Math.round(x.kcal), round1(x.protein), round1(x.carbs), round1(x.fat), some(more.fiber), some(more.sugar), more.sodiumMg === undefined ? '' : Math.round(more.sodiumMg), SOURCE[i.source]];
+          const gram = (n: number) => (i.note === CALORIES_ONLY ? '' : round1(n));
+          return [m.day, time(m.eatenAt), m.name, i.name, i.noWeight ? '' : Math.round(i.grams), Math.round(x.kcal), gram(x.protein), gram(x.carbs), gram(x.fat), some(more.fiber), some(more.sugar), more.sodiumMg === undefined ? '' : Math.round(more.sodiumMg), SOURCE[i.source]];
         })
       ),
   ]);

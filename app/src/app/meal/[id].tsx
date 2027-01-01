@@ -12,8 +12,9 @@ import { Alert } from '@/lib/alert';
 import { deleteMeal, getMeal, saveMeal, type Meal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { deletePhoto } from '@/lib/image';
-import { makeMeal, newId } from '@/lib/my-foods';
-import type { MealItem } from '@/lib/nutrition';
+import { commonItems, named } from '@/lib/foods';
+import { makeMeal, newId, PHOTO_NOTE, withLastAmount } from '@/lib/my-foods';
+import { maybeAlsoOf, withMaybeAlso, type MealItem } from '@/lib/nutrition';
 
 export default function MealScreen() {
   const db = useDb();
@@ -21,15 +22,18 @@ export default function MealScreen() {
   const [meal, setMeal] = useState<Meal | null | undefined>(undefined);
   const [name, setName] = useState('');
   const [items, setItems] = useState<MealItem[]>([]);
+  /** Foods its photo may also show, until someone says; null once they have. */
+  const [open, setOpen] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
-  const { mine, keep, forget } = useMyFoods();
+  const { mine, last, keep, forget } = useMyFoods();
 
   useEffect(() => {
     getMeal(db, Number(id)).then((m) => {
       setMeal(m);
       if (m) {
         setName(m.name);
-        setItems(m.items);
+        setItems(withMaybeAlso(m.items, null));
+        setOpen(maybeAlsoOf(m.items));
       }
     });
   }, [db, id]);
@@ -43,10 +47,14 @@ export default function MealScreen() {
     );
   }
 
+  const offers = named(open ?? []).filter((g) => !items.some((i) => i.name === g.name || i.dish === g.name || (g.parts.length === 1 && i.usdaId === g.parts[0].food.fdcId)));
+  // Complete once every food it offered has been added.
+  const also = open && (offers.length || !open.length) ? offers.map((g) => ({ name: g.name, items: () => withLastAmount(commonItems(g, 1, 'low', PHOTO_NOTE), last) })) : undefined;
+
   const onSave = async () => {
     setSaving(true);
     try {
-      await saveMeal(db, { id: meal.id, name: name.trim() || 'Meal', items: items.filter((i) => i.grams > 0) });
+      await saveMeal(db, { id: meal.id, name: name.trim() || 'Meal', items: withMaybeAlso(items.filter((i) => i.grams > 0), also ? (open ?? []) : null) });
       router.back();
     } catch (e: any) {
       Alert.alert('Couldn’t save', String(e?.message ?? e));
@@ -84,6 +92,8 @@ export default function MealScreen() {
         onName={setName}
         items={items}
         onItems={setItems}
+        also={also}
+        onNothingElse={() => setOpen(null)}
         saveTitle="Save changes"
         onSave={onSave}
         saving={saving}

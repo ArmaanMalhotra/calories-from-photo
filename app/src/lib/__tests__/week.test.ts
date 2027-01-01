@@ -2,9 +2,9 @@ import type { DayTotal, MealSummary } from '../db';
 import { choosePhotos, dayPicture, weekPicture } from '../share-content';
 import { changeFrom, mayShareCalories, oftenLogged, summariseWeek } from '../week';
 
-const total = (day: string, kcal: number): DayTotal => ({ day, kcal, protein: kcal / 20, carbs: kcal / 8, fat: kcal / 30, meals: 2 });
+const total = (day: string, kcal: number): DayTotal => ({ day, kcal, protein: kcal / 20, carbs: kcal / 8, fat: kcal / 30, meals: 2, kcalOnly: 0, partly: 0 });
 const meal = (day: string, name: string, kcal = 500, photoUri: string | null = null): MealSummary => ({
-  id: 1, day, name, kcal, photoUri, protein: 20, carbs: 60, fat: 15, eatenAt: `${day}T12:00:00.000Z`, kcalLow: kcal, kcalHigh: kcal,
+  id: 1, day, name, kcal, photoUri, protein: 20, carbs: 60, fat: 15, eatenAt: `${day}T12:00:00.000Z`, kcalLow: kcal, kcalHigh: kcal, kcalOnly: 0, partly: false,
 });
 const TODAY = '2026-12-20';
 
@@ -14,7 +14,7 @@ describe('a week in numbers', () => {
     expect(w.days).toHaveLength(7);
     expect(w.days[0]).toEqual({ day: '2026-12-14', kcal: 0, meals: 0 });
     expect(w).toMatchObject({ logged: 3, counted: 2, leftOutToday: true, near: 2 });
-    expect(w.average).toEqual({ kcal: 2000, protein: 100, carbs: 250, fat: 67 });
+    expect(w.average).toEqual({ kcal: 2000, macros: { protein: 100, carbs: 250, fat: 67 } });
   });
 
   it('uses today when it is all there is, and has no average for an empty week', () => {

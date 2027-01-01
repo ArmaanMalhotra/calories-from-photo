@@ -67,6 +67,9 @@ const SIZES: Record<string, 'small' | 'medium' | 'large'> = { small: 'small', li
 const BREAKS = new Set(['and', 'with', 'plus', 'then', 'on', 'in', 'topped', '&', 'w', 'over', 'n', 'alongside', 'served']);
 const FILLER = new Set(['of', 'the', 'some', 'my', 'i', 'had', 'ate', 'for', 'breakfast', 'lunch', 'dinner', 'snack', 'side', 'x', 'about', 'around', 'fresh', 'homemade', 'plain', 'very', 'today', 'drank', 'just', 'also', 'it', 'was', 'leftover', 'cooked', 'a', 'bit', 'whole', 'entire', 'full', 'extra', 'hot', 'got', 'subway', 'size', 'sized', 'inch', 'inche', 'in', 'um', 'like', 'maybe', 'another', 'made', 'we', 'me', 'split', 'shared', 'please', 'to', 'at', 'drink', 'steamed', 'sliced', 'good', 'nice', 'usual', 'morning', 'afternoon', 'evening', 'night', 'yesterday', 'lot', 'rest', 'lol', 'jus', 'brekkie', 'brekky', 'supper', 'order', 'ordered', 'grabbed', 'off', 'friend', 'wife', 'husband', 'im', 'ive', 'only', 'bite', 'all', 'think', 'probably', 'roughly', 'approx', 'ish', 'sharing', 'single', 'serve', 'meal', 'salted', 'unsalted', 'roasted', 'toasted', 'baked', 'creamy', 'style', 'this', 'that', 'so', 'then']);
 
+/** "Lunch 650 kcal" keeps its name. */
+const MEAL_WORD = /^(breakfast|brunch|lunch|dinner|supper|snack)$/;
+
 interface Entry {
   tokens: string[];
   food: CommonFood;
@@ -394,7 +397,7 @@ export function describeMeal(text: string): Described {
   const flush = () => {
     if (amount.kcal && !amount.extra.length) {
       if (last) setCalories(last.at, amount.kcal, items[last.at].name);
-      else items.push(justCalories('Quick add', amount.kcal));
+      else items.push(justCalories(sentence(raw.find((w) => MEAL_WORD.test(w)) ?? 'Quick add'), amount.kcal));
       amount = none();
     }
     const alone = !amount.extra.length && (amount.count != null || amount.measure || amount.whole);
@@ -631,6 +634,14 @@ export function describeMeal(text: string): Described {
       if (question && question.item > i) question = { ...question, item: question.item - 1 };
       items.splice(i, 1);
     }
+  // "Porridge with oats and milk" is one bowl: "oats" is porridge made with milk here.
+  const bowl = items.findIndex((i) => /^(oatmeal|porridge)$/i.test(i.name));
+  const oats = items.findIndex((i, at) => at !== bowl && /^(porridge )?oats$/i.test(i.name) && /^Oatmeal/.test(i.usdaName ?? ''));
+  if (bowl >= 0 && oats >= 0) {
+    items[bowl] = { ...items[oats], name: items[bowl].name };
+    notes.push(`${items[bowl].name} is counted once, made with milk.`);
+    for (let i = items.length - 1; i >= 0; i--) if (i === oats || (/^milk$/i.test(items[i].name) && !/\d\S*\s*(ml|g|cups?|glass(es)?)?\s*(of )?milk/i.test(text))) items.splice(i, 1);
+  }
   // "Porridge made with 40g oats", "smoothie with a banana and milk": what went in is typed, so that's what is counted.
   const made = items.findIndex((i, at) => (/^(oatmeal|porridge)$/i.test(i.name) && items.some((o) => o !== i && /^Oats\b/.test(o.usdaName ?? ''))) || (/smoothie$/i.test(i.name) && / with |made (from|with|of)/i.test(text) && items.length - at > 2));
   if (made >= 0) {

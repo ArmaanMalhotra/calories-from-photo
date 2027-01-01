@@ -32,12 +32,12 @@ export async function describeMeal(page: Page, text: string) {
   await expect(tab(page, 'Today')).toBeVisible();
 }
 
-/** Logs one of our example photos the way someone logs their own, since the examples themselves are never saved. */
+/** Logs a photo the way someone logs their own, since the app's examples are never saved. The Thanksgiving plate is only for tests. */
 export async function upload(page: Page, file: 'cheeseburger' | 'thanksgiving' | 'pad-thai') {
   await button(page, 'Log a meal').first().click();
   const chooser = page.waitForEvent('filechooser');
   await button(page, /^(Upload|Choose) a photo$/).click();
-  await (await chooser).setFiles(path.join(__dirname, `../public/samples/${file}.jpg`));
+  await (await chooser).setFiles(path.join(__dirname, file === 'thanksgiving' ? 'photos' : '../public/samples', `${file}.jpg`));
   await agree(page);
 }
 
@@ -46,4 +46,13 @@ export async function agree(page: Page) {
   const yes = button(page, /^Download \(/);
   await expect(yes.or(page.getByText(/Setting up photo|Looking at your meal|closest match/i)).first()).toBeVisible();
   if (await yes.isVisible()) await yes.click();
+}
+
+/** Saves a photographed meal; when the photo seems to show more, says that was everything. */
+export async function savePhoto(page: Page) {
+  await button(page, /^Save ·/).click();
+  const yes = button(page, /^Yes, save/);
+  await expect(yes.or(tab(page, 'Today'))).toBeVisible({ timeout: 60_000 });
+  if (await yes.isVisible()) await yes.click();
+  await expect(tab(page, 'Today')).toBeVisible();
 }

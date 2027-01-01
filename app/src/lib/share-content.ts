@@ -1,6 +1,7 @@
 /** Chooses what a shared picture says. Drawing it is share-picture.web.ts. */
 import { addDays } from './dates';
 import type { MealSummary } from './db';
+import { macrosKnown } from './nutrition';
 import type { ShareContent } from './share-picture-types';
 import { oftenLogged, prettyDay, weekdayLetter, type WeekSummary } from './week';
 
@@ -25,6 +26,7 @@ export function weekPicture(week: WeekSummary, meals: MealSummary[], calories: b
   const notes = [
     week.leftOutToday ? 'Today isn’t in the average' : null,
     target ? `Dashed line: target of ${whole(target)}` : null,
+    week.partly ? 'Some plates may have had more' : null,
   ].filter((n) => n !== null);
   return {
     title: 'My week',
@@ -40,7 +42,8 @@ export function weekPicture(week: WeekSummary, meals: MealSummary[], calories: b
 
 export function dayPicture(meals: MealSummary[], today: string, calories: boolean): ShareContent {
   const day = meals[0].day;
-  const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => meals.reduce((a, m) => a + m[k], 0);
+  const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat' | 'kcalOnly') => meals.reduce((a, m) => a + m[k], 0);
+  const known = macrosKnown({ kcal: sum('kcal'), kcalOnly: sum('kcalOnly') });
   const shown = meals.length > MAX_ROWS ? meals.slice(0, MAX_ROWS - 1) : meals;
   const rows = shown.map((m) => ({ name: m.name, value: calories ? `${whole(m.kcal)} kcal` : '' }));
   if (shown.length < meals.length) rows.push({ name: `and ${meals.length - shown.length} more`, value: '' });
@@ -49,7 +52,12 @@ export function dayPicture(meals: MealSummary[], today: string, calories: boolea
     dates: prettyDay(day),
     headline: many(meals.length, 'meal'),
     calories: calories
-      ? { kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), caption: day === today ? 'kcal so far' : 'kcal', note: '' }
+      ? {
+          kcal: sum('kcal'),
+          macros: known.none ? null : { protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') },
+          caption: day === today ? 'kcal so far' : 'kcal',
+          note: meals.some((m) => m.partly) ? 'There may have been more on the plate' : known.none ? '' : known.text.replace(/ where.*/, ''),
+        }
       : null,
     list: { rows },
     photos: choosePhotos(meals),

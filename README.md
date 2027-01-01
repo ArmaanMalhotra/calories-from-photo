@@ -14,8 +14,8 @@ It opens straight on your day, in any modern browser. No meal in front of you? T
 
 ## What it does
 
-- **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away. Other foods it sees on the plate are offered to add with a tap.
-- **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can save or adjust. "No sugar" and "without butter" are followed, or the app says it couldn't.
+- **Photo:** the food is recognised inside your browser and the photo is never uploaded. If the first guess is wrong, the right one is usually one tap away. Other foods it sees on the plate are offered to add with a tap. If you save without answering, it asks once whether that was everything, and a part-counted meal keeps saying so.
+- **Type it:** "2 eggs, toast with butter and a black coffee" becomes four foods you can save or adjust. "No sugar" and "without butter" are followed, or the app says it couldn't. Just "lunch 650 kcal" works too; its protein, carbs and fat then show as not known, never as zero.
 - **Search or scan a barcode:** 5,241 foods with household portions, and packaged products from Open Food Facts with sensible amounts.
 - **Photograph a nutrition label:** the numbers are read on your device and shown beside the label for you to check before they're logged.
 - **Your own foods:** save meals with the heart, copy numbers from a pack, or add a recipe and log it by the serving.
@@ -99,6 +99,6 @@ There's also a small [portion playground](https://armaanmalhotra.github.io/calor
 - Photo recognition: SigLIP 2 by Google (Apache-2.0), run with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT)
 - Label reading: PP-OCRv5 mobile by PaddlePaddle (Apache-2.0), also run with ONNX Runtime Web
 - Barcode data: Open Food Facts (ODbL)
-- Example photos: Renee Comet, Paulo O ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0)) and Andy Li, via Wikimedia Commons ([details](NOTICE))
+- Example photos: Renee Comet, Daderot and Andy Li, via Wikimedia Commons ([details](NOTICE))
 
 Numbers are estimates, not medical advice. Talk to a doctor or registered dietitian before making significant changes to how you eat. [MIT licence](LICENSE).

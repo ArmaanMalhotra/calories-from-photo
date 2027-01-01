@@ -64,3 +64,18 @@ test('someone under 18 is never offered calories in a picture', async ({ page })
   await expect(page.getByRole('img', { name: /^Picture: My week.*1 of 7 days logged\.$/ })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Show calories' })).toBeHidden();
 });
+
+test('calories typed on their own never show as 0 g of anything', async ({ page, look }) => {
+  await page.goto('');
+  await describeMeal(page, 'lunch 650 kcal');
+  await expect(button(page, /^Lunch, 650 calories/)).toBeVisible();
+  await expect(page.getByText('Protein, carbs and fat not known')).toBeVisible();
+  await expect(page.getByText(/\b0 g/)).toHaveCount(0);
+  await look('calories-only-today');
+  await tab(page, 'Progress').click();
+  await expect(page.getByText('Average 650 kcal on 1 day')).toBeVisible();
+  await expect(page.getByText('Protein not known').last()).toBeVisible();
+  await button(page, 'Share as a picture').click();
+  await expect(page.getByRole('img', { name: /^Picture: My week/ })).toBeVisible();
+  await look('calories-only-share');
+});

@@ -96,7 +96,7 @@ function macros(c: Ctx, k: NonNullable<ShareContent['calories']>, y: number) {
     c.fillStyle = C[m];
     c.fill();
     write(c, { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' }[m], x + 32, y, font(30), C.soft, w - 40);
-    write(c, `${Math.round(k[m])} g`, x, y + 50, font(42, 700), C.text, w - 20);
+    write(c, k.macros ? `${Math.round(k.macros[m])} g` : 'Not known', x, y + 50, font(k.macros ? 42 : 34, 700), C.text, w - 20);
   });
 }
 

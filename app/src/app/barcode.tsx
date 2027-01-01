@@ -12,7 +12,7 @@ import { getUnsaved, useUnsaved } from '@/hooks/use-unsaved';
 import { Alert } from '@/lib/alert';
 import { eatenAtFor, saveMeal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
-import type { MealItem } from '@/lib/nutrition';
+import { CALORIES_ONLY, type MealItem } from '@/lib/nutrition';
 import { packPortions } from '@/lib/pack-servings';
 import { BarcodeLookupError, lookupBarcode, type PackagedFood } from '@/lib/openfoodfacts';
 
@@ -28,7 +28,7 @@ function toItem(food: PackagedFood): MealItem {
     sourceLabel: [food.name, food.brand && `(${food.brand})`].filter(Boolean).join(' '),
     confidence: 'high',
     portions,
-    note: source,
+    note: food.caloriesOnly ? CALORIES_ONLY : source,
     more: food.more,
     guess: true, // shows the sizes without opening the row
   };

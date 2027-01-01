@@ -9,6 +9,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 
 import { ConsentScreen } from '@/components/consent';
 import { FoodSearch } from '@/components/food-search';
+import { countedSoFar } from '@/components/meal-editor';
 import { MealReview } from '@/components/meal-review';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Notice, Screen } from '@/components/ui';
@@ -24,11 +25,11 @@ import type { AiFollowUp } from '@/lib/ai/schema';
 import { addDays, dayKey, eatenAtFor, getLastAmounts, saveMeal } from '@/lib/db';
 import { useDb } from '@/lib/db-provider';
 import { peekDraft, type Draft } from '@/lib/draft';
-import { commonFoods, commonItems, type CommonFood } from '@/lib/foods';
+import { commonItems, named, type CommonFood } from '@/lib/foods';
 import { persistPhoto } from '@/lib/image';
 import { mealNameFor } from '@/lib/meal-name';
 import { makeMeal, newId, PHOTO_NOTE, withLastAmount, type LastAmounts } from '@/lib/my-foods';
-import type { MealItem } from '@/lib/nutrition';
+import { totalMacros, withMaybeAlso, type MealItem } from '@/lib/nutrition';
 import { pickPhoto } from '@/lib/pick-photo';
 import { settle } from '@/lib/shared-plate';
 import { askBeforeDownload, recognisePhoto } from '@/lib/recognise';
@@ -49,7 +50,6 @@ interface Unsaved {
   guesses: string[];
   plate: string[];
 }
-const named = (names: string[]) => names.flatMap((n) => commonFoods().find((c) => c.name === n) ?? []);
 
 const guessItems = (food: CommonFood, last: LastAmounts): MealItem[] => withLastAmount(commonItems(food, 1, 'low', PHOTO_NOTE), last).map((i) => ({ ...i, guess: true }));
 
@@ -90,12 +90,22 @@ export default function ScanScreen() {
     setTouched(on);
   };
   const stopLooking = useRef<(() => void) | undefined>(undefined);
+  /** What the closer look finds, for a save that's waiting for it. */
+  const looking = useRef<Promise<CommonFood[] | null>>(Promise.resolve(null));
+  /** Counts changes, to notice one made while a save waits. */
+  const changes = useRef(0);
+  const [waiting, setWaiting] = useState(false);
+  /** The plate may not be counted in full: ask once, then remember that there was more. */
+  const [asking, setAsking] = useState(false);
+  const [more, setMore] = useState(false);
 
   const recognise = useCallback(async (p: NonNullable<Draft['photo']>) => {
     const id = ++runId.current;
     setStep('recognising');
     setSource('device');
     setPlate([]);
+    setAsking(false);
+    setMore(false);
     isTouched.current = false;
     setTouched(false);
     let found: Recognised | null = null;
@@ -115,7 +125,8 @@ export default function ScanScreen() {
     if (!found?.lookCloser) return;
     stopLooking.current = found.stop;
     setPlate('looking');
-    const foods = await found.lookCloser().catch(() => null);
+    looking.current = found.lookCloser().catch(() => null);
+    const foods = await looking.current;
     if (id !== runId.current) return;
     setPlate(foods ?? []);
     const main = foods?.[0];
@@ -231,7 +242,8 @@ export default function ScanScreen() {
   );
   useUnsaved('scan', unsaved);
 
-  const save = async () => {
+  /** `open`: foods the photo may also show, which nobody has answered for. */
+  const save = async (open: CommonFood[]) => {
     touch(true);
     setSaving(true);
     try {
@@ -240,7 +252,7 @@ export default function ScanScreen() {
       const name = (ownName ?? mealNameFor(kept)).trim() || 'Meal';
       await saveMeal(db, {
         name,
-        items: kept,
+        items: withMaybeAlso(kept, open.length ? open.map((g) => g.name) : null),
         photoUri: photo ? persistPhoto(photo.uri) : null,
         eatenAt: eatenAtFor(day),
         provider: source,
@@ -411,6 +423,8 @@ export default function ScanScreen() {
   const chosen = items.find((i) => i.guess);
   const change = (next: MealItem[]) => {
     touch(true);
+    changes.current++;
+    setAsking(false);
     setItems(settle(next, items));
   };
   const pick = (food: CommonFood) => {
@@ -424,6 +438,21 @@ export default function ScanScreen() {
 
   const listed = (g: CommonFood) => isChosen(g) || items.some((i) => i.name === g.name || (g.parts.length === 1 && i.usdaId === g.parts[0].food.fdcId));
   const others = plate === 'looking' ? [] : plate.filter((g) => !listed(g));
+  // Adding a food is an answer; so is saying there was more.
+  const answered = more || (items.length > 1 && items.some((i) => !i.guess));
+  const pressSave = async () => {
+    let open = others;
+    if (plate === 'looking') {
+      touch(true);
+      setWaiting(true);
+      const at = changes.current;
+      open = ((await looking.current) ?? []).filter((g) => !listed(g));
+      setWaiting(false);
+      if (at !== changes.current) return;
+    }
+    if (open.length && !answered) setAsking(true);
+    else await save(open);
+  };
   const also = others.map((g) => ({ name: g.name, items: () => withLastAmount(commonItems(g, 1, 'low', PHOTO_NOTE), last) }));
   const suggestions = [...others, ...guesses.filter((g) => !isChosen(g) && !others.some((o) => o.id === g.id))];
 
@@ -437,12 +466,29 @@ export default function ScanScreen() {
         items={items}
         onItems={change}
         suggestions={suggestions}
-        also={plate === 'looking' ? plate : also}
-        onNothingElse={() => setPlate([])}
+        also={plate === 'looking' ? plate : also.length ? also : undefined}
+        onNothingElse={() => {
+          setPlate([]);
+          setAsking(false);
+        }}
+        ask={
+          asking && others.length
+            ? {
+                text: `${countedSoFar(items)} ${items.length === 1 ? 'is' : 'are'} counted. Was that everything?`,
+                yes: `Yes, save ${Math.round(totalMacros(items).kcal)} kcal`,
+                onYes: () => save([]),
+                no: 'No, there was more',
+                onNo: () => {
+                  setMore(true);
+                  setAsking(false);
+                },
+              }
+            : undefined
+        }
         // The answer may still change by itself, so don't let it be saved until it's settled or someone has chosen.
-        wait={plate === 'looking' && !sure && !touched ? 'Looking closer…' : undefined}
-        saveTitle="Save"
-        onSave={save}
+        wait={waiting ? 'Checking the rest of the photo…' : plate === 'looking' && !sure && !touched ? 'Looking closer…' : undefined}
+        saveTitle={more && others.length && items.every((i) => i.guess) ? 'Save part' : 'Save'}
+        onSave={pressSave}
         onRealMeal={
           example
             ? () => {

@@ -424,3 +424,6 @@ export function findFoods(query: string, limit = 20): FoodHit[] {
   }
   return hits;
 }
+
+/** Everyday foods by name; names no longer in the list are left out. */
+export const named = (names: string[]): CommonFood[] => names.flatMap((n) => commonFoods().find((c) => c.name === n) ?? []);

@@ -73,3 +73,39 @@ test('foods that share a plate start smaller, and "A little" is one tap away', a
   await button(page, 'A little').first().scrollIntoViewIfNeeded();
   await look('plate-sizes');
 });
+
+test('a plate counted in part asks before saving, and the saved meal still says so', async ({ page, look }) => {
+  await page.goto('');
+  await upload(page, 'thanksgiving');
+  await expect(button(page, 'Add Corn on the cob')).toBeVisible({ timeout: 120_000 });
+  await button(page, /^Save ·/).click();
+  await expect(page.getByText(/^Only .+ is counted\. Was that everything\?$/)).toBeVisible();
+  await look('plate-ask');
+  await button(page, 'No, there was more').click();
+  await expect(button(page, 'Add Corn on the cob')).toBeInViewport();
+  await button(page, /^Save part ·/).click();
+  // Today: no range, and the meal says why.
+  await expect(page.getByText('There may be more on one plate')).toBeVisible();
+  await expect(page.getByText(/^Likely/)).toBeHidden();
+  await look('plate-partly-today');
+  await button(page, /there may be more on the plate\. Open to edit/).click();
+  await expect(page.getByText(/^Only .+ counted$/)).toBeVisible();
+  await look('plate-partly-saved');
+  await button(page, 'Nothing else').click();
+  await expect(page.getByText('Likely')).toBeVisible();
+  await button(page, /^Save changes/).click();
+  await expect(page.getByText(/Likely \d/)).toBeVisible();
+  await expect(page.getByText(/There may be more/)).toBeHidden();
+});
+
+test('the plate on the first screen is named right, and its peas are one tap away', async ({ page, look }) => {
+  await page.goto('');
+  await expect(page.getByText('Log your first meal')).toBeVisible();
+  await look('first-screen');
+  await button(page, 'Try the fish and chips photo').click();
+  await agree(page);
+  await expect(page.getByRole('textbox', { name: 'Meal name' })).toHaveValue('Fish and chips', { timeout: 75_000 });
+  await button(page, 'Add Peas').click({ timeout: 60_000 });
+  await expect(page.getByRole('textbox', { name: 'Meal name' })).toHaveValue(/peas/i);
+  await look('example-plate');
+});
